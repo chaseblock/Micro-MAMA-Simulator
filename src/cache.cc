@@ -451,6 +451,9 @@ long CACHE::operate()
       champsim::transform_while_n(translation_stash, std::back_inserter(inflight_tag_check), initiate_tag_bw, is_translated, initiate_tag_check<false>());
   initiate_tag_bw.consume(stash_bandwidth_consumed);
   std::vector<long long> channels_bandwidth_consumed{};
+  std::random_shuffle(std::begin(upper_levels), std::end(upper_levels)); // Mix the upper levels so that we don't prioritize one over another in the long-term.
+									// TODO: is there a better policy to have here? In a given cycle, we're still prioritizing
+									//       all requests from one core over any from another.
   for (auto* ul : upper_levels) {
     for (auto q : {std::ref(ul->WQ), std::ref(ul->RQ), std::ref(ul->PQ)}) {
       auto bandwidth_consumed =

@@ -3,7 +3,7 @@
     "block_size": 64,
     "page_size": 4096,
     "heartbeat_frequency": 10000000,
-    "num_cores": 1,
+    "num_cores": 32,
 
     "ooo_cpu": [
         {
@@ -27,7 +27,7 @@
             "dispatch_latency": 1,
             "schedule_latency": 0,
             "execute_latency": 0,
-            "branch_predictor": "bimodal",
+            "branch_predictor": "perceptron",
             "btb": "basic_btb"
         }
     ],
@@ -45,7 +45,7 @@
         "wq_size": 64,
         "pq_size": 32,
         "mshr_size": 8,
-        "latency": 4,
+        "latency": 1,
         "max_tag_check": 2,
         "max_fill": 2,
         "prefetch_as_load": false,
@@ -61,7 +61,7 @@
         "wq_size": 64,
         "pq_size": 8,
         "mshr_size": 16,
-        "latency": 5,
+        "latency": 4,
         "max_tag_check": 2,
         "max_fill": 2,
         "prefetch_as_load": false,
@@ -75,7 +75,7 @@
         "ways": 8,
         "rq_size": 32,
         "wq_size": 32,
-        "pq_size": 16,
+        "pq_size": 32,
         "mshr_size": 32,
         "latency": 10,
         "max_tag_check": 1,
@@ -88,7 +88,7 @@
 
     "ITLB": {
         "sets": 16,
-        "ways": 4,
+        "ways": 8,
         "rq_size": 16,
         "wq_size": 16,
         "pq_size": 0,
@@ -142,15 +142,15 @@
 
     "LLC": {
         "frequency": 4000,
-        "sets": 2048,
+        "sets": 8192,
         "ways": 16,
-        "rq_size": 32,
-        "wq_size": 32,
-        "pq_size": 32,
-        "mshr_size": 64,
+        "rq_size": 128,
+        "wq_size": 128,
+        "pq_size": 128,
+        "mshr_size": 256,
         "latency": 20,
-        "max_tag_check": 1,
-        "max_fill": 1,
+        "max_tag_check": 32,
+        "max_fill": 32,
         "prefetch_as_load": false,
         "virtual_prefetch": false,
         "prefetch_activate": "LOAD,PREFETCH",
@@ -159,19 +159,19 @@
     },
 
     "physical_memory": {
-        "data_rate": 3200,
-        "channels": 1,
-        "ranks": 1,
-        "bankgroups": 4,
+        "data_rate": 4800,
+        "channels": 8,
+        "ranks": 4,
+        "bankgroups": 1,
         "banks": 8,
         "bank_rows": 65536,
         "bank_columns": 1024,
         "channel_width": 8,
         "wq_size": 64,
         "rq_size": 64,
-        "tRP":  18,
-        "tRCD": 18,
-        "tCAS": 18,
+        "tRP":  15,
+        "tRCD": 15,
+        "tCAS": 12.5,
         "tRAS": 38,
         "refresh_period": 64,
         "refreshes_per_period": 4096

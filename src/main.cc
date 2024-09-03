@@ -55,6 +55,7 @@ const unsigned LOG2_PAGE_SIZE = champsim::lg2(PAGE_SIZE);
 int main(int argc, char** argv) // NOLINT(bugprone-exception-escape)
 {
   configured_environment gen_environment{};
+  std::srand(0);
 
   CLI::App app{"A microarchitecture simulator for research and education"};
 

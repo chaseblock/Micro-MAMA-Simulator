@@ -17,6 +17,8 @@
 #ifndef CHAMPSIM_H
 #define CHAMPSIM_H
 
+//#define DEBUG_PRINT
+
 #include <cstdint>
 #include <cstdlib>
 #include <exception>

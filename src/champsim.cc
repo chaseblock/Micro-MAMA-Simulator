@@ -80,6 +80,9 @@ phase_stats do_phase(const phase_info& phase, environment& env, std::vector<trac
   while (!std::accumulate(std::begin(phase_complete), std::end(phase_complete), true, std::logical_and{})) {
     auto next_phase_complete = phase_complete;
     global_clock.tick(time_quantum);
+    
+    auto cpu_view = env.cpu_view();
+    std::random_shuffle(cpu_view.begin(), cpu_view.end());
 
     auto progress = do_cycle(env, traces, trace_index, global_clock);
 
@@ -100,12 +103,12 @@ phase_stats do_phase(const phase_info& phase, environment& env, std::vector<trac
     }
 
     // Check for phase finish
-    for (O3_CPU& cpu : env.cpu_view()) {
+    for (O3_CPU& cpu : cpu_view) {
       // Phase complete
       next_phase_complete[cpu.cpu] = next_phase_complete[cpu.cpu] || (cpu.sim_instr() >= length);
     }
 
-    for (O3_CPU& cpu : env.cpu_view()) {
+    for (O3_CPU& cpu : cpu_view) {
       if (next_phase_complete[cpu.cpu] != phase_complete[cpu.cpu]) {
         for (champsim::operable& op : operables) {
           op.end_phase(cpu.cpu);
