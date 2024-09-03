@@ -50,8 +50,7 @@
         "max_fill": 2,
         "prefetch_as_load": false,
         "virtual_prefetch": true,
-        "prefetch_activate": "LOAD,PREFETCH",
-        "prefetcher": "no"
+        "prefetcher": "next_line"
     },
 
     "L1D": {
@@ -66,7 +65,6 @@
         "max_fill": 2,
         "prefetch_as_load": false,
         "virtual_prefetch": false,
-        "prefetch_activate": "LOAD,PREFETCH",
         "prefetcher": "ip_stride"
     },
 
@@ -83,7 +81,7 @@
         "prefetch_as_load": false,
         "virtual_prefetch": false,
         "prefetch_activate": "LOAD,PREFETCH",
-        "prefetcher": "no"
+        "prefetcher": "bandit_power7"
     },
 
     "ITLB": {

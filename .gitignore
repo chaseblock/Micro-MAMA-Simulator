@@ -28,3 +28,5 @@ absolute.options
 .vscode/
 **/.DS_Store
 *.swp
+
+tags

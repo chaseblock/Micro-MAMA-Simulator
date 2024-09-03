@@ -35,6 +35,21 @@ const auto start_time = std::chrono::steady_clock::now();
 
 std::chrono::seconds elapsed_time() { return std::chrono::duration_cast<std::chrono::seconds>(std::chrono::steady_clock::now() - start_time); }
 
+// Some function to expose global stats to everyone. In particular, needed by the bandit prefetchers
+// so that they can pick up on the IPC of their core(s).
+namespace champsim
+{
+  std::vector<std::reference_wrapper<O3_CPU>> global_cpus;
+
+  uint64_t get_cpu_cycles(size_t idx) {
+    return global_cpus[idx].get().sim_cycle();
+  }
+
+  uint64_t get_cpu_instrs(size_t idx) {
+    return global_cpus[idx].get().sim_instr();
+  }
+}
+
 namespace champsim
 {
 long do_cycle(environment& env, std::vector<tracereader>& traces, std::vector<std::size_t> trace_index, champsim::chrono::clock& global_clock)
@@ -154,6 +169,8 @@ phase_stats do_phase(const phase_info& phase, environment& env, std::vector<trac
 // simulation entry point
 std::vector<phase_stats> main(environment& env, std::vector<phase_info>& phases, std::vector<tracereader>& traces)
 {
+  champsim::global_cpus = env.cpu_view();
+
   for (champsim::operable& op : env.operable_view()) {
     op.initialize();
   }

@@ -259,6 +259,7 @@ bool CACHE::try_hit(const tag_lookup_type& handle_pkt)
 
   auto metadata_thru = handle_pkt.pf_metadata;
   if (should_activate_prefetcher(handle_pkt)) {
+    //fmt::print("[{}] Should activate prefetecher on cpu {}!\n", NAME, cpu);
     metadata_thru = impl_prefetcher_cache_operate(module_address(handle_pkt), handle_pkt.ip, hit, useful_prefetch, handle_pkt.type, metadata_thru);
   }
 
@@ -879,6 +880,7 @@ void CACHE::end_phase(unsigned finished_cpu)
 template <typename T>
 bool CACHE::should_activate_prefetcher(const T& pkt) const
 {
+  //fmt::print("[{}] checking prefetch requirement for pkt from cpu {}: prefetch_from_this={}, type={}...\n", NAME, cpu, pkt.prefetch_from_this, (uint32_t)pkt.type);
   return !pkt.prefetch_from_this && std::count(std::begin(pref_activate_mask), std::end(pref_activate_mask), pkt.type) > 0;
 }
 

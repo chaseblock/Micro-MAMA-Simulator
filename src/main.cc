@@ -52,10 +52,14 @@ const unsigned LOG2_BLOCK_SIZE = champsim::lg2(BLOCK_SIZE);
 const unsigned LOG2_PAGE_SIZE = champsim::lg2(PAGE_SIZE);
 
 #ifndef CHAMPSIM_TEST_BUILD
+
+champsim::environment * global_environment;
+
 int main(int argc, char** argv) // NOLINT(bugprone-exception-escape)
 {
   configured_environment gen_environment{};
   std::srand(0);
+  global_environment = &gen_environment;
 
   CLI::App app{"A microarchitecture simulator for research and education"};
 

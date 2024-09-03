@@ -41,6 +41,8 @@ struct ip_stride : public champsim::modules::prefetcher {
 
   champsim::msl::lru_table<tracker_entry> table{TRACKER_SETS, TRACKER_WAYS};
 
+  size_t called = 0;
+
 public:
   using champsim::modules::prefetcher::prefetcher;
 
@@ -48,6 +50,7 @@ public:
                                     uint32_t metadata_in);
   uint32_t prefetcher_cache_fill(champsim::address addr, long set, long way, uint8_t prefetch, champsim::address evicted_addr, uint32_t metadata_in);
   void prefetcher_cycle_operate();
+  void prefetcher_final_stats();
 };
 
 #endif

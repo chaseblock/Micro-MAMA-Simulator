@@ -2,9 +2,13 @@
 
 #include "cache.h"
 
+#include <iostream>
+
 uint32_t ip_stride::prefetcher_cache_operate(champsim::address addr, champsim::address ip, uint8_t cache_hit, bool useful_prefetch, access_type type,
                                              uint32_t metadata_in)
 {
+  called++;
+
   champsim::block_number cl_addr{addr};
   champsim::block_number::difference_type stride = 0;
 
@@ -56,4 +60,10 @@ void ip_stride::prefetcher_cycle_operate()
 uint32_t ip_stride::prefetcher_cache_fill(champsim::address addr, long set, long way, uint8_t prefetch, champsim::address evicted_addr, uint32_t metadata_in)
 {
   return metadata_in;
+}
+
+void ip_stride::prefetcher_final_stats()
+{
+  std::cout << "ip_stride.called = " << called << std::endl
+            << std::endl;
 }

@@ -36,6 +36,12 @@ extern const unsigned LOG2_PAGE_SIZE;
 
 namespace champsim
 {
+  uint64_t get_cpu_cycles(size_t idx);
+  uint64_t get_cpu_instrs(size_t idx);
+}
+
+namespace champsim
+{
 struct deadlock : public std::exception {
   const uint32_t which;
   explicit deadlock(uint32_t cpu) : which(cpu) {}
