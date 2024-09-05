@@ -1,0 +1,593 @@
+#include "bandit_power7.h"
+
+#include "cache.h"
+
+#include <vector>
+#include <iostream>
+
+#define CPU (intern_->cpu)
+#define CPU_CYCLE(cpu) (champsim::get_cpu_cycles(cpu))
+#define CPU_INSTR(cpu) (champsim::get_cpu_instrs(cpu))
+
+static std::vector<uint64_t> d_ucb_copycat_policy;
+
+static std::vector<bool> cpus_exploring;
+static uint32_t num_explorers = 0;
+
+#define EXPLORE()                       \
+    if (!cpus_exploring[CPU])           \
+    {                                   \
+        num_explorers++;                \
+        cpus_exploring[CPU] = true;     \
+    }
+
+#define NO_EXPLORE()                    \
+    if (cpus_exploring[CPU])            \
+    {                                   \
+        num_explorers--;                \
+        cpus_exploring[CPU] = false;    \
+    }
+
+std::string bandit_power7::get_config_string(Config cfg)
+{
+    switch (cfg)
+    {
+    case Config::Default:
+        return "Default";
+    case Config::Off:
+        return "Off";
+    case Config::Next_Line:
+        return "Shallowest_most";
+    case Config::Shallowest:
+        return "Shallowest";
+    case Config::S_Shallowest:
+        return "S_Shallowest";
+    case Config::Shallow:
+        return "Shallow";
+    case Config::S_Shallow:
+        return "S_Shallow";
+    case Config::N_Deeper:
+        return "N_Deeper";
+    case Config::S_Medium:
+        return "S_Medium";
+    case Config::Deep:
+        return "Deep";
+    case Config::S_Deep:
+        return "S_Deep";
+    case Config::Deeper:
+        return "Deeper";
+    case Config::S_Deeper:
+        return "S_Deeper";
+    case Config::Deepest:
+        return "Deepest";
+    case Config::S_Deepest:
+        return "S_Deepest";
+    case Config::Deepest_most:
+        return "Deepest_most";
+    case Config::S_Deepest_most:
+        return "S_Deepest_most";
+    default:
+        return "UNK";
+    }
+}
+
+std::string bandit_power7::get_mode_string(Mode md)
+{
+    switch (md)
+    {
+    case Mode::Explore:
+        return "Explore";
+    case Mode::Exploit:
+        return "Exploit";
+    default:
+        return "UNK";
+    }
+}
+
+uint32_t bandit_power7::get_streamer_degree(Config cfg)
+{
+    switch (cfg)
+    {
+    case Config::Default:
+        return power7_default_streamer_degree;
+    case Config::Off:
+        return 0;
+    case Config::Next_Line:
+        return 0;
+    case Config::Shallowest:
+    case Config::S_Shallowest:
+        return 2;
+    case Config::Shallow:
+    case Config::S_Shallow:
+        return 3;
+    case Config::S_Medium:
+        return 4;
+    case Config::Deep:
+    case Config::S_Deep:
+        return 5;
+    case Config::Deeper:
+    case Config::N_Deeper:
+    case Config::S_Deeper:
+        return 6;
+    case Config::Deepest:
+    case Config::S_Deepest:
+        return 7;
+    case Config::Deepest_most:
+    case Config::S_Deepest_most:
+        return 15;
+    default:
+        return power7_default_streamer_degree;
+    }
+}
+
+uint32_t bandit_power7::get_stride_degree(Config cfg)
+{
+    switch (cfg)
+    {
+    case Config::Default:
+    case Config::Off:
+    case Config::Next_Line:
+    case Config::Shallowest:
+    case Config::Shallow:
+    case Config::Deep:
+    case Config::N_Deeper:
+    case Config::Deeper:
+    case Config::Deepest:
+        return 0;
+    case Config::S_Shallowest:
+    case Config::S_Shallow:
+        return 2;
+    case Config::S_Medium:
+    case Config::S_Deep:
+        return 4;
+    case Config::S_Deeper:
+    case Config::S_Deepest:
+        return 8;
+    case Config::S_Deepest_most:
+        return 15;
+    default:
+        return 0;
+    }
+}
+
+// Hardcoded for now: just the number of prefetcher components turned on/off by the various policies
+uint32_t bandit_power7::get_demand(Config cfg)
+{
+    switch (cfg)
+    {
+    case Config::Default:
+        return 1;
+    case Config::Off:
+        return 0;
+    case Config::Next_Line:
+        return 1;
+    case Config::Shallowest:
+        return 1;
+    case Config::S_Shallowest:
+        return 2;
+    case Config::S_Medium:
+        return 2;
+    case Config::Deeper:
+        return 1;
+    case Config::S_Deeper:
+        return 2;
+    case Config::N_Deeper:
+        return 2;
+    case Config::Deepest_most:
+        return 1;
+    case Config::S_Deepest_most:
+        return 2;
+
+    case Config::Shallow:
+    case Config::S_Shallow:
+    case Config::Deep:
+    case Config::S_Deep:
+    case Config::Deepest:
+    case Config::S_Deepest:
+    default:
+        return 0;
+    }
+}
+
+
+void bandit_power7::prefetcher_initialize() 
+{
+    // Initialize structures used for global communication
+    d_ucb_copycat_policy.resize(NUM_CPUS);
+    cpus_exploring.resize(NUM_CPUS);
+
+    // Select allowable configs
+    if (use_all_configs)
+    {
+        active_num_configs = Config::NumConfigs;
+    }
+    else
+    {
+        active_num_configs = NUM_PRUNED_CONFIGS;
+    }
+
+    // Initialize the D_UCB algorithm
+    random_rr_arm = active_num_configs;
+    gamma = d_ucb_gamma;
+    access_counter = 0;
+    cycle_stamp = 0;
+    ret_inst_stamp = 0;
+    for (uint64_t cfg_it = 0; cfg_it < active_num_configs; cfg_it++)
+    {
+        reward_vec.push_back(0.0);
+        num_d_sel_vec.push_back(0.0);
+    }
+    for (size_t i = 0; i < NUM_CPUS; i++)
+    {
+        core_cycle_counts.push_back(0);
+        core_insts_retired.push_back(0);
+    }
+
+    d_time_steps = 0.0;
+    for (uint64_t cfg_it = 0; cfg_it < active_num_configs; cfg_it++)
+    {
+        if (cfg_it == (uint64_t)config)
+        {
+            num_d_sel_vec[cfg_it] = 1.0 + gamma * num_d_sel_vec[cfg_it];
+        }
+        else
+        {
+            num_d_sel_vec[cfg_it] = gamma * num_d_sel_vec[cfg_it];
+        }
+        d_time_steps += num_d_sel_vec[cfg_it];
+    }
+    time_steps++;
+
+    /* create component prefetchers */
+    streamer = new Streamer("streamer");
+    assert(streamer);
+    stride = new StridePrefetcher("stride");
+    assert(stride);
+}
+
+uint32_t bandit_power7::prefetcher_cache_operate(champsim::address addr, champsim::address ip, uint8_t cache_hit, bool useful_prefetch, access_type type,
+                                uint32_t metadata_in) 
+{
+    stats.called++;
+
+    update_prefetcher_d_ucb();
+
+    /* invoke each individual prefetcher */
+    // At this point they already have the correct parameters.
+    size_t pred_streamer = 0, pred_stride = 0;
+    vector<uint64_t> additional_prefetches;
+    streamer->invoke_prefetcher(ip.to<uint64_t>(), addr.to<uint64_t>(), cache_hit, (uint8_t)type, additional_prefetches);
+    //streamer->prefetcher_cache_operate(addr, ip, cache_hit, useful_prefetch, type, metadata_in);
+     pred_streamer = additional_prefetches.size();
+    stride->invoke_prefetcher(ip.to<uint64_t>(), addr.to<uint64_t>(), cache_hit, (uint8_t)type, additional_prefetches);
+    //stride->prefetcher_cache_operate(addr, ip, cache_hit, useful_prefetch, type, metadata_in);
+     pred_stride = additional_prefetches.size() - pred_streamer;
+
+    // Actually make the prefetches
+    for(uint64_t pref_addr : additional_prefetches) {
+        prefetch_line(champsim::address(pref_addr), true, 0);
+    }
+
+    if ((config == Config::Next_Line) || (config == Config::N_Deeper))
+    {
+        // Always fetching next line in this config.
+        invoke_prefetcher_next_line(addr);
+    }
+
+    stats.pred.streamer += pred_streamer;
+    stats.pred.stride += pred_stride;
+    stats.pred.total += additional_prefetches.size();
+
+    return 0;
+}
+
+void bandit_power7::update_prefetcher_d_ucb()
+{
+
+    std::vector<uint64_t> cycle_counts;
+    std::vector<uint64_t> retired_counts;
+
+    access_counter++;
+
+    uint64_t cpu_cycle = CPU_CYCLE(CPU);
+    uint64_t ret_insts = CPU_INSTR(CPU);
+
+    bool is_copycat = d_ucb_use_copycat && CPU >= d_ucb_copycat_masters;
+
+    if (is_copycat)
+    {
+        // We're operating as a copycat
+
+        config = (Config)d_ucb_copycat_policy[CPU % d_ucb_copycat_masters];
+    }
+    else
+    {
+        // We're operating independently
+
+        if (access_counter == power7_explore_epoch)
+        {
+            stale_cycle_stamp = cpu_cycle;
+            stale_ret_inst_stamp = ret_insts;
+        }
+
+        if (access_counter >= power7_explore_epoch)
+        {
+
+            if (cpu_cycle - stale_cycle_stamp >= update_latency)
+            {
+                cpu_cycle = stale_cycle_stamp;
+                ret_insts = stale_ret_inst_stamp;
+            }
+            else
+            {
+                stats.config.histogram[config][mode]++;
+                return;
+            }
+            // Change policy.
+            double running_IPC;
+            if (d_ucb_use_global_reward)
+            {
+                running_IPC = 0;
+                for (size_t i = 0; i < NUM_CPUS; i++)
+                {
+                    cycle_counts.push_back(CPU_CYCLE(i));
+                    retired_counts.push_back(CPU_INSTR(i));
+
+                    running_IPC += (double)(retired_counts[i] - core_insts_retired[i]) / (double)(cycle_counts[i] - core_cycle_counts[i]);
+                }
+                running_IPC /= (double)NUM_CPUS;
+            }
+            else
+            {
+                running_IPC = (double)(ret_insts - ret_inst_stamp) / (double)(cpu_cycle - cycle_stamp);
+            }
+            double avg_IPC = reward_vec[(uint64_t)config];
+            double d_selections = num_d_sel_vec[(uint64_t)config];
+            // selections is updated in get_winner_config according to Nm(t) = 1 + g * Nm(t-1).
+            // thus, selections - 1 is the g * Nm(t-1) value. Thus this is the equation for updating the reward.
+            reward_vec[(uint64_t)config] = (avg_IPC * (d_selections - 1) + (running_IPC / IPC_norm)) / d_selections;
+            Config old_config = config;
+
+            if ((time_steps == (uint16_t)active_num_configs) && (normalize_reward_rr == 1))
+            {
+
+                // Traverse rew vector to find average
+                double total_rew_rr = 0.0;
+                for (auto it = reward_vec.begin(); it != reward_vec.end(); it++)
+                {
+                    total_rew_rr += *it;
+                }
+
+                // Set IPC_norm to average
+                IPC_norm = total_rew_rr / ((uint16_t)active_num_configs);
+
+                // Normalize existing vector values with average
+                for (auto it = reward_vec.begin(); it != reward_vec.end(); it++)
+                {
+                    *it = *it / IPC_norm;
+                }
+            }
+
+            config = get_winner_config();
+
+            if (old_config != config)
+            {
+
+                if (d_ucb_limit_explorers &&                                                            // Must be limiting explorers
+                    random_rr_arm == (uint32_t)active_num_configs &&                                          // Must not be in the initial round-robin phase
+                    (num_explorers > d_ucb_limit_explorers ||                                           // We have more explorers than allowed, or...
+                     (num_explorers == d_ucb_limit_explorers && !cpus_exploring[CPU]))) // ... we have exactly as many as allowed, but we aren't one of them.
+                {
+                    // Cannot exceed the allowable limit for our explorers
+                    config = old_config;
+
+                    NO_EXPLORE();
+                }
+                else
+                {
+                    // TODO: is this poorly named?
+                    stats.mode.exploit_to_explore++;
+
+                    EXPLORE();
+                }
+            }
+            else
+            {
+                NO_EXPLORE();
+            }
+
+            if (d_ucb_use_copycat)
+            { // If other cores are copying from us, make sure to provide an update to them.
+                d_ucb_copycat_policy[CPU] = (uint64_t)config;
+            }
+
+            access_counter = 0;
+            cycle_stamp = cpu_cycle;
+            ret_inst_stamp = ret_insts;
+
+            if (d_ucb_use_global_reward)
+            {
+                core_cycle_counts = cycle_counts;
+                core_insts_retired = retired_counts;
+            }
+
+            vec_cfg_stats.push_back(std::pair<uint64_t, uint16_t>(cpu_cycle, (uint16_t)config));
+        }
+    }
+
+    stats.config.histogram[config][mode]++;
+}
+
+bandit_power7::Config bandit_power7::get_winner_config()
+{
+    // Inserting random round robin probability.
+    if (random_rr_arm == (uint32_t)active_num_configs)
+    {
+        double coin = (double)rand() / (double)RAND_MAX;
+        if (coin < random_rr_prob)
+        {
+            random_rr_arm = 0;
+        }
+    }
+
+    double max_util = -0.0001;
+    Config best_cfg = Config::Default;
+
+    if (random_rr_arm == (uint32_t)active_num_configs)
+    {
+        if (d_ucb_limit_resources)
+        {
+            // Compute the utilities of all of the actions
+            double utils[Config::NumConfigs];
+            for (uint32_t index = (uint32_t)Config::Default; index < (uint32_t)active_num_configs; ++index)
+            {
+                double times_tried = (num_d_sel_vec[index] > 0.00001) ? num_d_sel_vec[index] : 0.00001;
+                utils[index] = reward_vec[index] + exploration_bonus * std::sqrt(std::log(d_time_steps) / times_tried);
+            }
+
+            // Sort the configs by their expected performance.
+            // Using an inefficient sort here because this list shouldn't be too long (hopefully)
+            uint32_t sorted_indices[Config::NumConfigs];
+            for (uint32_t index = (uint32_t)Config::Default; index < (uint32_t)active_num_configs; ++index)
+            {
+                uint32_t sorted_position = 0;
+                for (uint32_t other = (uint32_t)Config::Default; other < (uint32_t)active_num_configs; ++index)
+                {
+                    if (other == index)
+                        continue;
+
+                    if (utils[other] > utils[index] || ((utils[other] == utils[index]) && (other < index)))
+                    {
+                        sorted_position++;
+                    }
+                }
+
+                sorted_indices[sorted_position] = index;
+            }
+
+            // Prune the configs based on the resource consumption: if a more-demanding policy is predicted to provide
+            // less utility than a less-demanding policy, then we don't want to consider it at all.
+            uint32_t feasible_configs[Config::NumConfigs];
+            uint32_t num_feasible_configs = 0;
+            for (uint32_t i = 0; i < (uint32_t)active_num_configs; ++i)
+            {
+                if (i == 0 || get_demand((Config)feasible_configs[num_feasible_configs - 1]) > get_demand((Config)sorted_indices[i - 1]))
+                {
+                    feasible_configs[num_feasible_configs] = sorted_indices[i];
+                    num_feasible_configs++;
+                }
+            }
+
+            // Determine the proper action to take, based on the expected marginal utility and the average marginal
+            // utility of the system.
+            // TODO: need to account for demand level and the rate of accesses coming from the current program.
+            Config chosen_config = Config::Off;
+            for (uint32_t i = 0; i < num_feasible_configs - 1; ++i)
+            {
+                double scaled_consumption = (1 + get_demand((Config)feasible_configs[i])) * (((double)access_counter) / (double)(CPU_CYCLE(CPU) - cycle_stamp));
+                double marginal_benefit = utils[feasible_configs[i]] - utils[feasible_configs[i + 1]];
+
+                // TODO: check if this consumption would push us over the system limit,
+                //       and if it would, check whether the marginal benefit that we would
+                //       see from this is worth pursuing anyways.
+                (void)(scaled_consumption);
+                (void)(marginal_benefit);
+            }
+            // TODO
+            (void)chosen_config;
+        }
+        else
+        {
+            for (uint32_t index = (uint32_t)Config::Default; index < (uint32_t)active_num_configs; ++index)
+            {
+                double times_tried = (num_d_sel_vec[index] > 0.00001) ? num_d_sel_vec[index] : 0.00001;
+                double cur_util = reward_vec[index] + exploration_bonus * std::sqrt(std::log(d_time_steps) / times_tried);
+
+                if (cur_util > max_util)
+                {
+                    max_util = cur_util;
+                    best_cfg = (Config)index;
+                }
+            }
+        }
+    }
+    else
+    {
+        best_cfg = (Config)random_rr_arm;
+        random_rr_arm++;
+    }
+    // Timestep update is done here.
+    d_time_steps = 0.0;
+    for (uint64_t cfg_it = 0; cfg_it < active_num_configs; cfg_it++)
+    {
+        if (cfg_it == (uint64_t)best_cfg)
+        {
+            num_d_sel_vec[cfg_it] = 1.0 + gamma * num_d_sel_vec[cfg_it];
+        }
+        else
+        {
+            num_d_sel_vec[cfg_it] = gamma * num_d_sel_vec[cfg_it];
+        }
+        d_time_steps += num_d_sel_vec[cfg_it];
+    }
+    time_steps++;
+    return best_cfg;
+}
+
+void bandit_power7::invoke_prefetcher_next_line(champsim::address address)
+{
+    uint64_t page = address.to<uint64_t>() >> LOG2_PAGE_SIZE;
+    uint64_t offset = (address.to<uint64_t>() >> LOG2_BLOCK_SIZE) 
+                    & ((1ull << (LOG2_PAGE_SIZE - LOG2_BLOCK_SIZE)) - 1);
+
+    uint64_t pref_offset = offset + 1;
+    if (pref_offset < 64) /* bounds check */
+    {
+        champsim::address addr((page << LOG2_PAGE_SIZE) + (pref_offset << LOG2_BLOCK_SIZE));
+        prefetch_line(addr, true, 0);
+        stats.pred.total++;
+    }
+}
+
+uint32_t bandit_power7::prefetcher_cache_fill(champsim::address addr, long set, long way, uint8_t prefetch, champsim::address evicted_addr, uint32_t metadata_in) 
+{
+    return CPU;
+}
+
+void bandit_power7::prefetcher_cycle_operate() 
+{
+
+}
+
+void bandit_power7::prefetcher_final_stats() 
+{
+    std::cout << "power7.called " << stats.called << std::endl
+         << "power7.mode.explore " << stats.mode.explore << std::endl
+         << "power7.mode.exploit " << stats.mode.exploit << std::endl
+         << "power7.mode.explore_to_exploit " << stats.mode.explore_to_exploit << std::endl
+         << "power7.mode.exploit_to_explore " << stats.mode.exploit_to_explore << std::endl
+         << std::endl;
+
+    for (uint32_t cfg = (uint32_t)Config::Default; cfg < (uint32_t)active_num_configs; ++cfg)
+    {
+        for (uint32_t md = (uint32_t)Mode::Explore; md < (uint32_t)Mode::NumModes; ++md)
+        {
+            std::cout << "power7.config." << get_config_string((Config)cfg) << "." << get_mode_string((Mode)md) << " " << stats.config.histogram[cfg][md] << std::endl;
+        }
+    }
+    std::cout << std::endl;
+
+    std::cout << "power7.pred.total " << stats.pred.total << std::endl
+         << "power7.pred.streamer " << stats.pred.streamer << std::endl
+         << "power7.pred.stride " << stats.pred.stride << std::endl
+         << std::endl;
+
+    std::cout << std::endl;
+    std::cout << "Vector of configurations in time:" << std::endl;
+    for (uint64_t i = 0; i < vec_cfg_stats.size(); i++)
+    {
+        std::cout << vec_cfg_stats[i].first << "," << vec_cfg_stats[i].second;
+
+        std::cout << std::endl;
+    }
+}
