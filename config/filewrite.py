@@ -22,7 +22,7 @@ import pathlib
 
 from .makefile import get_makefile_lines
 from .instantiation_file import get_instantiation_lines
-from .instantiation_file import get_instantiation_header
+from .instantiation_file import get_instantiation_header, get_global_def_header
 from . import util
 
 warning_text = (
@@ -166,6 +166,10 @@ class Fragment:
             # Instantiation file
             (os.path.join(objdir_name, 'core_inst.inc'), cxx_file(get_instantiation_header(len(elements['cores']), config_file, build_id=build_id))),
             (os.path.join(objdir_name, 'core_inst.cc.inc'), cxx_file(get_instantiation_lines(build_id=build_id, **elements))),
+
+            # Global defs file
+            (os.path.join(objdir_name, 'global_defs.inc'), cxx_file(get_global_def_header(elements, extern=True))),
+            (os.path.join(objdir_name, 'global_defs.cc.inc'), cxx_file(get_global_def_header(elements, extern=False))),
 
             # Makefile generation
             (os.path.join(makedir_name, '_configuration.mk'), (

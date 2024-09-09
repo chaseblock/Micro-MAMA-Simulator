@@ -7,19 +7,18 @@
 #include "stride.h"
 
 // TODO: get a proper configuration system set up
-constexpr uint64_t power7_explore_epoch = 1000;
-constexpr uint32_t power7_default_streamer_degree = 4;
-constexpr double exploration_bonus = 0.04;
-constexpr bool normalize_reward_rr = 1;
-constexpr bool use_all_configs = false;
-constexpr double d_ucb_gamma = 0.999;
-constexpr double random_rr_prob = 0.001;
-constexpr uint64_t update_latency = 50;
-constexpr bool d_ucb_use_copycat = false;
-constexpr size_t d_ucb_copycat_masters = 1;
-constexpr bool d_ucb_use_global_reward = false;
-constexpr size_t d_ucb_limit_explorers = 0;
-constexpr bool d_ucb_limit_resources = false;
+//constexpr uint64_t power7_explore_epoch = 1000;
+//constexpr uint32_t power7_default_streamer_degree = 4;
+//constexpr double exploration_bonus = 0.04;
+//constexpr bool normalize_reward_rr = 1;
+//constexpr bool use_all_configs = false;
+//constexpr double random_rr_prob = 0.001;
+//constexpr uint64_t update_latency = 50;
+//constexpr bool d_ucb_use_copycat = false;
+//constexpr size_t d_ucb_copycat_masters = 1;
+//constexpr bool d_ucb_use_global_reward = false;
+//constexpr size_t d_ucb_limit_explorers = 0;
+//constexpr bool d_ucb_limit_resources = false;
 // #define d_ucb_system_resource_limit
 
 #define NUM_PRUNED_CONFIGS 11

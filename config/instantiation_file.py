@@ -21,6 +21,7 @@ import multiprocessing as mp
 
 from . import util
 from . import cxx
+from . import defs
 
 pmem_fmtstr = 'champsim::chrono::picoseconds{{{clock_period_dbus}}}, champsim::chrono::picoseconds{{{clock_period_mc}}}, std::size_t{{{_tRP}}}, std::size_t{{{_tRCD}}}, std::size_t{{{_tCAS}}}, std::size_t{{{_tRAS}}}, champsim::chrono::microseconds{{{_refresh_period}}}, {{{_ulptr}}}, {rq_size}, {wq_size}, {channels}, champsim::data::bytes{{{channel_width}}}, {_bank_rows}, {_bank_columns}, {ranks}, {bankgroups}, {banks}, {_refreshes_per_period}'
 vmem_fmtstr = 'champsim::data::bytes{{{pte_page_size}}}, {num_levels}, champsim::chrono::picoseconds{{{clock_period}*{minor_fault_penalty}}}, {dram_name}'
@@ -434,3 +435,25 @@ def get_instantiation_header(num_cpus, env, build_id):
     )
     struct_name = f'champsim::configured::generated_environment<0x{build_id}> final'
     yield from cxx.struct(struct_name, struct_body, superclass='champsim::environment')
+
+def get_global_def_header(elements, extern=False):
+
+    yield '#include <string>'
+    yield '#include <vector>'
+    yield '#include <cstdint>'
+    yield ''
+    yield 'namespace champsim::def {'
+    
+    # TODO: currently, these are global definitions, but it would probably be better
+    #       for us to make these per-core. Right now, these global defs are set to
+    #       whatever the configuration file includes for core 0.
+    for type, name, default in defs.global_constants():
+        if 'def' in elements['cores'][0] and name in elements['cores'][0]['def']:
+            default = str(elements['cores'][0]['def'][name])
+       
+        if extern:
+            yield f'    extern {type} {name};'
+        else:
+            yield f'    {type} {name} = {default};'
+
+    yield '}'

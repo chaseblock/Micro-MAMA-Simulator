@@ -3,7 +3,7 @@
     "block_size": 64,
     "page_size": 4096,
     "heartbeat_frequency": 10000000,
-    "num_cores": 32,
+    "num_cores": 2,
 
     "ooo_cpu": [
         {
@@ -65,7 +65,7 @@
         "max_fill": 2,
         "prefetch_as_load": false,
         "virtual_prefetch": false,
-        "prefetcher": "ip_stride"
+        "prefetcher": "no"
     },
 
     "L2C": {
@@ -80,8 +80,8 @@
         "max_fill": 1,
         "prefetch_as_load": false,
         "virtual_prefetch": false,
-        "prefetch_activate": "LOAD,PREFETCH",
-        "prefetcher": "bandit_power7"
+        "prefetch_activate": "LOAD,WRITE,PREFETCH",
+        "prefetcher": "scooby"
     },
 
     "ITLB": {
@@ -140,7 +140,7 @@
 
     "LLC": {
         "frequency": 4000,
-        "sets": 32768,
+        "sets": 1024,
         "ways": 16,
         "rq_size": 128,
         "wq_size": 128,
@@ -157,8 +157,8 @@
     },
 
     "physical_memory": {
-        "data_rate": 4800,
-        "channels": 8,
+        "data_rate": 4000,
+        "channels": 1,
         "ranks": 4,
         "bankgroups": 1,
         "banks": 8,
@@ -179,5 +179,8 @@
         "pte_page_size": 4096,
         "num_levels": 5,
         "minor_fault_penalty": 200
+    },
+
+    "def": {
     }
 }

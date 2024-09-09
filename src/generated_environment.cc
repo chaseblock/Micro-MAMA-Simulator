@@ -28,4 +28,8 @@ auto build(PTWs... builders)
 #include "core_inst.cc.inc"
 #endif
 
+#if __has_include("global_defs.cc.inc")
+#include "global_defs.cc.inc"
+#endif
+
 // NOLINTEND(readability-magic-numbers,cppcoreguidelines-avoid-magic-numbers)

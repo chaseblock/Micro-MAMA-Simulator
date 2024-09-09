@@ -61,6 +61,13 @@ int main(int argc, char** argv) // NOLINT(bugprone-exception-escape)
   std::srand(0);
   global_environment = &gen_environment;
 
+  // Print the full command used to launch this simulator
+  fmt::print("command:");
+  for(int i = 0; i < argc; i++) {
+    fmt::print(" {}", argv[i]);
+  }
+  fmt::print("\n\n");
+
   CLI::App app{"A microarchitecture simulator for research and education"};
 
   bool knob_cloudsuite{false};
@@ -108,6 +115,14 @@ int main(int argc, char** argv) // NOLINT(bugprone-exception-escape)
     // NOLINTNEXTLINE(cppcoreguidelines-avoid-magic-numbers,readability-magic-numbers)
     warmup_instructions = simulation_instructions / 5;
   }
+
+  // Print the trace names being used
+  fmt::print("Using the following traces:\n");
+  int thread_num = 0;
+  for(auto tname : trace_names) {
+    fmt::print("thread {} <- {}\n", thread_num, tname);
+  }
+  fmt::print("\n");
 
   std::vector<champsim::tracereader> traces;
   std::transform(

@@ -89,7 +89,7 @@ uint32_t bandit_power7::get_streamer_degree(Config cfg)
     switch (cfg)
     {
     case Config::Default:
-        return power7_default_streamer_degree;
+        return champsim::def::power7_default_streamer_degree;
     case Config::Off:
         return 0;
     case Config::Next_Line:
@@ -116,7 +116,7 @@ uint32_t bandit_power7::get_streamer_degree(Config cfg)
     case Config::S_Deepest_most:
         return 15;
     default:
-        return power7_default_streamer_degree;
+        return champsim::def::power7_default_streamer_degree;
     }
 }
 
@@ -197,7 +197,7 @@ void bandit_power7::prefetcher_initialize()
     cpus_exploring.resize(NUM_CPUS);
 
     // Select allowable configs
-    if (use_all_configs)
+    if (champsim::def::use_all_configs)
     {
         active_num_configs = Config::NumConfigs;
     }
@@ -208,7 +208,7 @@ void bandit_power7::prefetcher_initialize()
 
     // Initialize the D_UCB algorithm
     random_rr_arm = active_num_configs;
-    gamma = d_ucb_gamma;
+    gamma = champsim::def::d_ucb_gamma;
     access_counter = 0;
     cycle_stamp = 0;
     ret_inst_stamp = 0;
@@ -292,28 +292,28 @@ void bandit_power7::update_prefetcher_d_ucb()
     uint64_t cpu_cycle = CPU_CYCLE(CPU);
     uint64_t ret_insts = CPU_INSTR(CPU);
 
-    bool is_copycat = d_ucb_use_copycat && CPU >= d_ucb_copycat_masters;
+    bool is_copycat = champsim::def::d_ucb_use_copycat && CPU >= champsim::def::d_ucb_copycat_masters;
 
     if (is_copycat)
     {
         // We're operating as a copycat
 
-        config = (Config)d_ucb_copycat_policy[CPU % d_ucb_copycat_masters];
+        config = (Config)d_ucb_copycat_policy[CPU % champsim::def::d_ucb_copycat_masters];
     }
     else
     {
         // We're operating independently
 
-        if (access_counter == power7_explore_epoch)
+        if (access_counter == champsim::def::power7_explore_epoch)
         {
             stale_cycle_stamp = cpu_cycle;
             stale_ret_inst_stamp = ret_insts;
         }
 
-        if (access_counter >= power7_explore_epoch)
+        if (access_counter >= champsim::def::power7_explore_epoch)
         {
 
-            if (cpu_cycle - stale_cycle_stamp >= update_latency)
+            if (cpu_cycle - stale_cycle_stamp >= champsim::def::update_latency)
             {
                 cpu_cycle = stale_cycle_stamp;
                 ret_insts = stale_ret_inst_stamp;
@@ -325,7 +325,7 @@ void bandit_power7::update_prefetcher_d_ucb()
             }
             // Change policy.
             double running_IPC;
-            if (d_ucb_use_global_reward)
+            if (champsim::def::d_ucb_use_global_reward)
             {
                 running_IPC = 0;
                 for (size_t i = 0; i < NUM_CPUS; i++)
@@ -348,7 +348,7 @@ void bandit_power7::update_prefetcher_d_ucb()
             reward_vec[(uint64_t)config] = (avg_IPC * (d_selections - 1) + (running_IPC / IPC_norm)) / d_selections;
             Config old_config = config;
 
-            if ((time_steps == (uint16_t)active_num_configs) && (normalize_reward_rr == 1))
+            if ((time_steps == (uint16_t)active_num_configs) && (champsim::def::normalize_reward_rr == 1))
             {
 
                 // Traverse rew vector to find average
@@ -373,10 +373,10 @@ void bandit_power7::update_prefetcher_d_ucb()
             if (old_config != config)
             {
 
-                if (d_ucb_limit_explorers &&                                                            // Must be limiting explorers
-                    random_rr_arm == (uint32_t)active_num_configs &&                                          // Must not be in the initial round-robin phase
-                    (num_explorers > d_ucb_limit_explorers ||                                           // We have more explorers than allowed, or...
-                     (num_explorers == d_ucb_limit_explorers && !cpus_exploring[CPU]))) // ... we have exactly as many as allowed, but we aren't one of them.
+                if (champsim::def::d_ucb_limit_explorers &&                             // Must be limiting explorers
+                    random_rr_arm == (uint32_t)active_num_configs &&                    // Must not be in the initial round-robin phase
+                    (num_explorers > champsim::def::d_ucb_limit_explorers ||            // We have more explorers than allowed, or...
+                     (num_explorers == champsim::def::d_ucb_limit_explorers && !cpus_exploring[CPU]))) // ... we have exactly as many as allowed, but we aren't one of them.
                 {
                     // Cannot exceed the allowable limit for our explorers
                     config = old_config;
@@ -396,7 +396,7 @@ void bandit_power7::update_prefetcher_d_ucb()
                 NO_EXPLORE();
             }
 
-            if (d_ucb_use_copycat)
+            if (champsim::def::d_ucb_use_copycat)
             { // If other cores are copying from us, make sure to provide an update to them.
                 d_ucb_copycat_policy[CPU] = (uint64_t)config;
             }
@@ -405,7 +405,7 @@ void bandit_power7::update_prefetcher_d_ucb()
             cycle_stamp = cpu_cycle;
             ret_inst_stamp = ret_insts;
 
-            if (d_ucb_use_global_reward)
+            if (champsim::def::d_ucb_use_global_reward)
             {
                 core_cycle_counts = cycle_counts;
                 core_insts_retired = retired_counts;
@@ -424,7 +424,7 @@ bandit_power7::Config bandit_power7::get_winner_config()
     if (random_rr_arm == (uint32_t)active_num_configs)
     {
         double coin = (double)rand() / (double)RAND_MAX;
-        if (coin < random_rr_prob)
+        if (coin < champsim::def::random_rr_prob)
         {
             random_rr_arm = 0;
         }
@@ -435,14 +435,14 @@ bandit_power7::Config bandit_power7::get_winner_config()
 
     if (random_rr_arm == (uint32_t)active_num_configs)
     {
-        if (d_ucb_limit_resources)
+        if (champsim::def::d_ucb_limit_resources)
         {
             // Compute the utilities of all of the actions
             double utils[Config::NumConfigs];
             for (uint32_t index = (uint32_t)Config::Default; index < (uint32_t)active_num_configs; ++index)
             {
                 double times_tried = (num_d_sel_vec[index] > 0.00001) ? num_d_sel_vec[index] : 0.00001;
-                utils[index] = reward_vec[index] + exploration_bonus * std::sqrt(std::log(d_time_steps) / times_tried);
+                utils[index] = reward_vec[index] + champsim::def::exploration_bonus * std::sqrt(std::log(d_time_steps) / times_tried);
             }
 
             // Sort the configs by their expected performance.
@@ -501,7 +501,7 @@ bandit_power7::Config bandit_power7::get_winner_config()
             for (uint32_t index = (uint32_t)Config::Default; index < (uint32_t)active_num_configs; ++index)
             {
                 double times_tried = (num_d_sel_vec[index] > 0.00001) ? num_d_sel_vec[index] : 0.00001;
-                double cur_util = reward_vec[index] + exploration_bonus * std::sqrt(std::log(d_time_steps) / times_tried);
+                double cur_util = reward_vec[index] + champsim::def::exploration_bonus * std::sqrt(std::log(d_time_steps) / times_tried);
 
                 if (cur_util > max_util)
                 {

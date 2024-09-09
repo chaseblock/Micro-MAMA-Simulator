@@ -27,6 +27,7 @@
 #include "extent.h"
 #include "util/bit_enum.h"
 #include "util/ratio.h"
+#include "global_defs.inc"
 
 extern const std::size_t NUM_CPUS;
 extern const unsigned BLOCK_SIZE;

@@ -58,7 +58,7 @@ uint32_t HashZoo::jenkins(uint32_t key)
 uint32_t HashZoo::knuth(uint32_t key)
 {
     // Knuth's multiplicative method
-    key = (key >> 3) * 2654435761;
+    key = (uint32_t)((key >> 3) * 2654435761);
     return key;
 }
 

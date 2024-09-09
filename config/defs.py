@@ -1,0 +1,63 @@
+# This file declares many global constants that we
+# want to be able to configure in our .json config
+# file.
+
+### Some function definitions to parse the constant definitions ###
+
+def decl_var(name: str, type: str, default: str) -> str:
+    '''
+    Declare a configuration variable of a given
+    name and type, with a given default value.
+    '''
+
+    return type, name, default
+
+def global_constants():
+    '''
+    Define the global constants that may be overridden
+    by the .json config file.
+
+    Add new constants to this function.
+    '''
+
+    ### Start with the definitions of some macro-like functions ###
+    
+    decl_varn = lambda type: (lambda name, default: decl_var(name, type, str(default).lower()))
+    
+    i8  = decl_varn('int8_t')
+    i16 = decl_varn('int16_t')
+    i32 = decl_varn('int32_t')
+    i64 = decl_varn('int64_t')
+    
+    u8  = decl_varn('uint8_t')
+    u16 = decl_varn('uint16_t')
+    u32 = decl_varn('uint32_t')
+    u64 = decl_varn('uint64_t')
+    
+    flt = decl_varn('float')
+    dbl = decl_varn('double')
+    
+    boolean = decl_varn('bool')
+    
+    string = lambda name, default: decl_var(name, 'string', f'"{default}"')
+
+
+
+    ### Global constant definitions go here ###
+
+    # Definitions related to the bandit prefetcher
+    yield dbl('d_ucb_gamma', 0.999)                 # TODO: scan
+    yield boolean('bandit_use_cc', False)
+    yield u64('power7_explore_epoch', 1000)         # TODO: scan
+    yield u32('power7_default_streamer_degree', 4)  # TODO: scan
+    yield dbl('exploration_bonus', 0.04)            # TODO: scan
+    yield boolean('normalize_reward_rr', True)
+    yield boolean('use_all_configs', False)
+    yield dbl('random_rr_prob', 0.001)              # TODO: scan
+    yield u64('update_latency', 50)
+    yield boolean('d_ucb_use_copycat', True)
+    yield u64('d_ucb_copycat_masters', 1)
+    yield boolean('d_ucb_use_global_reward', False)
+    yield u64('d_ucb_limit_explorers', 0)
+    yield boolean('d_ucb_limit_resources', False)
+

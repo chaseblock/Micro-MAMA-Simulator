@@ -92,7 +92,8 @@ phase_stats do_phase(const phase_info& phase, environment& env, std::vector<trac
   // Perform phase
   int stalled_cycle{0};
   std::vector<bool> phase_complete(std::size(env.cpu_view()), false);
-  while (!std::accumulate(std::begin(phase_complete), std::end(phase_complete), true, std::logical_and{})) {
+  while (!std::accumulate(std::begin(phase_complete), std::end(phase_complete), false, std::logical_or{})) { // TODO: logical_or here means we wait until the first trace hits its limit.
+                                                                                                            //       it would be good to change this to a configurable parameter
     auto next_phase_complete = phase_complete;
     global_clock.tick(time_quantum);
     
