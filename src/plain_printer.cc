@@ -86,18 +86,24 @@ std::vector<std::string> champsim::plain_printer::format(CACHE::stats_type stats
       total_misses += stats.misses.value_or(std::pair{type, cpu}, misses_value_type{});
     }
 
+    if(total_hits == 0 && total_misses == 0) {
+      continue; // Don't bother printing out anything if the cache wasn't accessed by this core.
+    }
+
+    auto access_name = fmt::format("{} (cpu{})", stats.name, cpu);
+
     fmt::format_string<std::string_view, std::string_view, int, int, int> hitmiss_fmtstr{"{} {:<12s} ACCESS: {:10d} HIT: {:10d} MISS: {:10d}"};
-    lines.push_back(fmt::format(hitmiss_fmtstr, stats.name, "TOTAL", total_hits + total_misses, total_hits, total_misses));
+    lines.push_back(fmt::format(hitmiss_fmtstr, access_name, "TOTAL", total_hits + total_misses, total_hits, total_misses));
     for (const auto type : {access_type::LOAD, access_type::RFO, access_type::PREFETCH, access_type::WRITE, access_type::TRANSLATION}) {
       lines.push_back(
-          fmt::format(hitmiss_fmtstr, stats.name, access_type_names.at(champsim::to_underlying(type)),
+          fmt::format(hitmiss_fmtstr, access_name, access_type_names.at(champsim::to_underlying(type)),
                       stats.hits.value_or(std::pair{type, cpu}, hits_value_type{}) + stats.misses.value_or(std::pair{type, cpu}, misses_value_type{}),
                       stats.hits.value_or(std::pair{type, cpu}, hits_value_type{}), stats.misses.value_or(std::pair{type, cpu}, misses_value_type{})));
     }
 
-    lines.push_back(fmt::format("{} PREFETCH REQUESTED: {:10} ISSUED: {:10} USEFUL: {:10} USELESS: {:10}", stats.name, stats.pf_requested, stats.pf_issued,
+    lines.push_back(fmt::format("{} PREFETCH REQUESTED: {:10} ISSUED: {:10} USEFUL: {:10} USELESS: {:10}", access_name, stats.pf_requested, stats.pf_issued,
                                 stats.pf_useful, stats.pf_useless));
-    lines.push_back(fmt::format("{} AVERAGE MISS LATENCY: {} cycles", stats.name, ::print_ratio(stats.total_miss_latency_cycles, stats.misses.total())));
+    lines.push_back(fmt::format("{} AVERAGE MISS LATENCY: {} cycles", access_name, ::print_ratio(stats.total_miss_latency_cycles, stats.misses.total())));
   }
 
   return lines;

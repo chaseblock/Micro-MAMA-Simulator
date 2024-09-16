@@ -49,15 +49,17 @@ def global_constants():
     yield dbl('d_ucb_gamma', 0.999)                 # TODO: scan
     yield boolean('bandit_use_cc', False)
     yield u64('power7_explore_epoch', 1000)         # TODO: scan
-    yield u32('power7_default_streamer_degree', 4)  # TODO: scan
-    yield dbl('exploration_bonus', 0.04)            # TODO: scan
+    yield u32('power7_default_streamer_degree', 3)  # TODO: scan
+    yield dbl('exploration_bonus', 0.06)            # TODO: scan
     yield boolean('normalize_reward_rr', True)
     yield boolean('use_all_configs', False)
-    yield dbl('random_rr_prob', 0.001)              # TODO: scan
+    yield dbl('random_rr_prob', 0.0)              # TODO: scan
     yield u64('update_latency', 50)
-    yield boolean('d_ucb_use_copycat', True)
+    yield boolean('d_ucb_use_copycat', False)
     yield u64('d_ucb_copycat_masters', 1)
     yield boolean('d_ucb_use_global_reward', False)
     yield u64('d_ucb_limit_explorers', 0)
     yield boolean('d_ucb_limit_resources', False)
+    yield dbl('d_ucb_hysteresis', 0)
+    yield i32('force_arm', -1)
 

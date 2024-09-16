@@ -4,24 +4,9 @@
 #include "champsim.h"
 #include "modules.h"
 #include "streamer.h"
-#include "stride.h"
+#include "ip_stride.h"
 
-// TODO: get a proper configuration system set up
-//constexpr uint64_t power7_explore_epoch = 1000;
-//constexpr uint32_t power7_default_streamer_degree = 4;
-//constexpr double exploration_bonus = 0.04;
-//constexpr bool normalize_reward_rr = 1;
-//constexpr bool use_all_configs = false;
-//constexpr double random_rr_prob = 0.001;
-//constexpr uint64_t update_latency = 50;
-//constexpr bool d_ucb_use_copycat = false;
-//constexpr size_t d_ucb_copycat_masters = 1;
-//constexpr bool d_ucb_use_global_reward = false;
-//constexpr size_t d_ucb_limit_explorers = 0;
-//constexpr bool d_ucb_limit_resources = false;
-// #define d_ucb_system_resource_limit
-
-#define NUM_PRUNED_CONFIGS 11
+#define NUM_PRUNED_CONFIGS 12
 
 
 struct bandit_power7 : public champsim::modules::prefetcher {
@@ -37,19 +22,47 @@ public:
         NumModes
     };
 
+    // Original config from micro-armed bandit
+    // enum Config
+    // {
+    //     Default = 0, /* streamer degree 4, stride disabled */
+    //     Off,
+    //     Next_Line,
+    //     Shallowest, S_Shallowest,
+    //     S_Medium,
+    //     Deeper, S_Deeper, N_Deeper,
+    //     Deepest_most, S_Deepest_most,
+    //     //The rest 6 are used only for more arms experiment.
+    //     Shallow, S_Shallow,
+    //     Deep, S_Deep,
+    //     Deepest, S_Deepest,
+    //     NumConfigs
+    // };
+
+    // Order based on scan of constant-choice for four-core heterogeneous wokload mixes
     enum Config
     {
         Default = 0, /* streamer degree 4, stride disabled */
-        Off,
-        Next_Line,
-        Shallowest, S_Shallowest,
+        Off, // Should actually follow Deepest
+        Shallow,
+        S_Shallow,
+        S_Shallowest,
+        Shallowest,
         S_Medium,
-        Deeper, S_Deeper, N_Deeper,
-        Deepest_most, S_Deepest_most,
-        //The rest 6 are used only for more arms experiment.
-        Shallow, S_Shallow,
-        Deep, S_Deep,
-        Deepest, S_Deepest,
+        Deep,
+        S_Deep,
+        Next_Line,
+        N_Deeper,
+        S_Deeper,
+        
+        // Remaining 5 are used for more-arms experiments
+        Deeper,
+        S_Deepest,
+        Deepest,
+        // Off, 
+        S_Deepest_most,
+        Deepest_most,
+
         NumConfigs
     };
 
@@ -105,7 +118,7 @@ private:
     uint64_t random_rr_arm;
     uint64_t active_num_configs;
     double d_time_steps;
-    double IPC_norm;
+    double IPC_norm = 1.0;
     double gamma;
 
     uint64_t access_counter;
@@ -119,9 +132,13 @@ private:
 
     std::vector<double> num_d_sel_vec;
     std::vector<double> reward_vec;
+    std::vector<std::vector<double>> rewards_over_time;
     std::vector<std::pair<uint64_t,uint16_t>> vec_cfg_stats;
 
-    StridePrefetcher *stride;
+    std::vector<uint64_t> cycle_counts;
+    std::vector<uint64_t> retired_counts;
+
+    ip_stride *stride_pref;
     Streamer *streamer;
 
     void update_prefetcher_d_ucb();

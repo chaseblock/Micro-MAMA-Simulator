@@ -121,6 +121,7 @@ int main(int argc, char** argv) // NOLINT(bugprone-exception-escape)
   int thread_num = 0;
   for(auto tname : trace_names) {
     fmt::print("thread {} <- {}\n", thread_num, tname);
+    thread_num++;
   }
   fmt::print("\n");
 

@@ -207,7 +207,8 @@ void bandit_power7::prefetcher_initialize()
     }
 
     // Initialize the D_UCB algorithm
-    random_rr_arm = active_num_configs;
+    //random_rr_arm = active_num_configs;
+    random_rr_arm = 0;
     gamma = champsim::def::d_ucb_gamma;
     access_counter = 0;
     cycle_stamp = 0;
@@ -239,10 +240,10 @@ void bandit_power7::prefetcher_initialize()
     time_steps++;
 
     /* create component prefetchers */
-    streamer = new Streamer("streamer");
+    streamer = new Streamer(intern_);
     assert(streamer);
-    stride = new StridePrefetcher("stride");
-    assert(stride);
+    stride_pref = new ip_stride(intern_);
+    assert(stride_pref);
 }
 
 uint32_t bandit_power7::prefetcher_cache_operate(champsim::address addr, champsim::address ip, uint8_t cache_hit, bool useful_prefetch, access_type type,
@@ -254,18 +255,10 @@ uint32_t bandit_power7::prefetcher_cache_operate(champsim::address addr, champsi
 
     /* invoke each individual prefetcher */
     // At this point they already have the correct parameters.
-    size_t pred_streamer = 0, pred_stride = 0;
-    vector<uint64_t> additional_prefetches;
-    streamer->invoke_prefetcher(ip.to<uint64_t>(), addr.to<uint64_t>(), cache_hit, (uint8_t)type, additional_prefetches);
-    //streamer->prefetcher_cache_operate(addr, ip, cache_hit, useful_prefetch, type, metadata_in);
-     pred_streamer = additional_prefetches.size();
-    stride->invoke_prefetcher(ip.to<uint64_t>(), addr.to<uint64_t>(), cache_hit, (uint8_t)type, additional_prefetches);
-    //stride->prefetcher_cache_operate(addr, ip, cache_hit, useful_prefetch, type, metadata_in);
-     pred_stride = additional_prefetches.size() - pred_streamer;
+    streamer->prefetcher_cache_operate(addr, ip, cache_hit, useful_prefetch, type, metadata_in);
 
-    // Actually make the prefetches
-    for(uint64_t pref_addr : additional_prefetches) {
-        prefetch_line(champsim::address(pref_addr), true, 0);
+    if(stride_pref->PREFETCH_DEGREE > 0) {
+        stride_pref->prefetcher_cache_operate(addr, ip, cache_hit, useful_prefetch, type, metadata_in);
     }
 
     if ((config == Config::Next_Line) || (config == Config::N_Deeper))
@@ -274,19 +267,11 @@ uint32_t bandit_power7::prefetcher_cache_operate(champsim::address addr, champsi
         invoke_prefetcher_next_line(addr);
     }
 
-    stats.pred.streamer += pred_streamer;
-    stats.pred.stride += pred_stride;
-    stats.pred.total += additional_prefetches.size();
-
     return 0;
 }
 
 void bandit_power7::update_prefetcher_d_ucb()
 {
-
-    std::vector<uint64_t> cycle_counts;
-    std::vector<uint64_t> retired_counts;
-
     access_counter++;
 
     uint64_t cpu_cycle = CPU_CYCLE(CPU);
@@ -299,6 +284,9 @@ void bandit_power7::update_prefetcher_d_ucb()
         // We're operating as a copycat
 
         config = (Config)d_ucb_copycat_policy[CPU % champsim::def::d_ucb_copycat_masters];
+
+        vec_cfg_stats.push_back(std::pair<uint64_t, uint16_t>(cpu_cycle, (uint16_t)config));
+        rewards_over_time.push_back({});
     }
     else
     {
@@ -308,6 +296,18 @@ void bandit_power7::update_prefetcher_d_ucb()
         {
             stale_cycle_stamp = cpu_cycle;
             stale_ret_inst_stamp = ret_insts;
+
+            if (champsim::def::d_ucb_use_global_reward)
+            {
+                cycle_counts.clear();
+                retired_counts.clear();
+
+                for(size_t i = 0; i < NUM_CPUS; i++)
+                {
+                    cycle_counts.push_back(CPU_CYCLE(i));
+                    retired_counts.push_back(CPU_INSTR(i));
+                }
+            }
         }
 
         if (access_counter >= champsim::def::power7_explore_epoch)
@@ -330,9 +330,6 @@ void bandit_power7::update_prefetcher_d_ucb()
                 running_IPC = 0;
                 for (size_t i = 0; i < NUM_CPUS; i++)
                 {
-                    cycle_counts.push_back(CPU_CYCLE(i));
-                    retired_counts.push_back(CPU_INSTR(i));
-
                     running_IPC += (double)(retired_counts[i] - core_insts_retired[i]) / (double)(cycle_counts[i] - core_cycle_counts[i]);
                 }
                 running_IPC /= (double)NUM_CPUS;
@@ -368,13 +365,18 @@ void bandit_power7::update_prefetcher_d_ucb()
                 }
             }
 
+            bool initial_exploration = (random_rr_arm != (uint32_t) active_num_configs);
             config = get_winner_config();
+
+            // Set the degrees of our prefetchers
+            streamer->set_pref_degree(get_streamer_degree(config));
+            stride_pref->PREFETCH_DEGREE = get_stride_degree(config);
 
             if (old_config != config)
             {
 
                 if (champsim::def::d_ucb_limit_explorers &&                             // Must be limiting explorers
-                    random_rr_arm == (uint32_t)active_num_configs &&                    // Must not be in the initial round-robin phase
+                    !initial_exploration &&                    // Must not be in the initial round-robin phase
                     (num_explorers > champsim::def::d_ucb_limit_explorers ||            // We have more explorers than allowed, or...
                      (num_explorers == champsim::def::d_ucb_limit_explorers && !cpus_exploring[CPU]))) // ... we have exactly as many as allowed, but we aren't one of them.
                 {
@@ -386,7 +388,7 @@ void bandit_power7::update_prefetcher_d_ucb()
                 else
                 {
                     // TODO: is this poorly named?
-                    stats.mode.exploit_to_explore++;
+                    stats.mode.explore++;
 
                     EXPLORE();
                 }
@@ -412,6 +414,7 @@ void bandit_power7::update_prefetcher_d_ucb()
             }
 
             vec_cfg_stats.push_back(std::pair<uint64_t, uint16_t>(cpu_cycle, (uint16_t)config));
+            rewards_over_time.push_back(reward_vec);
         }
     }
 
@@ -420,6 +423,11 @@ void bandit_power7::update_prefetcher_d_ucb()
 
 bandit_power7::Config bandit_power7::get_winner_config()
 {
+    // If we're enforcing a single arm choice, then choose that.
+    if (champsim::def::force_arm != -1) {
+        return (Config)champsim::def::force_arm;
+    }
+
     // Inserting random round robin probability.
     if (random_rr_arm == (uint32_t)active_num_configs)
     {
@@ -431,7 +439,8 @@ bandit_power7::Config bandit_power7::get_winner_config()
     }
 
     double max_util = -0.0001;
-    Config best_cfg = Config::Default;
+    double curr_policy_util = -0.0001;
+    Config best_cfg = (Config)0;
 
     if (random_rr_arm == (uint32_t)active_num_configs)
     {
@@ -439,7 +448,7 @@ bandit_power7::Config bandit_power7::get_winner_config()
         {
             // Compute the utilities of all of the actions
             double utils[Config::NumConfigs];
-            for (uint32_t index = (uint32_t)Config::Default; index < (uint32_t)active_num_configs; ++index)
+            for (uint32_t index = 0; index < (uint32_t)active_num_configs; ++index)
             {
                 double times_tried = (num_d_sel_vec[index] > 0.00001) ? num_d_sel_vec[index] : 0.00001;
                 utils[index] = reward_vec[index] + champsim::def::exploration_bonus * std::sqrt(std::log(d_time_steps) / times_tried);
@@ -448,10 +457,10 @@ bandit_power7::Config bandit_power7::get_winner_config()
             // Sort the configs by their expected performance.
             // Using an inefficient sort here because this list shouldn't be too long (hopefully)
             uint32_t sorted_indices[Config::NumConfigs];
-            for (uint32_t index = (uint32_t)Config::Default; index < (uint32_t)active_num_configs; ++index)
+            for (uint32_t index = 0; index < (uint32_t)active_num_configs; ++index)
             {
                 uint32_t sorted_position = 0;
-                for (uint32_t other = (uint32_t)Config::Default; other < (uint32_t)active_num_configs; ++index)
+                for (uint32_t other = 0; other < (uint32_t)active_num_configs; ++index)
                 {
                     if (other == index)
                         continue;
@@ -498,16 +507,30 @@ bandit_power7::Config bandit_power7::get_winner_config()
         }
         else
         {
-            for (uint32_t index = (uint32_t)Config::Default; index < (uint32_t)active_num_configs; ++index)
+            for (uint32_t index = 0; index < (uint32_t)active_num_configs; ++index)
             {
                 double times_tried = (num_d_sel_vec[index] > 0.00001) ? num_d_sel_vec[index] : 0.00001;
                 double cur_util = reward_vec[index] + champsim::def::exploration_bonus * std::sqrt(std::log(d_time_steps) / times_tried);
+
+                if (index == config)
+                {
+                    curr_policy_util = cur_util;
+                }
 
                 if (cur_util > max_util)
                 {
                     max_util = cur_util;
                     best_cfg = (Config)index;
                 }
+            }
+
+            assert(max_util > 0 && curr_policy_util > 0);
+
+            if (champsim::def::d_ucb_hysteresis > (max_util - curr_policy_util) / curr_policy_util)
+            {
+                // The possible improvement from changing policy is less than
+                // our hysteresis setting, so we'll stick with the same policy.
+                best_cfg = config;
             }
         }
     }
@@ -536,17 +559,9 @@ bandit_power7::Config bandit_power7::get_winner_config()
 
 void bandit_power7::invoke_prefetcher_next_line(champsim::address address)
 {
-    uint64_t page = address.to<uint64_t>() >> LOG2_PAGE_SIZE;
-    uint64_t offset = (address.to<uint64_t>() >> LOG2_BLOCK_SIZE) 
-                    & ((1ull << (LOG2_PAGE_SIZE - LOG2_BLOCK_SIZE)) - 1);
-
-    uint64_t pref_offset = offset + 1;
-    if (pref_offset < 64) /* bounds check */
-    {
-        champsim::address addr((page << LOG2_PAGE_SIZE) + (pref_offset << LOG2_BLOCK_SIZE));
-        prefetch_line(addr, true, 0);
-        stats.pred.total++;
-    }
+    stats.pred.total++;
+    champsim::block_number pf_addr{address};
+    prefetch_line(champsim::address{pf_addr + 1}, true, 0);
 }
 
 uint32_t bandit_power7::prefetcher_cache_fill(champsim::address addr, long set, long way, uint8_t prefetch, champsim::address evicted_addr, uint32_t metadata_in) 
@@ -556,7 +571,8 @@ uint32_t bandit_power7::prefetcher_cache_fill(champsim::address addr, long set, 
 
 void bandit_power7::prefetcher_cycle_operate() 
 {
-
+    stride_pref->prefetcher_cycle_operate();
+    streamer->prefetcher_cycle_operate();
 }
 
 void bandit_power7::prefetcher_final_stats() 
@@ -568,7 +584,7 @@ void bandit_power7::prefetcher_final_stats()
          << "power7.mode.exploit_to_explore " << stats.mode.exploit_to_explore << std::endl
          << std::endl;
 
-    for (uint32_t cfg = (uint32_t)Config::Default; cfg < (uint32_t)active_num_configs; ++cfg)
+    for (uint32_t cfg = 0; cfg < (uint32_t)active_num_configs; ++cfg)
     {
         for (uint32_t md = (uint32_t)Mode::Explore; md < (uint32_t)Mode::NumModes; ++md)
         {
@@ -587,6 +603,12 @@ void bandit_power7::prefetcher_final_stats()
     for (uint64_t i = 0; i < vec_cfg_stats.size(); i++)
     {
         std::cout << vec_cfg_stats[i].first << "," << vec_cfg_stats[i].second;
+
+        std::cout << "; [ ";
+        for(uint64_t j = 0; j < active_num_configs; j++) {
+            std::cout << j << ":" << rewards_over_time[i][j] << " ";
+        }
+        std::cout << "]";
 
         std::cout << std::endl;
     }

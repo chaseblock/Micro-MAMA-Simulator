@@ -61,8 +61,8 @@
         "pq_size": 8,
         "mshr_size": 16,
         "latency": 5,
-        "max_tag_check": 2,
-        "max_fill": 2,
+        "max_tag_check": 4,
+        "max_fill": 4,
         "prefetch_as_load": false,
         "virtual_prefetch": false,
         "prefetcher": "no"
@@ -76,12 +76,12 @@
         "pq_size": 32,
         "mshr_size": 32,
         "latency": 10,
-        "max_tag_check": 1,
-        "max_fill": 1,
+        "max_tag_check": 4,
+        "max_fill": 4,
         "prefetch_as_load": false,
         "virtual_prefetch": false,
         "prefetch_activate": "LOAD,WRITE,PREFETCH",
-        "prefetcher": "scooby"
+        "prefetcher": "bandit_power7"
     },
 
     "ITLB": {
@@ -118,25 +118,25 @@
         "pq_size": 0,
         "mshr_size": 16,
         "latency": 8,
-        "max_tag_check": 1,
-        "max_fill": 1,
+        "max_tag_check": 2,
+        "max_fill": 2,
         "prefetch_as_load": false
     },
 
-	"PTW": {
-		"pscl5_set": 1,
-		"pscl5_way": 2,
-		"pscl4_set": 1,
-		"pscl4_way": 4,
-		"pscl3_set": 2,
-		"pscl3_way": 4,
-		"pscl2_set": 4,
-		"pscl2_way": 8,
-		"rq_size": 16,
-		"mshr_size": 5,
-		"max_read": 2,
-		"max_write": 2
-	},
+    "PTW": {
+        "pscl5_set": 1,
+        "pscl5_way": 2,
+        "pscl4_set": 1,
+        "pscl4_way": 4,
+        "pscl3_set": 2,
+        "pscl3_way": 4,
+        "pscl2_set": 4,
+        "pscl2_way": 8,
+        "rq_size": 16,
+        "mshr_size": 5,
+        "max_read": 2,
+        "max_write": 2
+    },
 
     "LLC": {
         "frequency": 4000,
@@ -182,5 +182,17 @@
     },
 
     "def": {
+        "power7_explore_epoch": 1200,
+        "power7_default_streamer_degree": 4,
+        "exploration_bonus": 0.02,
+        "random_rr_prob": 0.0,
+        "d_ucb_use_copycat": false,
+        "d_ucb_copycat_masters": 1,
+        "d_ucb_use_global_reward": false,
+        "d_ucb_limit_explorers": 0,
+        "d_ucb_limit_resources": false,
+        "d_ucb_hysteresis": 0,
+        "use_all_configs": false,
+        "force_arm": -1
     }
 }

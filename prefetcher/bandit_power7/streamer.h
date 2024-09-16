@@ -5,18 +5,21 @@
 #include <cstdint>
 #include <string>
 #include <vector>
+#include "champsim.h"
+#include "address.h"
+#include "modules.h"
 using namespace std;
 
 class Stream_Tracker
 {
 public:
-    uint64_t page;
-    uint32_t last_offset;
+    champsim::page_number page{};
+    champsim::block_number last_offset{}; // TODO: confirm that this is correct.
     int32_t last_dir; /* +1 means +ve stream, -1 means -ve stream, 0: init */
     uint8_t conf;
     
 public:
-    Stream_Tracker(uint64_t _page, uint32_t _last_offset)
+    Stream_Tracker(champsim::page_number _page, champsim::block_number _last_offset)
     {
         page = _page;
         last_offset = _last_offset;
@@ -26,10 +29,11 @@ public:
     ~Stream_Tracker(){}
 };
 
-class Streamer
+struct Streamer : public champsim::modules::prefetcher
 {
 private:
     deque<Stream_Tracker*> trackers;
+    std::deque<champsim::address> active_streams{};
 
     struct 
     {
@@ -50,17 +54,27 @@ private:
             uint64_t total;
         } pred;
     } stats;
+
+    uint32_t streamer_num_trackers = 64;
+    uint32_t streamer_pref_degree = 4;
+    const uint32_t max_queued = 24; // Maximum number of requests to queue.
     
 private:
-    void init_knobs();
     void init_stats();
 
 public:
-    Streamer(std::string type);
-    ~Streamer();
-    void invoke_prefetcher(uint64_t pc, uint64_t address, uint8_t cache_hit, uint8_t type, vector<uint64_t> &pref_addr);
-    void dump_stats();
+    using champsim::modules::prefetcher::prefetcher;
+
     void print_config();
+    void set_pref_degree(uint32_t);
+
+
+    void prefetcher_initialize();
+    uint32_t prefetcher_cache_operate(champsim::address addr, champsim::address ip, uint8_t cache_hit, bool useful_prefetch, access_type type,
+                                      uint32_t metadata_in);
+    uint32_t prefetcher_cache_fill(champsim::address addr, long set, long way, uint8_t prefetch, champsim::address evicted_addr, uint32_t metadata_in);
+    void prefetcher_cycle_operate();
+    void prefetcher_final_stats();
 };
 
 #endif /* STREAMER_H */

@@ -449,7 +449,11 @@ def get_global_def_header(elements, extern=False):
     #       whatever the configuration file includes for core 0.
     for type, name, default in defs.global_constants():
         if 'def' in elements['cores'][0] and name in elements['cores'][0]['def']:
-            default = str(elements['cores'][0]['def'][name])
+            val = str(elements['cores'][0]['def'][name])
+            if val == 'True' or val == 'False':
+                val = val.lower()
+
+            default = val
        
         if extern:
             yield f'    extern {type} {name};'

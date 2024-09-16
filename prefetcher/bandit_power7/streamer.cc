@@ -3,15 +3,12 @@
 #include "streamer.h"
 #include "champsim.h"
 
-constexpr uint32_t streamer_num_trackers = 64;
-constexpr uint32_t streamer_pref_degree = 4;
-
-void Streamer::init_knobs()
+void Streamer::set_pref_degree(uint32_t deg)
 {
-
+    streamer_pref_degree = deg;
 }
 
-void Streamer::init_stats()
+void Streamer::prefetcher_initialize()
 {
     bzero(&stats, sizeof(stats));
 }
@@ -23,25 +20,32 @@ void Streamer::print_config()
               << endl;
 }
 
-Streamer::Streamer(string type)
+void Streamer::prefetcher_final_stats()
 {
-    init_knobs();
-    init_stats();
+    cout << "streamer.called " << stats.called << endl
+         << "streamer.tracker.missed " << stats.tracker.missed << endl
+         << "streamer.tracker.evict " << stats.tracker.evict << endl
+         << "streamer.tracker.insert " << stats.tracker.insert << endl
+         << "streamer.tracker.hit " << stats.tracker.hit << endl
+         << "streamer.tracker.same_offset " << stats.tracker.same_offset << endl
+         << "streamer.tracker.dir_match " << stats.tracker.dir_match << endl
+         << "streamer.tracker.dir_mismatch " << stats.tracker.dir_mismatch << endl
+         << "streamer.pred.dir_match " << stats.pred.dir_match << endl
+         << "streamer.pred.total " << stats.pred.total << endl
+         << endl;
 }
 
-Streamer::~Streamer()
+uint32_t Streamer::prefetcher_cache_operate(champsim::address addr, champsim::address ip, uint8_t cache_hit, bool useful_prefetch, access_type type,
+                                      uint32_t metadata_in) 
 {
-
-}
-
-void Streamer::invoke_prefetcher(uint64_t pc, uint64_t address, uint8_t cache_hit, uint8_t type, vector<uint64_t> &pref_addr)
-{
-    uint64_t page = address >> LOG2_PAGE_SIZE;
-    uint32_t offset = (uint32_t)((address >> LOG2_BLOCK_SIZE) & ((1ull << (LOG2_PAGE_SIZE - LOG2_BLOCK_SIZE)) - 1));
-
+    champsim::page_number page{addr};
+    champsim::block_number offset{addr}; // TODO: not exactly the same as before.
+    
     stats.called++;
 
-    auto it = find_if(trackers.begin(), trackers.end(), [page](Stream_Tracker *tracker){return tracker->page == page;});
+    auto it = find_if(trackers.begin(), trackers.end(), 
+                     [page](Stream_Tracker *tracker){return tracker->page == page;});
+    
     Stream_Tracker *tracker = (it != trackers.end()) ? (*it) : NULL;
 
     if(!tracker)
@@ -58,7 +62,7 @@ void Streamer::invoke_prefetcher(uint64_t pc, uint64_t address, uint8_t cache_hi
         tracker = new Stream_Tracker(page, offset);
         trackers.push_back(tracker);
         stats.tracker.insert++;
-        return;
+        return metadata_in;
     }
 
     assert(tracker->page == page);
@@ -67,7 +71,7 @@ void Streamer::invoke_prefetcher(uint64_t pc, uint64_t address, uint8_t cache_hi
     if(offset == tracker->last_offset)
     {
         stats.tracker.same_offset++;
-        return;
+        return metadata_in;
     }
 
     bool dir_match = false;
@@ -94,37 +98,49 @@ void Streamer::invoke_prefetcher(uint64_t pc, uint64_t address, uint8_t cache_hi
     if(dir_match)
     {
         stats.pred.dir_match++;
-        int32_t pref_offset = offset;
+        champsim::block_number pref_offset = offset;
         for(uint32_t index = 0; index < streamer_pref_degree; ++index)
         {
-            pref_offset = (dir == +1) ? (pref_offset + 1) : (pref_offset - 1);
-            if(pref_offset >= 0 && pref_offset < 64)
-            {
-                uint64_t pf_addr = (page << LOG2_PAGE_SIZE) + (pref_offset << LOG2_BLOCK_SIZE);
-                pref_addr.push_back(pf_addr);
-            }
-            else
-            {
+            // Some extra overflow checking needs tobe implemented
+            champsim::block_number next_pref_offset = (dir == +1) ? (pref_offset + 1) : (pref_offset - 1);;
+            if (dir == +1 && next_pref_offset <= pref_offset ) {
                 break;
+            } else if(dir == -1 && next_pref_offset >= pref_offset) {
+                break;
+            } else {
+                pref_offset = next_pref_offset;
+                champsim::address pf_addr { pref_offset };
+                active_streams.push_back(pf_addr);
+
+                if(active_streams.size() > max_queued) {
+                    active_streams.pop_front(); // Drop older requests if the queue fills up
+                }
             }
         }
     }
 
-    stats.pred.total += pref_addr.size();
-    return;
+    // stats.pred.total += pref_addr.size();
+    
+    return metadata_in;
 }
 
-void Streamer::dump_stats()
+void Streamer::prefetcher_cycle_operate()
 {
-    cout << "streamer.called " << stats.called << endl
-         << "streamer.tracker.missed " << stats.tracker.missed << endl
-         << "streamer.tracker.evict " << stats.tracker.evict << endl
-         << "streamer.tracker.insert " << stats.tracker.insert << endl
-         << "streamer.tracker.hit " << stats.tracker.hit << endl
-         << "streamer.tracker.same_offset " << stats.tracker.same_offset << endl
-         << "streamer.tracker.dir_match " << stats.tracker.dir_match << endl
-         << "streamer.tracker.dir_mismatch " << stats.tracker.dir_mismatch << endl
-         << "streamer.pred.dir_match " << stats.pred.dir_match << endl
-         << "streamer.pred.total " << stats.pred.total << endl
-         << endl;
+    while(active_streams.size() > 0) {
+        champsim::address pf_addr = active_streams.front();
+
+        // Try to prefetch
+        const bool success = prefetch_line(pf_addr, true, 0);
+
+        if (!success) {
+            break; // If unsuccessful, stop here and try again next cycle
+        }
+
+        active_streams.pop_front();
+    }
+}
+
+uint32_t prefetcher_cache_fill(champsim::address addr, long set, long way, uint8_t prefetch, champsim::address evicted_addr, uint32_t metadata_in)
+{
+    // Nothing
 }

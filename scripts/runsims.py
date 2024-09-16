@@ -11,6 +11,7 @@ import subprocess
 import re
 import itertools
 import json
+import copy
 
 # TODO: figure out how to get this to run different configurations without having to duplicate config files for
 #       each prefetcher, etc.
@@ -42,6 +43,7 @@ def parse_arguments():
     parser.add_argument('--dry-run', '-n', action='store_true', help='Do not actually compile/simulate, but just report what would happen')
     parser.add_argument('--test-param', '-P', action='append', type=str, help='Specify how parameters in the config file should be replaced')
     parser.add_argument('--sim-root', '-d', type=str, help='The folder to place the simulation results in (which will be created if it does not already exist')
+    parser.add_argument('--param-set', '-S', action='append', type=str, help='Specify a set of parameters that should be set together')
 
     args = parser.parse_args()
 
@@ -57,11 +59,13 @@ def parse_params(args):
 
     param_regex = re.compile(r'(?P<param>[a-zA-Z\._0-9]+)=(?P<values>.*)')
 
-    if args.test_param is None:
+    if args.test_param is None and args.param_set is None:
         return args
 
     parameter_settings = {}
-    if len(args.test_param) > 0:
+    
+    # parse the basic parameter options
+    if args.test_param is not None and len(args.test_param) > 0:
         for param_string in args.test_param:
             if (m := param_regex.match(param_string)):
                 m = m.groupdict()
@@ -75,7 +79,8 @@ def parse_params(args):
                     try:
                         values = [float(v) for v in values]
                     except:
-                        pass
+                        if all([v.lower() in ['true', 'false'] for v in values]):
+                            values = [True if v.lower() == 'true' else False for v in values]
 
                 parameter_settings[m['param']] = values
 
@@ -90,16 +95,69 @@ def parse_params(args):
         name = args.name + '-'.join([''] + [str(param) for param in simulation.values()])
         named_sims[name] = simulation
 
+    args.test_param = named_sims
+
+    # parse the parameter set options
+    if args.param_set is not None and len(args.param_set) > 0:
+        
+        # Fill an empty entry if nothing else
+        if len(args.test_param) == 0:
+            args.test_param[''] = {}
+
+        new_test_param = {}
+        
+        # Augment the existing tests with the param set options
+        for param_set_string in args.param_set:
+            
+            # If this experiment was deliberately named, then pick up on that
+            set_name = None
+            if len(name_split := param_set_string.split(':')) > 1:
+                set_name = name_split[0]
+                param_set_string = name_split[1]
+
+            param_specs = param_set_string.split(',')
+            param_dict = {
+                    s.split('=')[0]: s.split('=')[1] 
+                    for s in param_specs
+            }
+
+            # Convert the parameters to the appropriate value types
+            for param in param_dict:
+                v = param_dict[param]
+                try:
+                    param_dict[param] = int(v)
+                except:
+                    try:
+                        param_dict[param] = float(v)
+                    except:
+                        if v.lower() == 'true':
+                            param_dict[param] = True
+                        elif v.lower() == 'false':
+                            param_dict[param] = False
+            
+            # Insert/replace the parameters
+            for simulation in args.test_param:
+                if set_name is None:
+                    new_name = simulation + '-'.join([''] + [str(param) for param in param_dict.values()])
+                else:
+                    new_name = simulation + '-' + set_name
+
+                new_test_param[new_name] = copy.deepcopy(args.test_param[simulation])
+                
+                for param in param_dict:
+                    new_test_param[new_name][param] = param_dict[param]
+
+        args.test_param = new_test_param
+
     # Print out some helpful information about the configurations that will be used
     # in this simulation.
 
     print()
     print('The following simulations will be run:')
-    for sim_name in named_sims:
-        print(f'    {sim_name}: {named_sims[sim_name]}')
+    for sim_name in args.test_param:
+        print(f'    {sim_name}: {args.test_param[sim_name]}')
 
 
-    args.test_param = named_sims
     return args
 
 def setup_compilation_environment(project_root, config_file, compile_root):
@@ -114,7 +172,8 @@ def setup_compilation_environment(project_root, config_file, compile_root):
         if ('.json' in p 
                 or '.csconfig' in p 
                 or '.out' in p
-                or 'bin' in p):
+                or 'bin' in p
+                or p.startswith('.')):
             continue
 
         link_src(p)
@@ -243,14 +302,16 @@ def prepare_simulation_commands(compile_root, tracefile, tracedir, warmup, instr
 
     return commands, trace_sets
 
-def create_condor_jobfile(sim_root, outputs_root, commands, trace_sets, param_sets):
+def create_condor_jobfile(sim_root, outputs_root, commands, trace_sets, param_sets, num_sim_cpus):
     
+    initial_memory_mb = max(128 * num_sim_cpus, 1024)
+
     with open(f'{sim_root}/jobfile.submit', 'w+') as f:
         # Hard-code common options
         f.write('Universe = vanilla\n')
         f.write('Requirements = (Arch == "X86_64")\n')
-        f.write('Request_memory = ifthenelse(MemoryUsage =!= undefined, MAX({MemoryUsage * 2, 1024}), 1024)\n')
-        f.write('Periodic_release = (JobStatus == 5) && (HoldReasonCode == 34) && (NumJobStarts < 6)\n')
+        f.write(f'Request_memory = ifthenelse(MemoryUsage =!= undefined, MAX({{MemoryUsage * 2, {initial_memory_mb}}}), {initial_memory_mb})\n')
+        f.write('Periodic_release = (JobStatus == 5) && (HoldReasonCode == 34) && (NumJobStarts < 10)\n')
         f.write('Getenv = true\n')
         f.write('MAXJOBRETIREMENTTIME = 60 * 60 * 24 * 4 * 10\n')
         f.write('Nice_user = true\n')
@@ -276,11 +337,13 @@ def create_condor_jobfile(sim_root, outputs_root, commands, trace_sets, param_se
             split_command = commands[trace_set].split(' ')
             ex = split_command[0]
             args = ' '.join(split_command[1:])
+
             f.write(f'Executable = {ex}\n')
             f.write(f'Arguments = {args}\n')
             f.write(f'Output = {outputs_root}/{trace_set}.out\n')
             f.write(f'Error = {outputs_root}/{trace_set}.err\n')
             f.write(f'Log = {outputs_root}/{trace_set}.log\n')
+            f.write(f'batch_name = {os.path.basename(ex)}\n')
             f.write('queue\n')
             f.write('\n')
 
@@ -335,12 +398,16 @@ if __name__=="__main__":
     print('Preparing to run simulations...')
     print(flush=True)
 
+    # If we didn't receive any parameters, just run the default
+    if args.test_param is None:
+        args.test_param = {'': {}}
+
     commands, trace_sets = prepare_simulation_commands(compile_root, args.tracefile, tracedir, args.warmup, args.instructions, args.test_param)
 
     # If using HTCondor to run these simulations, then we'll create a job file
     if not args.dry_run:
         if args.condor:
-            create_condor_jobfile(sim_root, outputs_root, commands, trace_sets, args.test_param)
+            create_condor_jobfile(sim_root, outputs_root, commands, trace_sets, args.test_param, len(args.tracefile))
 
     print()
     print('Beginning simulations...')
@@ -355,13 +422,13 @@ if __name__=="__main__":
         else:
             os.chdir(sim_root)
             if args.condor:
-                rc = subprocess.run('condor_submit jobfile.submit'.split(' '))
+                rc = subprocess.run('condor_submit -name iacoma200-sched -pool iacoma200-sched jobfile.submit'.split(' '))
                 if rc.returncode != 0:
                     raise Exception('!ERROR! Could not submit condor jobs!')
             else:
                 num_errors = 0
                 for trace_set in commands:
-                    rc = subprocess.run(commands[trace_set])
+                    rc = subprocess.run(commands[trace_set].split(' '))
                     if rc.returncode != 0:
                         num_errors += 1
                 if num_errors > 0:
