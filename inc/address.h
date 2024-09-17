@@ -566,6 +566,17 @@ public:
       return extent.lower;
     }
   }
+
+  /**
+   * Get a hash of this address.
+   */
+  struct addr_hash 
+  {
+    size_t operator()(const address_slice addr) const
+    {
+      return std::hash<std::uint64_t>{}(addr.to<uint64_t>());
+    }
+  };
 };
 
 template <typename Extent>

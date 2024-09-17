@@ -11,6 +11,8 @@ champsim::block_number_extent::block_number_extent() : dynamic_extent(champsim::
 
 champsim::block_offset_extent::block_offset_extent() : dynamic_extent(champsim::data::bits{LOG2_BLOCK_SIZE}, champsim::data::bits{}) {}
 
+champsim::page_block_extent::page_block_extent() : dynamic_extent(champsim::data::bits{LOG2_PAGE_SIZE}, champsim::data::bits{LOG2_BLOCK_SIZE}) {}
+
 namespace
 {
 template <typename T>
@@ -29,3 +31,6 @@ std::size_t champsim::size(page_number_extent ext) { return ::size(ext); }
 std::size_t champsim::size(block_offset_extent ext) { return ::size(ext); }
 
 std::size_t champsim::size(block_number_extent ext) { return ::size(ext); }
+
+std::size_t champsim::size(page_block_extent ext) { return ::size(ext); }
+

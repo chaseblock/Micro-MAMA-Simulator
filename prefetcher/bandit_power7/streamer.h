@@ -14,12 +14,12 @@ class Stream_Tracker
 {
 public:
     champsim::page_number page{};
-    champsim::block_number last_offset{}; // TODO: confirm that this is correct.
+    champsim::page_block last_offset{}; // TODO: confirm that this is correct.
     int32_t last_dir; /* +1 means +ve stream, -1 means -ve stream, 0: init */
     uint8_t conf;
     
 public:
-    Stream_Tracker(champsim::page_number _page, champsim::block_number _last_offset)
+    Stream_Tracker(champsim::page_number _page, champsim::page_block _last_offset)
     {
         page = _page;
         last_offset = _last_offset;

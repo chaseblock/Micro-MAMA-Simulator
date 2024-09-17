@@ -39,7 +39,7 @@ uint32_t Streamer::prefetcher_cache_operate(champsim::address addr, champsim::ad
                                       uint32_t metadata_in) 
 {
     champsim::page_number page{addr};
-    champsim::block_number offset{addr}; // TODO: not exactly the same as before.
+    champsim::page_block offset{addr}; // TODO: not exactly the same as before.
     
     stats.called++;
 
@@ -98,18 +98,18 @@ uint32_t Streamer::prefetcher_cache_operate(champsim::address addr, champsim::ad
     if(dir_match)
     {
         stats.pred.dir_match++;
-        champsim::block_number pref_offset = offset;
+        champsim::page_block pref_offset = offset;
         for(uint32_t index = 0; index < streamer_pref_degree; ++index)
         {
             // Some extra overflow checking needs tobe implemented
-            champsim::block_number next_pref_offset = (dir == +1) ? (pref_offset + 1) : (pref_offset - 1);;
+            champsim::page_block next_pref_offset = (dir == +1) ? (pref_offset + 1) : (pref_offset - 1);
             if (dir == +1 && next_pref_offset <= pref_offset ) {
                 break;
             } else if(dir == -1 && next_pref_offset >= pref_offset) {
                 break;
             } else {
                 pref_offset = next_pref_offset;
-                champsim::address pf_addr { pref_offset };
+                champsim::address pf_addr{champsim::splice(page, pref_offset)};
                 active_streams.push_back(pf_addr);
 
                 if(active_streams.size() > max_queued) {
@@ -143,4 +143,6 @@ void Streamer::prefetcher_cycle_operate()
 uint32_t prefetcher_cache_fill(champsim::address addr, long set, long way, uint8_t prefetch, champsim::address evicted_addr, uint32_t metadata_in)
 {
     // Nothing
+
+    return metadata_in;
 }

@@ -99,6 +99,17 @@ struct block_offset_extent : dynamic_extent {
 };
 
 /**
+ * An extent that is always the size of a page number minus a block offset
+ */
+struct page_block_extent : dynamic_extent {
+  /**
+   * This extent can only be default-initialized.
+   * It will have ``upper == LOG2_BLOCK_SIZE`` and ``lower == 0``.
+   */
+  page_block_extent();
+};
+
+/**
  * An extent with compile-time size
  */
 template <champsim::data::bits UP, champsim::data::bits LOW>
@@ -122,6 +133,7 @@ std::size_t size(page_number_extent ext);
 std::size_t size(page_offset_extent ext);
 std::size_t size(block_number_extent ext);
 std::size_t size(block_offset_extent ext);
+std::size_t size(page_block_extent ext);
 
 template <champsim::data::bits UP, champsim::data::bits LOW>
 constexpr std::size_t size(static_extent<UP, LOW> ext)

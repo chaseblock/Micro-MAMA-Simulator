@@ -80,6 +80,7 @@ using tebibytes = size<long long, tebi>;
 using address = address_slice<static_extent<champsim::data::bits{std::numeric_limits<uint64_t>::digits}, champsim::data::bits{}>>;
 using block_number = address_slice<block_number_extent>;
 using block_offset = address_slice<block_offset_extent>;
+using page_block   = address_slice<page_block_extent>;
 using page_number = address_slice<page_number_extent>;
 using page_offset = address_slice<page_offset_extent>;
 
