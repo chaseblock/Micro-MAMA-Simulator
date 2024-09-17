@@ -57,7 +57,7 @@ private:
 
     uint32_t streamer_num_trackers = 64;
     uint32_t streamer_pref_degree = 4;
-    const uint32_t max_queued = 24; // Maximum number of requests to queue.
+    const uint32_t max_queued = 48; // Maximum number of requests to queue.
     
 private:
     void init_stats();

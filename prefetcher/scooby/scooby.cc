@@ -344,7 +344,11 @@ uint32_t scooby::prefetcher_cache_operate(champsim::address addr, champsim::addr
     // Actually issue the prefetches
     for(auto a : pref_addrs) {
         champsim::address pref_addr(a);
-        prefetch_line(pref_addr, true, 0);
+        active_prefetches.push_back(pref_addr);
+
+        if (active_prefetches.size() > max_queued) {
+            active_prefetches.pop_front();
+        }
     }
 
     return metadata_in;
@@ -352,6 +356,18 @@ uint32_t scooby::prefetcher_cache_operate(champsim::address addr, champsim::addr
 
 void scooby::prefetcher_cycle_operate()
 {
+    while(active_prefetches.size() > 0) {
+        champsim::address pf_addr = active_prefetches.front();
+
+        // Try prefetch
+        const bool success = prefetch_line(pf_addr, true, 0);
+
+        if (!success) {
+            break;
+        }
+
+        active_prefetches.pop_front();
+    }
 }
 
 void scooby::update_global_state(uint64_t pc, uint64_t page, uint32_t offset, uint64_t address)

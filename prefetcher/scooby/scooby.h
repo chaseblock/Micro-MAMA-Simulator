@@ -32,6 +32,10 @@ private:
     uint8_t core_ipc;
     uint32_t acc_level;
 
+    deque<champsim::address> active_prefetches{};
+
+    const uint32_t max_queued = 48;
+
     /* for workload insights only
      * has nothing to do with prefetching */
     ScoobyRecorder *recorder;
