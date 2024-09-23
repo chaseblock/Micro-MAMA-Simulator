@@ -17,6 +17,7 @@ static uint32_t num_explorers = 0;
 #define EXPLORE()                       \
     if (!cpus_exploring[CPU])           \
     {                                   \
+        stats.mode.explore++;           \
         num_explorers++;                \
         cpus_exploring[CPU] = true;     \
     }
@@ -24,6 +25,7 @@ static uint32_t num_explorers = 0;
 #define NO_EXPLORE()                    \
     if (cpus_exploring[CPU])            \
     {                                   \
+        stats.mode.exploit++;           \
         num_explorers--;                \
         cpus_exploring[CPU] = false;    \
     }
@@ -192,6 +194,16 @@ uint32_t bandit_power7::get_demand(Config cfg)
 
 void bandit_power7::prefetcher_initialize() 
 {
+    if(champsim::def::bandit_variant == "bandit") {
+        std::cout << "Using 'D_UCB' bandit_power7" << std::endl;
+        variant = D_UCB;
+    } else if(champsim::def::bandit_variant == "marden") {
+        std::cout << "Using 'Marden' bandit_power7" << std::endl;
+        variant = Marden;
+    } else {
+        assert(false && "!ERROR! Unknown bandit variant!");
+    }
+
     // Initialize structures used for global communication
     d_ucb_copycat_policy.resize(NUM_CPUS);
     cpus_exploring.resize(NUM_CPUS);
@@ -251,7 +263,13 @@ uint32_t bandit_power7::prefetcher_cache_operate(champsim::address addr, champsi
 {
     stats.called++;
 
-    update_prefetcher_d_ucb();
+    if(variant == D_UCB) {
+        update_prefetcher_d_ucb();
+    } else if(variant == Marden) {
+        update_prefetcher_marden();
+    } else {
+        assert(false && "!ERROR! Unknown bandit variant!");
+    }
 
     /* invoke each individual prefetcher */
     // At this point they already have the correct parameters.
@@ -270,6 +288,112 @@ uint32_t bandit_power7::prefetcher_cache_operate(champsim::address addr, champsi
     return 0;
 }
 
+void bandit_power7::update_prefetcher_exp3()
+{
+    // TODO
+}
+
+/**
+ * A scheme based on Marden et al. (https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=6426834)
+ * 
+ * Here, we ignore the 'c' term, since for large enough
+ * n, e**c becomes negligible.
+ */
+void bandit_power7::update_prefetcher_marden()
+{
+    access_counter++;
+
+    uint64_t cpu_cycle = CPU_CYCLE(CPU);
+    uint64_t ret_insts = CPU_INSTR(CPU);
+
+    // We're operating independently
+
+    if (access_counter == champsim::def::power7_explore_epoch)
+    {
+        stale_cycle_stamp = cpu_cycle;
+        stale_ret_inst_stamp = ret_insts;
+    }
+
+    if (access_counter >= champsim::def::power7_explore_epoch)
+    {
+        if (cpu_cycle - stale_cycle_stamp >= champsim::def::update_latency)
+        {
+            cpu_cycle = stale_cycle_stamp;
+            ret_insts = stale_ret_inst_stamp;
+        }
+        else
+        {
+            stats.config.histogram[config][mode]++;
+            return;
+        }
+        
+        double running_IPC = (double)(ret_insts - ret_inst_stamp) / (double)(cpu_cycle - cycle_stamp);
+
+        Config old_config = config;
+
+        // Decay the observed max/min so that they respond to changes in the program
+        double new_reward_range = (marden_max_reward - marden_min_reward) * champsim::def::marden_decay; // Actually decays a little faster than expected
+        double new_marden_max_reward = new_reward_range + marden_min_reward;
+        double new_marden_min_reward = marden_max_reward - new_reward_range;
+
+        marden_min_reward = new_marden_min_reward;
+        marden_max_reward = new_marden_max_reward;
+
+        // Update the min/max observed IPC based on what we just saw
+        if(running_IPC > marden_max_reward || marden_max_reward == 0) {
+            marden_max_reward = running_IPC;
+        }
+
+        if(running_IPC < marden_min_reward || marden_min_reward == 0) {
+            marden_min_reward = running_IPC;
+        }
+
+        // Normalize the IPC according to the maximum/minimum observed IPC
+        // Include extra term to keep from dividing by zero
+        double normalized_reward = (running_IPC - marden_min_reward) / (marden_max_reward - marden_min_reward + 0.01);
+
+        // Determine whether we are content or not
+        marden_content = ((double)rand() / (double)RAND_MAX) < std::pow(champsim::def::marden_epsilon, 1 - normalized_reward);
+
+        if(marden_content) {
+            // We are content, so the config stays the same
+            config = config;
+        } else {
+            // We are not content, so we will pick a new policy
+            // at random.
+            double dec = 1.0 / (double)active_num_configs;
+            
+            config = (Config)0;
+            for(double v = (double)rand() / (double)RAND_MAX; v > dec; v -= dec)
+            {
+                config = (Config)(config + 1);
+            }
+        }
+
+        // Set the degrees of our prefetchers
+        streamer->set_pref_degree(get_streamer_degree(config));
+        stride_pref->PREFETCH_DEGREE = get_stride_degree(config);
+
+        if (old_config != config)
+        {
+            EXPLORE();
+        }
+        else
+        {
+            NO_EXPLORE();
+        }
+
+        access_counter = 0;
+        cycle_stamp = cpu_cycle;
+        ret_inst_stamp = ret_insts;
+
+        vec_cfg_stats.push_back(std::pair<uint64_t, uint16_t>(cpu_cycle, (uint16_t)config));
+        rewards_over_time.push_back(reward_vec);
+    }
+
+    stats.config.histogram[config][mode]++;
+}
+
 void bandit_power7::update_prefetcher_d_ucb()
 {
     access_counter++;
@@ -277,16 +401,18 @@ void bandit_power7::update_prefetcher_d_ucb()
     uint64_t cpu_cycle = CPU_CYCLE(CPU);
     uint64_t ret_insts = CPU_INSTR(CPU);
 
-    bool is_copycat = champsim::def::d_ucb_use_copycat && CPU >= champsim::def::d_ucb_copycat_masters;
+    bool is_copycat = champsim::def::d_ucb_use_copycat && (CPU >= champsim::def::d_ucb_copycat_masters);
 
     if (is_copycat)
     {
-        // We're operating as a copycat
+        Config old_config = config;
 
+        // We're operating as a copycat
         config = (Config)d_ucb_copycat_policy[CPU % champsim::def::d_ucb_copycat_masters];
 
-        vec_cfg_stats.push_back(std::pair<uint64_t, uint16_t>(cpu_cycle, (uint16_t)config));
-        rewards_over_time.push_back({});
+        if(config != old_config || vec_cfg_stats.size() == 0) { // Just to keep this from spamming the logs.
+            vec_cfg_stats.push_back(std::pair<uint64_t, uint16_t>(cpu_cycle, (uint16_t)config));
+        }
     }
     else
     {
@@ -368,10 +494,6 @@ void bandit_power7::update_prefetcher_d_ucb()
             bool initial_exploration = (random_rr_arm != (uint32_t) active_num_configs);
             config = get_winner_config();
 
-            // Set the degrees of our prefetchers
-            streamer->set_pref_degree(get_streamer_degree(config));
-            stride_pref->PREFETCH_DEGREE = get_stride_degree(config);
-
             if (old_config != config)
             {
 
@@ -387,9 +509,6 @@ void bandit_power7::update_prefetcher_d_ucb()
                 }
                 else
                 {
-                    // TODO: is this poorly named?
-                    stats.mode.explore++;
-
                     EXPLORE();
                 }
             }
@@ -417,6 +536,10 @@ void bandit_power7::update_prefetcher_d_ucb()
             rewards_over_time.push_back(reward_vec);
         }
     }
+
+    // Set the degrees of our prefetchers
+    streamer->set_pref_degree(get_streamer_degree(config));
+    stride_pref->PREFETCH_DEGREE = get_stride_degree(config);
 
     stats.config.histogram[config][mode]++;
 }
@@ -598,18 +721,25 @@ void bandit_power7::prefetcher_final_stats()
          << "power7.pred.stride " << stats.pred.stride << std::endl
          << std::endl;
 
+    bool is_copycat = champsim::def::d_ucb_use_copycat && CPU >= champsim::def::d_ucb_copycat_masters;
+
     std::cout << std::endl;
     std::cout << "Vector of configurations in time:" << std::endl;
     for (uint64_t i = 0; i < vec_cfg_stats.size(); i++)
     {
         std::cout << vec_cfg_stats[i].first << "," << vec_cfg_stats[i].second;
 
-        std::cout << "; [ ";
-        for(uint64_t j = 0; j < active_num_configs; j++) {
-            std::cout << j << ":" << rewards_over_time[i][j] << " ";
+        if(!is_copycat) { // Copycats don't log rewards
+            std::cout << "; [ ";
+            for(uint64_t j = 0; j < active_num_configs; j++) {
+                std::cout << j << ":" << rewards_over_time[i][j] << " ";
+            }
+            std::cout << "]";
         }
-        std::cout << "]";
 
         std::cout << std::endl;
     }
+
+    streamer->prefetcher_final_stats();
+    stride_pref->prefetcher_final_stats();
 }

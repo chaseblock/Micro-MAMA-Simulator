@@ -210,6 +210,9 @@ def setup_config(compile_root, base_config, sim_name, params):
 
                 obj = obj[0]
 
+        if param_parts[-1] not in obj:
+            print(f"!WARNING! The parameter [{param}] was not found in the default config file!")
+
         obj[param_parts[-1]] = params[param]
 
     # Write this configuration back out
@@ -304,7 +307,7 @@ def prepare_simulation_commands(compile_root, tracefile, tracedir, warmup, instr
 
 def create_condor_jobfile(sim_root, outputs_root, commands, trace_sets, param_sets, num_sim_cpus):
     
-    initial_memory_mb = max(128 * num_sim_cpus, 1024)
+    initial_memory_mb = max(256 * num_sim_cpus, 1024)
 
     with open(f'{sim_root}/jobfile.submit', 'w+') as f:
         # Hard-code common options

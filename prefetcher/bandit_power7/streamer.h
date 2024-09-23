@@ -55,7 +55,7 @@ private:
         } pred;
     } stats;
 
-    uint32_t streamer_num_trackers = 64;
+    const uint32_t streamer_num_trackers = 64;
     uint32_t streamer_pref_degree = 4;
     const uint32_t max_queued = 48; // Maximum number of requests to queue.
     

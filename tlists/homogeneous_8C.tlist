@@ -1,92 +1,119 @@
-NAME=403.gcc-16B
-TRACE=403.gcc-16B.champsimtrace.xz 403.gcc-16B.champsimtrace.xz 403.gcc-16B.champsimtrace.xz 403.gcc-16B.champsimtrace.xz 403.gcc-16B.champsimtrace.xz 403.gcc-16B.champsimtrace.xz 403.gcc-16B.champsimtrace.xz 403.gcc-16B.champsimtrace.xz 
-KNOBS=
-
 NAME=410.bwaves-1963B
-TRACE=410.bwaves-1963B.champsimtrace.xz 410.bwaves-1963B.champsimtrace.xz 410.bwaves-1963B.champsimtrace.xz 410.bwaves-1963B.champsimtrace.xz 410.bwaves-1963B.champsimtrace.xz 410.bwaves-1963B.champsimtrace.xz 410.bwaves-1963B.champsimtrace.xz 410.bwaves-1963B.champsimtrace.xz 
-KNOBS=
+TRACE=410.bwaves-1963B.champsimtrace.xz 410.bwaves-1963B.champsimtrace.xz 410.bwaves-1963B.champsimtrace.xz 410.bwaves-1963B.champsimtrace.xz 410.bwaves-1963B.champsimtrace.xz 410.bwaves-1963B.champsimtrace.xz 410.bwaves-1963B.champsimtrace.xz 410.bwaves-1963B.champsimtrace.xz
 
-NAME=429.mcf-192B
-TRACE=429.mcf-192B.champsimtrace.xz 429.mcf-192B.champsimtrace.xz 429.mcf-192B.champsimtrace.xz 429.mcf-192B.champsimtrace.xz 429.mcf-192B.champsimtrace.xz 429.mcf-192B.champsimtrace.xz 429.mcf-192B.champsimtrace.xz 429.mcf-192B.champsimtrace.xz 
-KNOBS=
+NAME=410.bwaves-2097B
+TRACE=410.bwaves-2097B.champsimtrace.xz 410.bwaves-2097B.champsimtrace.xz 410.bwaves-2097B.champsimtrace.xz 410.bwaves-2097B.champsimtrace.xz 410.bwaves-2097B.champsimtrace.xz 410.bwaves-2097B.champsimtrace.xz 410.bwaves-2097B.champsimtrace.xz 410.bwaves-2097B.champsimtrace.xz
 
-NAME=433.milc-127B
-TRACE=433.milc-127B.champsimtrace.xz 433.milc-127B.champsimtrace.xz 433.milc-127B.champsimtrace.xz 433.milc-127B.champsimtrace.xz 433.milc-127B.champsimtrace.xz 433.milc-127B.champsimtrace.xz 433.milc-127B.champsimtrace.xz 433.milc-127B.champsimtrace.xz 
-KNOBS=
+NAME=436.cactusADM-1804B
+TRACE=436.cactusADM-1804B.champsimtrace.xz 436.cactusADM-1804B.champsimtrace.xz 436.cactusADM-1804B.champsimtrace.xz 436.cactusADM-1804B.champsimtrace.xz 436.cactusADM-1804B.champsimtrace.xz 436.cactusADM-1804B.champsimtrace.xz 436.cactusADM-1804B.champsimtrace.xz 436.cactusADM-1804B.champsimtrace.xz
+
+NAME=437.leslie3d-134B
+TRACE=437.leslie3d-134B.champsimtrace.xz 437.leslie3d-134B.champsimtrace.xz 437.leslie3d-134B.champsimtrace.xz 437.leslie3d-134B.champsimtrace.xz 437.leslie3d-134B.champsimtrace.xz 437.leslie3d-134B.champsimtrace.xz 437.leslie3d-134B.champsimtrace.xz 437.leslie3d-134B.champsimtrace.xz
+
+NAME=437.leslie3d-232B
+TRACE=437.leslie3d-232B.champsimtrace.xz 437.leslie3d-232B.champsimtrace.xz 437.leslie3d-232B.champsimtrace.xz 437.leslie3d-232B.champsimtrace.xz 437.leslie3d-232B.champsimtrace.xz 437.leslie3d-232B.champsimtrace.xz 437.leslie3d-232B.champsimtrace.xz 437.leslie3d-232B.champsimtrace.xz
+
+NAME=437.leslie3d-265B
+TRACE=437.leslie3d-265B.champsimtrace.xz 437.leslie3d-265B.champsimtrace.xz 437.leslie3d-265B.champsimtrace.xz 437.leslie3d-265B.champsimtrace.xz 437.leslie3d-265B.champsimtrace.xz 437.leslie3d-265B.champsimtrace.xz 437.leslie3d-265B.champsimtrace.xz 437.leslie3d-265B.champsimtrace.xz
 
 NAME=437.leslie3d-271B
-TRACE=437.leslie3d-271B.champsimtrace.xz 437.leslie3d-271B.champsimtrace.xz 437.leslie3d-271B.champsimtrace.xz 437.leslie3d-271B.champsimtrace.xz 437.leslie3d-271B.champsimtrace.xz 437.leslie3d-271B.champsimtrace.xz 437.leslie3d-271B.champsimtrace.xz 437.leslie3d-271B.champsimtrace.xz 
-KNOBS=
+TRACE=437.leslie3d-271B.champsimtrace.xz 437.leslie3d-271B.champsimtrace.xz 437.leslie3d-271B.champsimtrace.xz 437.leslie3d-271B.champsimtrace.xz 437.leslie3d-271B.champsimtrace.xz 437.leslie3d-271B.champsimtrace.xz 437.leslie3d-271B.champsimtrace.xz 437.leslie3d-271B.champsimtrace.xz
 
-NAME=450.soplex-247B
-TRACE=450.soplex-247B.champsimtrace.xz 450.soplex-247B.champsimtrace.xz 450.soplex-247B.champsimtrace.xz 450.soplex-247B.champsimtrace.xz 450.soplex-247B.champsimtrace.xz 450.soplex-247B.champsimtrace.xz 450.soplex-247B.champsimtrace.xz 450.soplex-247B.champsimtrace.xz 
-KNOBS=
+NAME=437.leslie3d-273B
+TRACE=437.leslie3d-273B.champsimtrace.xz 437.leslie3d-273B.champsimtrace.xz 437.leslie3d-273B.champsimtrace.xz 437.leslie3d-273B.champsimtrace.xz 437.leslie3d-273B.champsimtrace.xz 437.leslie3d-273B.champsimtrace.xz 437.leslie3d-273B.champsimtrace.xz 437.leslie3d-273B.champsimtrace.xz
 
-NAME=459.GemsFDTD-1211B
-TRACE=459.GemsFDTD-1211B.champsimtrace.xz 459.GemsFDTD-1211B.champsimtrace.xz 459.GemsFDTD-1211B.champsimtrace.xz 459.GemsFDTD-1211B.champsimtrace.xz 459.GemsFDTD-1211B.champsimtrace.xz 459.GemsFDTD-1211B.champsimtrace.xz 459.GemsFDTD-1211B.champsimtrace.xz 459.GemsFDTD-1211B.champsimtrace.xz 
-KNOBS=
-
-NAME=462.libquantum-1343B
-TRACE=462.libquantum-1343B.champsimtrace.xz 462.libquantum-1343B.champsimtrace.xz 462.libquantum-1343B.champsimtrace.xz 462.libquantum-1343B.champsimtrace.xz 462.libquantum-1343B.champsimtrace.xz 462.libquantum-1343B.champsimtrace.xz 462.libquantum-1343B.champsimtrace.xz 462.libquantum-1343B.champsimtrace.xz 
-KNOBS=
-
-NAME=470.lbm-1274B
-TRACE=470.lbm-1274B.champsimtrace.xz 470.lbm-1274B.champsimtrace.xz 470.lbm-1274B.champsimtrace.xz 470.lbm-1274B.champsimtrace.xz 470.lbm-1274B.champsimtrace.xz 470.lbm-1274B.champsimtrace.xz 470.lbm-1274B.champsimtrace.xz 470.lbm-1274B.champsimtrace.xz 
-KNOBS=
-
-NAME=471.omnetpp-188B
-TRACE=471.omnetpp-188B.champsimtrace.xz 471.omnetpp-188B.champsimtrace.xz 471.omnetpp-188B.champsimtrace.xz 471.omnetpp-188B.champsimtrace.xz 471.omnetpp-188B.champsimtrace.xz 471.omnetpp-188B.champsimtrace.xz 471.omnetpp-188B.champsimtrace.xz 471.omnetpp-188B.champsimtrace.xz 
-KNOBS=
+NAME=459.GemsFDTD-1418B
+TRACE=459.GemsFDTD-1418B.champsimtrace.xz 459.GemsFDTD-1418B.champsimtrace.xz 459.GemsFDTD-1418B.champsimtrace.xz 459.GemsFDTD-1418B.champsimtrace.xz 459.GemsFDTD-1418B.champsimtrace.xz 459.GemsFDTD-1418B.champsimtrace.xz 459.GemsFDTD-1418B.champsimtrace.xz 459.GemsFDTD-1418B.champsimtrace.xz
 
 NAME=481.wrf-1254B
-TRACE=481.wrf-1254B.champsimtrace.xz 481.wrf-1254B.champsimtrace.xz 481.wrf-1254B.champsimtrace.xz 481.wrf-1254B.champsimtrace.xz 481.wrf-1254B.champsimtrace.xz 481.wrf-1254B.champsimtrace.xz 481.wrf-1254B.champsimtrace.xz 481.wrf-1254B.champsimtrace.xz 
-KNOBS=
+TRACE=481.wrf-1254B.champsimtrace.xz 481.wrf-1254B.champsimtrace.xz 481.wrf-1254B.champsimtrace.xz 481.wrf-1254B.champsimtrace.xz 481.wrf-1254B.champsimtrace.xz 481.wrf-1254B.champsimtrace.xz 481.wrf-1254B.champsimtrace.xz 481.wrf-1254B.champsimtrace.xz
 
-NAME=483.xalancbmk-127B
-TRACE=483.xalancbmk-127B.champsimtrace.xz 483.xalancbmk-127B.champsimtrace.xz 483.xalancbmk-127B.champsimtrace.xz 483.xalancbmk-127B.champsimtrace.xz 483.xalancbmk-127B.champsimtrace.xz 483.xalancbmk-127B.champsimtrace.xz 483.xalancbmk-127B.champsimtrace.xz 483.xalancbmk-127B.champsimtrace.xz 
-KNOBS=
+NAME=481.wrf-196B
+TRACE=481.wrf-196B.champsimtrace.xz 481.wrf-196B.champsimtrace.xz 481.wrf-196B.champsimtrace.xz 481.wrf-196B.champsimtrace.xz 481.wrf-196B.champsimtrace.xz 481.wrf-196B.champsimtrace.xz 481.wrf-196B.champsimtrace.xz 481.wrf-196B.champsimtrace.xz
+
+NAME=481.wrf-455B
+TRACE=481.wrf-455B.champsimtrace.xz 481.wrf-455B.champsimtrace.xz 481.wrf-455B.champsimtrace.xz 481.wrf-455B.champsimtrace.xz 481.wrf-455B.champsimtrace.xz 481.wrf-455B.champsimtrace.xz 481.wrf-455B.champsimtrace.xz 481.wrf-455B.champsimtrace.xz
+
+NAME=481.wrf-816B
+TRACE=481.wrf-816B.champsimtrace.xz 481.wrf-816B.champsimtrace.xz 481.wrf-816B.champsimtrace.xz 481.wrf-816B.champsimtrace.xz 481.wrf-816B.champsimtrace.xz 481.wrf-816B.champsimtrace.xz 481.wrf-816B.champsimtrace.xz 481.wrf-816B.champsimtrace.xz
+
+NAME=482.sphinx3-1100B
+TRACE=482.sphinx3-1100B.champsimtrace.xz 482.sphinx3-1100B.champsimtrace.xz 482.sphinx3-1100B.champsimtrace.xz 482.sphinx3-1100B.champsimtrace.xz 482.sphinx3-1100B.champsimtrace.xz 482.sphinx3-1100B.champsimtrace.xz 482.sphinx3-1100B.champsimtrace.xz 482.sphinx3-1100B.champsimtrace.xz
+
+NAME=482.sphinx3-234B
+TRACE=482.sphinx3-234B.champsimtrace.xz 482.sphinx3-234B.champsimtrace.xz 482.sphinx3-234B.champsimtrace.xz 482.sphinx3-234B.champsimtrace.xz 482.sphinx3-234B.champsimtrace.xz 482.sphinx3-234B.champsimtrace.xz 482.sphinx3-234B.champsimtrace.xz 482.sphinx3-234B.champsimtrace.xz
 
 NAME=602.gcc_s-1850B
-TRACE=602.gcc_s-1850B.champsimtrace.xz 602.gcc_s-1850B.champsimtrace.xz 602.gcc_s-1850B.champsimtrace.xz 602.gcc_s-1850B.champsimtrace.xz 602.gcc_s-1850B.champsimtrace.xz 602.gcc_s-1850B.champsimtrace.xz 602.gcc_s-1850B.champsimtrace.xz 602.gcc_s-1850B.champsimtrace.xz 
-KNOBS=
+TRACE=602.gcc_s-1850B.champsimtrace.xz 602.gcc_s-1850B.champsimtrace.xz 602.gcc_s-1850B.champsimtrace.xz 602.gcc_s-1850B.champsimtrace.xz 602.gcc_s-1850B.champsimtrace.xz 602.gcc_s-1850B.champsimtrace.xz 602.gcc_s-1850B.champsimtrace.xz 602.gcc_s-1850B.champsimtrace.xz
 
-NAME=603.bwaves_s-2931B
-TRACE=603.bwaves_s-2931B.champsimtrace.xz 603.bwaves_s-2931B.champsimtrace.xz 603.bwaves_s-2931B.champsimtrace.xz 603.bwaves_s-2931B.champsimtrace.xz 603.bwaves_s-2931B.champsimtrace.xz 603.bwaves_s-2931B.champsimtrace.xz 603.bwaves_s-2931B.champsimtrace.xz 603.bwaves_s-2931B.champsimtrace.xz 
-KNOBS=
+NAME=603.bwaves_s-1740B
+TRACE=603.bwaves_s-1740B.champsimtrace.xz 603.bwaves_s-1740B.champsimtrace.xz 603.bwaves_s-1740B.champsimtrace.xz 603.bwaves_s-1740B.champsimtrace.xz 603.bwaves_s-1740B.champsimtrace.xz 603.bwaves_s-1740B.champsimtrace.xz 603.bwaves_s-1740B.champsimtrace.xz 603.bwaves_s-1740B.champsimtrace.xz
 
-NAME=605.mcf_s-994B
-TRACE=605.mcf_s-994B.champsimtrace.xz 605.mcf_s-994B.champsimtrace.xz 605.mcf_s-994B.champsimtrace.xz 605.mcf_s-994B.champsimtrace.xz 605.mcf_s-994B.champsimtrace.xz 605.mcf_s-994B.champsimtrace.xz 605.mcf_s-994B.champsimtrace.xz 605.mcf_s-994B.champsimtrace.xz 
-KNOBS=
+NAME=603.bwaves_s-2609B
+TRACE=603.bwaves_s-2609B.champsimtrace.xz 603.bwaves_s-2609B.champsimtrace.xz 603.bwaves_s-2609B.champsimtrace.xz 603.bwaves_s-2609B.champsimtrace.xz 603.bwaves_s-2609B.champsimtrace.xz 603.bwaves_s-2609B.champsimtrace.xz 603.bwaves_s-2609B.champsimtrace.xz 603.bwaves_s-2609B.champsimtrace.xz
 
-NAME=619.lbm_s-4268B
-TRACE=619.lbm_s-4268B.champsimtrace.xz 619.lbm_s-4268B.champsimtrace.xz 619.lbm_s-4268B.champsimtrace.xz 619.lbm_s-4268B.champsimtrace.xz 619.lbm_s-4268B.champsimtrace.xz 619.lbm_s-4268B.champsimtrace.xz 619.lbm_s-4268B.champsimtrace.xz 619.lbm_s-4268B.champsimtrace.xz 
-KNOBS=
+NAME=605.mcf_s-1554B
+TRACE=605.mcf_s-1554B.champsimtrace.xz 605.mcf_s-1554B.champsimtrace.xz 605.mcf_s-1554B.champsimtrace.xz 605.mcf_s-1554B.champsimtrace.xz 605.mcf_s-1554B.champsimtrace.xz 605.mcf_s-1554B.champsimtrace.xz 605.mcf_s-1554B.champsimtrace.xz 605.mcf_s-1554B.champsimtrace.xz
 
-NAME=628.pop2_s-17B
-TRACE=628.pop2_s-17B.champsimtrace.xz 628.pop2_s-17B.champsimtrace.xz 628.pop2_s-17B.champsimtrace.xz 628.pop2_s-17B.champsimtrace.xz 628.pop2_s-17B.champsimtrace.xz 628.pop2_s-17B.champsimtrace.xz 628.pop2_s-17B.champsimtrace.xz 628.pop2_s-17B.champsimtrace.xz 
-KNOBS=
+NAME=623.xalancbmk_s-165B
+TRACE=623.xalancbmk_s-165B.champsimtrace.xz 623.xalancbmk_s-165B.champsimtrace.xz 623.xalancbmk_s-165B.champsimtrace.xz 623.xalancbmk_s-165B.champsimtrace.xz 623.xalancbmk_s-165B.champsimtrace.xz 623.xalancbmk_s-165B.champsimtrace.xz 623.xalancbmk_s-165B.champsimtrace.xz 623.xalancbmk_s-165B.champsimtrace.xz
 
-NAME=649.fotonik3d_s-10881B
-TRACE=649.fotonik3d_s-10881B.champsimtrace.xz 649.fotonik3d_s-10881B.champsimtrace.xz 649.fotonik3d_s-10881B.champsimtrace.xz 649.fotonik3d_s-10881B.champsimtrace.xz 649.fotonik3d_s-10881B.champsimtrace.xz 649.fotonik3d_s-10881B.champsimtrace.xz 649.fotonik3d_s-10881B.champsimtrace.xz 649.fotonik3d_s-10881B.champsimtrace.xz 
-KNOBS=
+NAME=623.xalancbmk_s-202B
+TRACE=623.xalancbmk_s-202B.champsimtrace.xz 623.xalancbmk_s-202B.champsimtrace.xz 623.xalancbmk_s-202B.champsimtrace.xz 623.xalancbmk_s-202B.champsimtrace.xz 623.xalancbmk_s-202B.champsimtrace.xz 623.xalancbmk_s-202B.champsimtrace.xz 623.xalancbmk_s-202B.champsimtrace.xz 623.xalancbmk_s-202B.champsimtrace.xz
 
-NAME=620.omnetpp_s-874B
-TRACE=620.omnetpp_s-874B.champsimtrace.xz 620.omnetpp_s-874B.champsimtrace.xz 620.omnetpp_s-874B.champsimtrace.xz 620.omnetpp_s-874B.champsimtrace.xz 620.omnetpp_s-874B.champsimtrace.xz 620.omnetpp_s-874B.champsimtrace.xz 620.omnetpp_s-874B.champsimtrace.xz 620.omnetpp_s-874B.champsimtrace.xz 
-KNOBS=
+NAME=654.roms_s-294B
+TRACE=654.roms_s-294B.champsimtrace.xz 654.roms_s-294B.champsimtrace.xz 654.roms_s-294B.champsimtrace.xz 654.roms_s-294B.champsimtrace.xz 654.roms_s-294B.champsimtrace.xz 654.roms_s-294B.champsimtrace.xz 654.roms_s-294B.champsimtrace.xz 654.roms_s-294B.champsimtrace.xz
 
-NAME=654.roms_s-1007B
-TRACE=654.roms_s-1007B.champsimtrace.xz 654.roms_s-1007B.champsimtrace.xz 654.roms_s-1007B.champsimtrace.xz 654.roms_s-1007B.champsimtrace.xz 654.roms_s-1007B.champsimtrace.xz 654.roms_s-1007B.champsimtrace.xz 654.roms_s-1007B.champsimtrace.xz 654.roms_s-1007B.champsimtrace.xz 
-KNOBS=
+NAME=ligra_BC.com-lj.ungraph.gcc_6.3.0_O3.drop_5000M.length_250M
+TRACE=ligra_BC.com-lj.ungraph.gcc_6.3.0_O3.drop_5000M.length_250M.champsimtrace.xz ligra_BC.com-lj.ungraph.gcc_6.3.0_O3.drop_5000M.length_250M.champsimtrace.xz ligra_BC.com-lj.ungraph.gcc_6.3.0_O3.drop_5000M.length_250M.champsimtrace.xz ligra_BC.com-lj.ungraph.gcc_6.3.0_O3.drop_5000M.length_250M.champsimtrace.xz ligra_BC.com-lj.ungraph.gcc_6.3.0_O3.drop_5000M.length_250M.champsimtrace.xz ligra_BC.com-lj.ungraph.gcc_6.3.0_O3.drop_5000M.length_250M.champsimtrace.xz ligra_BC.com-lj.ungraph.gcc_6.3.0_O3.drop_5000M.length_250M.champsimtrace.xz ligra_BC.com-lj.ungraph.gcc_6.3.0_O3.drop_5000M.length_250M.champsimtrace.xz
 
-NAME=ligra_BFS.com-lj.ungraph.gcc_6.3.0_O3.drop_21500M.length_250M
-TRACE=ligra_BFS.com-lj.ungraph.gcc_6.3.0_O3.drop_21500M.length_250M.champsimtrace.xz ligra_BFS.com-lj.ungraph.gcc_6.3.0_O3.drop_21500M.length_250M.champsimtrace.xz ligra_BFS.com-lj.ungraph.gcc_6.3.0_O3.drop_21500M.length_250M.champsimtrace.xz ligra_BFS.com-lj.ungraph.gcc_6.3.0_O3.drop_21500M.length_250M.champsimtrace.xz ligra_BFS.com-lj.ungraph.gcc_6.3.0_O3.drop_21500M.length_250M.champsimtrace.xz ligra_BFS.com-lj.ungraph.gcc_6.3.0_O3.drop_21500M.length_250M.champsimtrace.xz ligra_BFS.com-lj.ungraph.gcc_6.3.0_O3.drop_21500M.length_250M.champsimtrace.xz ligra_BFS.com-lj.ungraph.gcc_6.3.0_O3.drop_21500M.length_250M.champsimtrace.xz 
-KNOBS=
+NAME=ligra_BellmanFord.com-lj.ungraph.gcc_6.3.0_O3.drop_4000M.length_250M
+TRACE=ligra_BellmanFord.com-lj.ungraph.gcc_6.3.0_O3.drop_4000M.length_250M.champsimtrace.xz ligra_BellmanFord.com-lj.ungraph.gcc_6.3.0_O3.drop_4000M.length_250M.champsimtrace.xz ligra_BellmanFord.com-lj.ungraph.gcc_6.3.0_O3.drop_4000M.length_250M.champsimtrace.xz ligra_BellmanFord.com-lj.ungraph.gcc_6.3.0_O3.drop_4000M.length_250M.champsimtrace.xz ligra_BellmanFord.com-lj.ungraph.gcc_6.3.0_O3.drop_4000M.length_250M.champsimtrace.xz ligra_BellmanFord.com-lj.ungraph.gcc_6.3.0_O3.drop_4000M.length_250M.champsimtrace.xz ligra_BellmanFord.com-lj.ungraph.gcc_6.3.0_O3.drop_4000M.length_250M.champsimtrace.xz ligra_BellmanFord.com-lj.ungraph.gcc_6.3.0_O3.drop_4000M.length_250M.champsimtrace.xz
 
-NAME=ligra_PageRank.com-lj.ungraph.gcc_6.3.0_O3.drop_10750M.length_250M
-TRACE=ligra_PageRank.com-lj.ungraph.gcc_6.3.0_O3.drop_10750M.length_250M.champsimtrace.xz ligra_PageRank.com-lj.ungraph.gcc_6.3.0_O3.drop_10750M.length_250M.champsimtrace.xz ligra_PageRank.com-lj.ungraph.gcc_6.3.0_O3.drop_10750M.length_250M.champsimtrace.xz ligra_PageRank.com-lj.ungraph.gcc_6.3.0_O3.drop_10750M.length_250M.champsimtrace.xz ligra_PageRank.com-lj.ungraph.gcc_6.3.0_O3.drop_10750M.length_250M.champsimtrace.xz ligra_PageRank.com-lj.ungraph.gcc_6.3.0_O3.drop_10750M.length_250M.champsimtrace.xz ligra_PageRank.com-lj.ungraph.gcc_6.3.0_O3.drop_10750M.length_250M.champsimtrace.xz ligra_PageRank.com-lj.ungraph.gcc_6.3.0_O3.drop_10750M.length_250M.champsimtrace.xz 
-KNOBS=
+NAME=ligra_BellmanFord.com-lj.ungraph.gcc_6.3.0_O3.drop_5500M.length_250M
+TRACE=ligra_BellmanFord.com-lj.ungraph.gcc_6.3.0_O3.drop_5500M.length_250M.champsimtrace.xz ligra_BellmanFord.com-lj.ungraph.gcc_6.3.0_O3.drop_5500M.length_250M.champsimtrace.xz ligra_BellmanFord.com-lj.ungraph.gcc_6.3.0_O3.drop_5500M.length_250M.champsimtrace.xz ligra_BellmanFord.com-lj.ungraph.gcc_6.3.0_O3.drop_5500M.length_250M.champsimtrace.xz ligra_BellmanFord.com-lj.ungraph.gcc_6.3.0_O3.drop_5500M.length_250M.champsimtrace.xz ligra_BellmanFord.com-lj.ungraph.gcc_6.3.0_O3.drop_5500M.length_250M.champsimtrace.xz ligra_BellmanFord.com-lj.ungraph.gcc_6.3.0_O3.drop_5500M.length_250M.champsimtrace.xz ligra_BellmanFord.com-lj.ungraph.gcc_6.3.0_O3.drop_5500M.length_250M.champsimtrace.xz
 
-NAME=parsec_2.1.fluidanimate.simlarge.prebuilt.drop_10250M.length_250M
-TRACE=parsec_2.1.fluidanimate.simlarge.prebuilt.drop_10250M.length_250M.champsimtrace.xz parsec_2.1.fluidanimate.simlarge.prebuilt.drop_10250M.length_250M.champsimtrace.xz parsec_2.1.fluidanimate.simlarge.prebuilt.drop_10250M.length_250M.champsimtrace.xz parsec_2.1.fluidanimate.simlarge.prebuilt.drop_10250M.length_250M.champsimtrace.xz parsec_2.1.fluidanimate.simlarge.prebuilt.drop_10250M.length_250M.champsimtrace.xz parsec_2.1.fluidanimate.simlarge.prebuilt.drop_10250M.length_250M.champsimtrace.xz parsec_2.1.fluidanimate.simlarge.prebuilt.drop_10250M.length_250M.champsimtrace.xz parsec_2.1.fluidanimate.simlarge.prebuilt.drop_10250M.length_250M.champsimtrace.xz 
-KNOBS=
+NAME=ligra_BellmanFord.com-lj.ungraph.gcc_6.3.0_O3.drop_7500M.length_250M
+TRACE=ligra_BellmanFord.com-lj.ungraph.gcc_6.3.0_O3.drop_7500M.length_250M.champsimtrace.xz ligra_BellmanFord.com-lj.ungraph.gcc_6.3.0_O3.drop_7500M.length_250M.champsimtrace.xz ligra_BellmanFord.com-lj.ungraph.gcc_6.3.0_O3.drop_7500M.length_250M.champsimtrace.xz ligra_BellmanFord.com-lj.ungraph.gcc_6.3.0_O3.drop_7500M.length_250M.champsimtrace.xz ligra_BellmanFord.com-lj.ungraph.gcc_6.3.0_O3.drop_7500M.length_250M.champsimtrace.xz ligra_BellmanFord.com-lj.ungraph.gcc_6.3.0_O3.drop_7500M.length_250M.champsimtrace.xz ligra_BellmanFord.com-lj.ungraph.gcc_6.3.0_O3.drop_7500M.length_250M.champsimtrace.xz ligra_BellmanFord.com-lj.ungraph.gcc_6.3.0_O3.drop_7500M.length_250M.champsimtrace.xz
 
+NAME=ligra_BFSCC.com-lj.ungraph.gcc_6.3.0_O3.drop_18750M.length_250M
+TRACE=ligra_BFSCC.com-lj.ungraph.gcc_6.3.0_O3.drop_18750M.length_250M.champsimtrace.xz ligra_BFSCC.com-lj.ungraph.gcc_6.3.0_O3.drop_18750M.length_250M.champsimtrace.xz ligra_BFSCC.com-lj.ungraph.gcc_6.3.0_O3.drop_18750M.length_250M.champsimtrace.xz ligra_BFSCC.com-lj.ungraph.gcc_6.3.0_O3.drop_18750M.length_250M.champsimtrace.xz ligra_BFSCC.com-lj.ungraph.gcc_6.3.0_O3.drop_18750M.length_250M.champsimtrace.xz ligra_BFSCC.com-lj.ungraph.gcc_6.3.0_O3.drop_18750M.length_250M.champsimtrace.xz ligra_BFSCC.com-lj.ungraph.gcc_6.3.0_O3.drop_18750M.length_250M.champsimtrace.xz ligra_BFSCC.com-lj.ungraph.gcc_6.3.0_O3.drop_18750M.length_250M.champsimtrace.xz
+
+NAME=ligra_BFSCC.com-lj.ungraph.gcc_6.3.0_O3.drop_5000M.length_250M
+TRACE=ligra_BFSCC.com-lj.ungraph.gcc_6.3.0_O3.drop_5000M.length_250M.champsimtrace.xz ligra_BFSCC.com-lj.ungraph.gcc_6.3.0_O3.drop_5000M.length_250M.champsimtrace.xz ligra_BFSCC.com-lj.ungraph.gcc_6.3.0_O3.drop_5000M.length_250M.champsimtrace.xz ligra_BFSCC.com-lj.ungraph.gcc_6.3.0_O3.drop_5000M.length_250M.champsimtrace.xz ligra_BFSCC.com-lj.ungraph.gcc_6.3.0_O3.drop_5000M.length_250M.champsimtrace.xz ligra_BFSCC.com-lj.ungraph.gcc_6.3.0_O3.drop_5000M.length_250M.champsimtrace.xz ligra_BFSCC.com-lj.ungraph.gcc_6.3.0_O3.drop_5000M.length_250M.champsimtrace.xz ligra_BFSCC.com-lj.ungraph.gcc_6.3.0_O3.drop_5000M.length_250M.champsimtrace.xz
+
+NAME=ligra_BFS.com-lj.ungraph.gcc_6.3.0_O3.drop_3500M.length_250M
+TRACE=ligra_BFS.com-lj.ungraph.gcc_6.3.0_O3.drop_3500M.length_250M.champsimtrace.xz ligra_BFS.com-lj.ungraph.gcc_6.3.0_O3.drop_3500M.length_250M.champsimtrace.xz ligra_BFS.com-lj.ungraph.gcc_6.3.0_O3.drop_3500M.length_250M.champsimtrace.xz ligra_BFS.com-lj.ungraph.gcc_6.3.0_O3.drop_3500M.length_250M.champsimtrace.xz ligra_BFS.com-lj.ungraph.gcc_6.3.0_O3.drop_3500M.length_250M.champsimtrace.xz ligra_BFS.com-lj.ungraph.gcc_6.3.0_O3.drop_3500M.length_250M.champsimtrace.xz ligra_BFS.com-lj.ungraph.gcc_6.3.0_O3.drop_3500M.length_250M.champsimtrace.xz ligra_BFS.com-lj.ungraph.gcc_6.3.0_O3.drop_3500M.length_250M.champsimtrace.xz
+
+NAME=ligra_BFS.com-lj.ungraph.gcc_6.3.0_O3.drop_5000M.length_250M
+TRACE=ligra_BFS.com-lj.ungraph.gcc_6.3.0_O3.drop_5000M.length_250M.champsimtrace.xz ligra_BFS.com-lj.ungraph.gcc_6.3.0_O3.drop_5000M.length_250M.champsimtrace.xz ligra_BFS.com-lj.ungraph.gcc_6.3.0_O3.drop_5000M.length_250M.champsimtrace.xz ligra_BFS.com-lj.ungraph.gcc_6.3.0_O3.drop_5000M.length_250M.champsimtrace.xz ligra_BFS.com-lj.ungraph.gcc_6.3.0_O3.drop_5000M.length_250M.champsimtrace.xz ligra_BFS.com-lj.ungraph.gcc_6.3.0_O3.drop_5000M.length_250M.champsimtrace.xz ligra_BFS.com-lj.ungraph.gcc_6.3.0_O3.drop_5000M.length_250M.champsimtrace.xz ligra_BFS.com-lj.ungraph.gcc_6.3.0_O3.drop_5000M.length_250M.champsimtrace.xz
+
+NAME=ligra_Components.com-lj.ungraph.gcc_6.3.0_O3.drop_5000M.length_250M
+TRACE=ligra_Components.com-lj.ungraph.gcc_6.3.0_O3.drop_5000M.length_250M.champsimtrace.xz ligra_Components.com-lj.ungraph.gcc_6.3.0_O3.drop_5000M.length_250M.champsimtrace.xz ligra_Components.com-lj.ungraph.gcc_6.3.0_O3.drop_5000M.length_250M.champsimtrace.xz ligra_Components.com-lj.ungraph.gcc_6.3.0_O3.drop_5000M.length_250M.champsimtrace.xz ligra_Components.com-lj.ungraph.gcc_6.3.0_O3.drop_5000M.length_250M.champsimtrace.xz ligra_Components.com-lj.ungraph.gcc_6.3.0_O3.drop_5000M.length_250M.champsimtrace.xz ligra_Components.com-lj.ungraph.gcc_6.3.0_O3.drop_5000M.length_250M.champsimtrace.xz ligra_Components.com-lj.ungraph.gcc_6.3.0_O3.drop_5000M.length_250M.champsimtrace.xz
+
+NAME=ligra_Components-Shortcut.com-lj.ungraph.gcc_6.3.0_O3.drop_21000M.length_250M
+TRACE=ligra_Components-Shortcut.com-lj.ungraph.gcc_6.3.0_O3.drop_21000M.length_250M.champsimtrace.xz ligra_Components-Shortcut.com-lj.ungraph.gcc_6.3.0_O3.drop_21000M.length_250M.champsimtrace.xz ligra_Components-Shortcut.com-lj.ungraph.gcc_6.3.0_O3.drop_21000M.length_250M.champsimtrace.xz ligra_Components-Shortcut.com-lj.ungraph.gcc_6.3.0_O3.drop_21000M.length_250M.champsimtrace.xz ligra_Components-Shortcut.com-lj.ungraph.gcc_6.3.0_O3.drop_21000M.length_250M.champsimtrace.xz ligra_Components-Shortcut.com-lj.ungraph.gcc_6.3.0_O3.drop_21000M.length_250M.champsimtrace.xz ligra_Components-Shortcut.com-lj.ungraph.gcc_6.3.0_O3.drop_21000M.length_250M.champsimtrace.xz ligra_Components-Shortcut.com-lj.ungraph.gcc_6.3.0_O3.drop_21000M.length_250M.champsimtrace.xz
+
+NAME=ligra_Components-Shortcut.com-lj.ungraph.gcc_6.3.0_O3.drop_3500M.length_250M
+TRACE=ligra_Components-Shortcut.com-lj.ungraph.gcc_6.3.0_O3.drop_3500M.length_250M.champsimtrace.xz ligra_Components-Shortcut.com-lj.ungraph.gcc_6.3.0_O3.drop_3500M.length_250M.champsimtrace.xz ligra_Components-Shortcut.com-lj.ungraph.gcc_6.3.0_O3.drop_3500M.length_250M.champsimtrace.xz ligra_Components-Shortcut.com-lj.ungraph.gcc_6.3.0_O3.drop_3500M.length_250M.champsimtrace.xz ligra_Components-Shortcut.com-lj.ungraph.gcc_6.3.0_O3.drop_3500M.length_250M.champsimtrace.xz ligra_Components-Shortcut.com-lj.ungraph.gcc_6.3.0_O3.drop_3500M.length_250M.champsimtrace.xz ligra_Components-Shortcut.com-lj.ungraph.gcc_6.3.0_O3.drop_3500M.length_250M.champsimtrace.xz ligra_Components-Shortcut.com-lj.ungraph.gcc_6.3.0_O3.drop_3500M.length_250M.champsimtrace.xz
+
+NAME=ligra_Components-Shortcut.com-lj.ungraph.gcc_6.3.0_O3.drop_5000M.length_250M
+TRACE=ligra_Components-Shortcut.com-lj.ungraph.gcc_6.3.0_O3.drop_5000M.length_250M.champsimtrace.xz ligra_Components-Shortcut.com-lj.ungraph.gcc_6.3.0_O3.drop_5000M.length_250M.champsimtrace.xz ligra_Components-Shortcut.com-lj.ungraph.gcc_6.3.0_O3.drop_5000M.length_250M.champsimtrace.xz ligra_Components-Shortcut.com-lj.ungraph.gcc_6.3.0_O3.drop_5000M.length_250M.champsimtrace.xz ligra_Components-Shortcut.com-lj.ungraph.gcc_6.3.0_O3.drop_5000M.length_250M.champsimtrace.xz ligra_Components-Shortcut.com-lj.ungraph.gcc_6.3.0_O3.drop_5000M.length_250M.champsimtrace.xz ligra_Components-Shortcut.com-lj.ungraph.gcc_6.3.0_O3.drop_5000M.length_250M.champsimtrace.xz ligra_Components-Shortcut.com-lj.ungraph.gcc_6.3.0_O3.drop_5000M.length_250M.champsimtrace.xz
+
+NAME=ligra_MIS.com-lj.ungraph.gcc_6.3.0_O3.drop_5000M.length_250M
+TRACE=ligra_MIS.com-lj.ungraph.gcc_6.3.0_O3.drop_5000M.length_250M.champsimtrace.xz ligra_MIS.com-lj.ungraph.gcc_6.3.0_O3.drop_5000M.length_250M.champsimtrace.xz ligra_MIS.com-lj.ungraph.gcc_6.3.0_O3.drop_5000M.length_250M.champsimtrace.xz ligra_MIS.com-lj.ungraph.gcc_6.3.0_O3.drop_5000M.length_250M.champsimtrace.xz ligra_MIS.com-lj.ungraph.gcc_6.3.0_O3.drop_5000M.length_250M.champsimtrace.xz ligra_MIS.com-lj.ungraph.gcc_6.3.0_O3.drop_5000M.length_250M.champsimtrace.xz ligra_MIS.com-lj.ungraph.gcc_6.3.0_O3.drop_5000M.length_250M.champsimtrace.xz ligra_MIS.com-lj.ungraph.gcc_6.3.0_O3.drop_5000M.length_250M.champsimtrace.xz
+
+NAME=ligra_PageRank.com-lj.ungraph.gcc_6.3.0_O3.drop_21750M.length_250M
+TRACE=ligra_PageRank.com-lj.ungraph.gcc_6.3.0_O3.drop_21750M.length_250M.champsimtrace.xz ligra_PageRank.com-lj.ungraph.gcc_6.3.0_O3.drop_21750M.length_250M.champsimtrace.xz ligra_PageRank.com-lj.ungraph.gcc_6.3.0_O3.drop_21750M.length_250M.champsimtrace.xz ligra_PageRank.com-lj.ungraph.gcc_6.3.0_O3.drop_21750M.length_250M.champsimtrace.xz ligra_PageRank.com-lj.ungraph.gcc_6.3.0_O3.drop_21750M.length_250M.champsimtrace.xz ligra_PageRank.com-lj.ungraph.gcc_6.3.0_O3.drop_21750M.length_250M.champsimtrace.xz ligra_PageRank.com-lj.ungraph.gcc_6.3.0_O3.drop_21750M.length_250M.champsimtrace.xz ligra_PageRank.com-lj.ungraph.gcc_6.3.0_O3.drop_21750M.length_250M.champsimtrace.xz
+
+NAME=ligra_PageRank.com-lj.ungraph.gcc_6.3.0_O3.drop_5000M.length_250M
+TRACE=ligra_PageRank.com-lj.ungraph.gcc_6.3.0_O3.drop_5000M.length_250M.champsimtrace.xz ligra_PageRank.com-lj.ungraph.gcc_6.3.0_O3.drop_5000M.length_250M.champsimtrace.xz ligra_PageRank.com-lj.ungraph.gcc_6.3.0_O3.drop_5000M.length_250M.champsimtrace.xz ligra_PageRank.com-lj.ungraph.gcc_6.3.0_O3.drop_5000M.length_250M.champsimtrace.xz ligra_PageRank.com-lj.ungraph.gcc_6.3.0_O3.drop_5000M.length_250M.champsimtrace.xz ligra_PageRank.com-lj.ungraph.gcc_6.3.0_O3.drop_5000M.length_250M.champsimtrace.xz ligra_PageRank.com-lj.ungraph.gcc_6.3.0_O3.drop_5000M.length_250M.champsimtrace.xz ligra_PageRank.com-lj.ungraph.gcc_6.3.0_O3.drop_5000M.length_250M.champsimtrace.xz
+
+NAME=ligra_PageRankDelta.com-lj.ungraph.gcc_6.3.0_O3.drop_6000M.length_250M
+TRACE=ligra_PageRankDelta.com-lj.ungraph.gcc_6.3.0_O3.drop_6000M.length_250M.champsimtrace.xz ligra_PageRankDelta.com-lj.ungraph.gcc_6.3.0_O3.drop_6000M.length_250M.champsimtrace.xz ligra_PageRankDelta.com-lj.ungraph.gcc_6.3.0_O3.drop_6000M.length_250M.champsimtrace.xz ligra_PageRankDelta.com-lj.ungraph.gcc_6.3.0_O3.drop_6000M.length_250M.champsimtrace.xz ligra_PageRankDelta.com-lj.ungraph.gcc_6.3.0_O3.drop_6000M.length_250M.champsimtrace.xz ligra_PageRankDelta.com-lj.ungraph.gcc_6.3.0_O3.drop_6000M.length_250M.champsimtrace.xz ligra_PageRankDelta.com-lj.ungraph.gcc_6.3.0_O3.drop_6000M.length_250M.champsimtrace.xz ligra_PageRankDelta.com-lj.ungraph.gcc_6.3.0_O3.drop_6000M.length_250M.champsimtrace.xz
+
+NAME=parsec_2.1.raytrace.simlarge.prebuilt.drop_23750M.length_250M
+TRACE=parsec_2.1.raytrace.simlarge.prebuilt.drop_23750M.length_250M.champsimtrace.xz parsec_2.1.raytrace.simlarge.prebuilt.drop_23750M.length_250M.champsimtrace.xz parsec_2.1.raytrace.simlarge.prebuilt.drop_23750M.length_250M.champsimtrace.xz parsec_2.1.raytrace.simlarge.prebuilt.drop_23750M.length_250M.champsimtrace.xz parsec_2.1.raytrace.simlarge.prebuilt.drop_23750M.length_250M.champsimtrace.xz parsec_2.1.raytrace.simlarge.prebuilt.drop_23750M.length_250M.champsimtrace.xz parsec_2.1.raytrace.simlarge.prebuilt.drop_23750M.length_250M.champsimtrace.xz parsec_2.1.raytrace.simlarge.prebuilt.drop_23750M.length_250M.champsimtrace.xz
+
+NAME=parsec_2.1.streamcluster.simlarge.prebuilt.drop_0M.length_250M
+TRACE=parsec_2.1.streamcluster.simlarge.prebuilt.drop_0M.length_250M.champsimtrace.xz parsec_2.1.streamcluster.simlarge.prebuilt.drop_0M.length_250M.champsimtrace.xz parsec_2.1.streamcluster.simlarge.prebuilt.drop_0M.length_250M.champsimtrace.xz parsec_2.1.streamcluster.simlarge.prebuilt.drop_0M.length_250M.champsimtrace.xz parsec_2.1.streamcluster.simlarge.prebuilt.drop_0M.length_250M.champsimtrace.xz parsec_2.1.streamcluster.simlarge.prebuilt.drop_0M.length_250M.champsimtrace.xz parsec_2.1.streamcluster.simlarge.prebuilt.drop_0M.length_250M.champsimtrace.xz parsec_2.1.streamcluster.simlarge.prebuilt.drop_0M.length_250M.champsimtrace.xz

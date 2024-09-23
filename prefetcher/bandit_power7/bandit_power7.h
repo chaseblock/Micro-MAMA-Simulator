@@ -14,6 +14,14 @@ struct bandit_power7 : public champsim::modules::prefetcher {
 public:
     using champsim::modules::prefetcher::prefetcher;
 
+    enum Variant
+    {
+        D_UCB = 0,
+        Marden,
+
+        NumVariants
+    };
+
     enum Mode
     {
         Explore = 0,
@@ -85,6 +93,7 @@ public:
 private:
     Config config;
     Mode mode;
+    Variant variant;
 
     struct Stats
     {
@@ -141,7 +150,15 @@ private:
     ip_stride *stride_pref;
     Streamer *streamer;
 
+    // Local state for the marden prefetcher variant //
+    bool marden_content = false;
+    double marden_min_reward = 0;
+    double marden_max_reward = 0;
+
     void update_prefetcher_d_ucb();
+    void update_prefetcher_marden();
+    void update_prefetcher_exp3();
+
     Config get_winner_config();
     void invoke_prefetcher_next_line(champsim::address address);
 };

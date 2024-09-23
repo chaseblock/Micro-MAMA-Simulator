@@ -181,6 +181,14 @@ private:
     bool is_high_bw();
 
 public:
+
+    // For tracking the global utility of these things.
+    struct timeliness_summary {
+        double timely = 0;
+        double untimely = 0;
+    };
+    static vector<timeliness_summary> timelinesses;
+
     using champsim::modules::prefetcher::prefetcher;
 
     //~scooby();

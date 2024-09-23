@@ -17,11 +17,14 @@
 #   define MYLOG(...) {}
 #endif
 
+#define CPU (intern_->cpu)
 
 /* Action array
  * Basically a set of deltas to evaluate
  * Similar to the concept of BOP */
 std::vector<int32_t> Actions;
+
+vector<scooby::timeliness_summary> scooby::timelinesses = {};
 
 namespace knob
 {
@@ -157,6 +160,8 @@ void scooby::prefetcher_initialize()
 {
     init_knobs();
     init_stats();
+
+    timelinesses.resize(NUM_CPUS);
 
     recorder = new ScoobyRecorder();
 
@@ -753,13 +758,30 @@ int32_t scooby::compute_reward(Scooby_PTEntry *ptentry, RewardType type)
 
     stats.reward.compute_reward.dist[type][high_bw]++;
 
+    // Update the timeliness tracker for this core
+    double global_timeliness_bonus = 0;
+    if(champsim::def::scooby_use_global) {
+        timelinesses[CPU].timely *= champsim::def::scooby_timeliness_decay;
+        timelinesses[CPU].untimely *= champsim::def::scooby_timeliness_decay;
+        
+        global_timeliness_bonus = std::accumulate(
+                timelinesses.begin(), 
+                timelinesses.end(), 
+                0.0, 
+                [](double x, timeliness_summary y) {
+                    return x + (y.timely - y.untimely) / (y.timely + y.untimely + 0.01); 
+                }
+            ) * champsim::def::scooby_global_weight / (double)NUM_CPUS;
+    }
     if(type == RewardType::correct_timely)
     {
         reward = high_bw ? knob::scooby_reward_hbw_correct_timely : knob::scooby_reward_correct_timely;
+        timelinesses[CPU].timely++;
     }
     else if(type == RewardType::correct_untimely)
     {
         reward = high_bw ? knob::scooby_reward_hbw_correct_untimely : knob::scooby_reward_correct_untimely;
+        timelinesses[CPU].untimely++;
     }
     else if(type == RewardType::incorrect)
     {
@@ -781,6 +803,10 @@ int32_t scooby::compute_reward(Scooby_PTEntry *ptentry, RewardType type)
     {
         std::cout << "Invalid reward type found " << type << std::endl;
         assert(false);
+    }
+
+    if(champsim::def::scooby_use_global) {
+        reward += (int)global_timeliness_bonus;
     }
 
     return reward;

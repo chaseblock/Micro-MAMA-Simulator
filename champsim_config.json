@@ -182,10 +182,10 @@
     },
 
     "def": {
-        "power7_explore_epoch": 1200,
-        "power7_default_streamer_degree": 4,
-        "exploration_bonus": 0.02,
-        "random_rr_prob": 0.0,
+        "power7_explore_epoch": 1400,
+        "power7_default_streamer_degree": 5,
+        "exploration_bonus": 0.1,
+        "random_rr_prob": 0.001,
         "d_ucb_use_copycat": false,
         "d_ucb_copycat_masters": 1,
         "d_ucb_use_global_reward": false,
@@ -193,6 +193,8 @@
         "d_ucb_limit_resources": false,
         "d_ucb_hysteresis": 0,
         "use_all_configs": false,
-        "force_arm": -1
+        "force_arm": -1,
+        "d_ucb_gamma": 0.995,
+        "bandit_variant": "bandit"
     }
 }

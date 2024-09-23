@@ -148,10 +148,12 @@ int main(int argc, char** argv) // NOLINT(bugprone-exception-escape)
   champsim::plain_printer{std::cout}.print(phase_stats);
 
   for (CACHE& cache : gen_environment.cache_view()) {
+    fmt::print("\n=== {} PREFETCHER STATS ===\n", cache.NAME);
     cache.impl_prefetcher_final_stats();
   }
 
   for (CACHE& cache : gen_environment.cache_view()) {
+    fmt::print("\n=== {} REPLACEMENT STATS ===\n", cache.NAME);
     cache.impl_replacement_final_stats();
   }
 

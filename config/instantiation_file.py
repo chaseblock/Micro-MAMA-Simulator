@@ -449,7 +449,12 @@ def get_global_def_header(elements, extern=False):
     #       whatever the configuration file includes for core 0.
     for type, name, default in defs.global_constants():
         if 'def' in elements['cores'][0] and name in elements['cores'][0]['def']:
-            val = str(elements['cores'][0]['def'][name])
+            val = elements['cores'][0]['def'][name]
+            if isinstance(val, str):
+                val = f'"{val}"'
+            else:
+                val = str(val)
+
             if val == 'True' or val == 'False':
                 val = val.lower()
 

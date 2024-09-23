@@ -39,13 +39,15 @@ def global_constants():
     
     boolean = decl_varn('bool')
     
-    string = lambda name, default: decl_var(name, 'string', f'"{default}"')
+    string = lambda name, default: decl_var(name, 'std::string', f'"{default}"')
 
 
 
     ### Global constant definitions go here ###
 
     # Definitions related to the bandit prefetcher
+    yield string('bandit_variant', 'bandit')
+
     yield dbl('d_ucb_gamma', 0.999)                 # TODO: scan
     yield boolean('bandit_use_cc', False)
     yield u64('power7_explore_epoch', 1000)         # TODO: scan
@@ -63,3 +65,11 @@ def global_constants():
     yield dbl('d_ucb_hysteresis', 0)
     yield i32('force_arm', -1)
 
+    # Definitions related to the marden-style bandit
+    yield dbl('marden_epsilon', 0.25)
+    yield dbl('marden_decay', 0.999)
+
+    # Related to scooby
+    yield boolean('scooby_use_global', False)
+    yield dbl('scooby_timeliness_decay', 0.95)
+    yield dbl('scooby_global_weight', 5)
