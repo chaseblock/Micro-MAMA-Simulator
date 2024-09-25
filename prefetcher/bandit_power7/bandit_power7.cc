@@ -11,23 +11,29 @@
 
 static std::vector<uint64_t> d_ucb_copycat_policy;
 
-static std::vector<bool> cpus_exploring;
-static uint32_t num_explorers = 0;
+static std::vector<bool> tokens;
+
+static void advance_token(size_t cpu) {
+    assert(tokens[cpu] == true);
+
+    tokens[cpu] = false;
+    for(size_t i = 0; i < NUM_CPUS; i++) {
+        size_t new_idx = (cpu + 1 + i) % NUM_CPUS;
+        if(tokens[new_idx] == false) {
+            tokens[new_idx] = true;
+            break;
+        }
+    }
+}
 
 #define EXPLORE()                       \
-    if (!cpus_exploring[CPU])           \
     {                                   \
         stats.mode.explore++;           \
-        num_explorers++;                \
-        cpus_exploring[CPU] = true;     \
     }
 
 #define NO_EXPLORE()                    \
-    if (cpus_exploring[CPU])            \
     {                                   \
         stats.mode.exploit++;           \
-        num_explorers--;                \
-        cpus_exploring[CPU] = false;    \
     }
 
 std::string bandit_power7::get_config_string(Config cfg)
@@ -191,7 +197,6 @@ uint32_t bandit_power7::get_demand(Config cfg)
     }
 }
 
-
 void bandit_power7::prefetcher_initialize() 
 {
     if(champsim::def::bandit_variant == "bandit") {
@@ -206,7 +211,11 @@ void bandit_power7::prefetcher_initialize()
 
     // Initialize structures used for global communication
     d_ucb_copycat_policy.resize(NUM_CPUS);
-    cpus_exploring.resize(NUM_CPUS);
+
+    tokens.resize(NUM_CPUS);
+    for(size_t i = 0; i < champsim::def::d_ucb_limit_explorers; i++) {
+        tokens[i] = true;
+    }
 
     // Select allowable configs
     if (champsim::def::use_all_configs)
@@ -449,6 +458,14 @@ void bandit_power7::update_prefetcher_d_ucb()
                 stats.config.histogram[config][mode]++;
                 return;
             }
+
+            if(this->has_token) { // If we were holding the token last time, advance it.
+                has_token = false;
+                advance_token(CPU);
+            } else if(tokens[CPU]) { // If we have the token now, mark our tracker
+                has_token = true;
+            }
+
             // Change policy.
             double running_IPC;
             if (champsim::def::d_ucb_use_global_reward)
@@ -496,11 +513,10 @@ void bandit_power7::update_prefetcher_d_ucb()
 
             if (old_config != config)
             {
-
-                if (champsim::def::d_ucb_limit_explorers &&                             // Must be limiting explorers
-                    !initial_exploration &&                    // Must not be in the initial round-robin phase
-                    (num_explorers > champsim::def::d_ucb_limit_explorers ||            // We have more explorers than allowed, or...
-                     (num_explorers == champsim::def::d_ucb_limit_explorers && !cpus_exploring[CPU]))) // ... we have exactly as many as allowed, but we aren't one of them.
+                
+                if (champsim::def::d_ucb_limit_explorers && // Must be limiting explorers
+                    !initial_exploration &&                 // Must not be in the initial round-robin phase
+                    !tokens[CPU])                   // Must not possess an exploration token
                 {
                     // Cannot exceed the allowable limit for our explorers
                     config = old_config;
@@ -514,6 +530,12 @@ void bandit_power7::update_prefetcher_d_ucb()
             }
             else
             {
+                // Since we don't plan on exploring, we can advance the token early.
+                if(tokens[CPU]) {
+                    this->has_token = false;
+                    advance_token(CPU);
+                }
+
                 NO_EXPLORE();
             }
 
@@ -698,8 +720,31 @@ void bandit_power7::prefetcher_cycle_operate()
     streamer->prefetcher_cycle_operate();
 }
 
+void bandit_power7::print_config()
+{
+    std::cout << "power7 config:" << std::endl
+              << "champsim::def::power7_default_streamer_degree " << champsim::def::power7_default_streamer_degree << std::endl
+              << "champsim::def::bandit_variant " << champsim::def::bandit_variant << std::endl
+              << "champsim::def::d_ucb_gamma " << champsim::def::d_ucb_gamma << std::endl
+              << "champsim::def::power7_explore_epoch " << champsim::def::power7_explore_epoch << std::endl
+              << "champsim::def::update_latency " << champsim::def::update_latency << std::endl
+              << "champsim::def::random_rr_prob " << champsim::def::random_rr_prob << std::endl
+              << "champsim::def::exploration_bonus " << champsim::def::exploration_bonus << std::endl
+              << "champsim::def::use_all_configs " << champsim::def::use_all_configs << std::endl
+              << "champsim::def::force_arm " << champsim::def::force_arm << std::endl
+              << "champsim::def::normalize_reward_rr " << champsim::def::normalize_reward_rr << std::endl
+              << "champsim::def::d_ucb_limit_explorers " << champsim::def::d_ucb_limit_explorers << std::endl
+              << "champsim::def::d_ucb_use_copycat " << champsim::def::d_ucb_use_copycat << std::endl
+              << "champsim::def::d_ucb_copycat_masters " << champsim::def::d_ucb_copycat_masters << std::endl
+              << "champsim::def::d_ucb_use_global_reward " << champsim::def::d_ucb_use_global_reward << std::endl
+              << "champsim::def::d_ucb_hysteresis " << champsim::def::d_ucb_hysteresis << std::endl
+              << std::endl;
+}
+
 void bandit_power7::prefetcher_final_stats() 
 {
+    print_config();
+
     std::cout << "power7.called " << stats.called << std::endl
          << "power7.mode.explore " << stats.mode.explore << std::endl
          << "power7.mode.exploit " << stats.mode.exploit << std::endl

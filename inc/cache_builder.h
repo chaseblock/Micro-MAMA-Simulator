@@ -57,6 +57,7 @@ struct cache_builder_base {
   bool m_pref_load{};
   bool m_wq_full_addr{};
   bool m_va_pref{};
+  bool m_unrealistic_perfection{false};
 
   std::vector<access_type> m_pref_act_mask{access_type::LOAD, access_type::PREFETCH};
   std::vector<champsim::channel*> m_uls{};
@@ -211,6 +212,12 @@ public:
    * Specify that prefetchers should operate in the physical address space.
    */
   self_type& reset_virtual_prefetch();
+
+  /**
+   * Specify that this cache should model an unrealistically-perfect cache
+   * which always hits on every access.
+   */
+  self_type& set_unrealistic_perfection();
 
   /**
    * Specify the ``access_type`` values that should activate the prefetcher.
@@ -487,6 +494,13 @@ template <typename P, typename R>
 auto champsim::cache_builder<P, R>::reset_virtual_prefetch() -> self_type&
 {
   m_va_pref = false;
+  return *this;
+}
+
+template <typename P, typename R>
+auto champsim::cache_builder<P, R>::set_unrealistic_perfection() -> self_type&
+{
+  m_unrealistic_perfection = true;
   return *this;
 }
 

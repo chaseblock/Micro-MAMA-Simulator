@@ -245,6 +245,11 @@ bool CACHE::try_hit(const tag_lookup_type& handle_pkt)
 {
   cpu = handle_pkt.cpu;
 
+  // If unrealistic-perfect cache mode is enabled, then we always hit everything
+  if(unrealistic_perfection) {
+    return true;
+  }
+
   // access cache
   auto [set_begin, set_end] = get_set_span(handle_pkt.address);
   auto way = std::find_if(set_begin, set_end, [matcher = matches_address(handle_pkt.address)](const auto& x) { return x.valid && matcher(x); });
@@ -452,9 +457,9 @@ long CACHE::operate()
       champsim::transform_while_n(translation_stash, std::back_inserter(inflight_tag_check), initiate_tag_bw, is_translated, initiate_tag_check<false>());
   initiate_tag_bw.consume(stash_bandwidth_consumed);
   std::vector<long long> channels_bandwidth_consumed{};
-  std::random_shuffle(std::begin(upper_levels), std::end(upper_levels)); // Mix the upper levels so that we don't prioritize one over another in the long-term.
-									// TODO: is there a better policy to have here? In a given cycle, we're still prioritizing
-									//       all requests from one core over any from another.
+  std::rotate(upper_levels.begin(), upper_levels.begin() + 1, upper_levels.end());  // Mix the upper levels so that we don't prioritize one over another in the long-term.
+                                                                          // TODO: is there a better policy to have here? In a given cycle, we're still prioritizing
+                                                                          //       all requests from one core over any from another.
   for (auto* ul : upper_levels) {
     for (auto q : {std::ref(ul->WQ), std::ref(ul->RQ), std::ref(ul->PQ)}) {
       auto bandwidth_consumed =

@@ -88,6 +88,7 @@ public:
     uint32_t prefetcher_cache_fill(champsim::address addr, long set, long way, uint8_t prefetch, champsim::address evicted_addr, uint32_t metadata_in);
     void prefetcher_cycle_operate();
     void prefetcher_final_stats();
+    void print_config();
 
 
 private:
@@ -120,6 +121,8 @@ private:
     };
 
     Stats stats = {};
+
+    bool has_token = false;
 
     uint64_t time_steps = 0;
     uint64_t time_since_restart = 1;

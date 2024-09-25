@@ -20,15 +20,16 @@ BASE_CONFIG=champsim_config.json
 
 # The prefetchers that we want to evaluate
 PREFETCHERS=
-PREFETCHERS+=" -S no:L2C.prefetcher=no"
-PREFETCHERS+=" -S next_line:L2C.prefetcher=next_line"
-PREFETCHERS+=" -S ip_stride:L2C.prefetcher=ip_stride"
-PREFETCHERS+=" -S scooby:L2C.prefetcher=scooby"
-PREFETCHERS+=" -S bandit:L2C.prefetcher=bandit_power7"
-PREFETCHERS+=" -S copycat:L2C.prefetcher=bandit_power7,def.d_ucb_use_copycat=true"
-PREFETCHERS+=" -S grw:L2C.prefetcher=bandit_power7,def.d_ucb_use_global_reward=true"
-PREFETCHERS+=" -S cc_grw:L2C.prefetcher=bandit_power7,def.d_ucb_use_copycat=true,def.d_ucb_use_global_reward=true"
-#PREFETCHERS+=" -S one_explorer:L2C.prefetcher=bandit_power7,def.d_ucb_limit_explorers=1"
+# PREFETCHERS+=" -S no:L2C.prefetcher=no"
+# PREFETCHERS+=" -S next_line:L2C.prefetcher=next_line"
+# PREFETCHERS+=" -S ip_stride:L2C.prefetcher=ip_stride"
+# PREFETCHERS+=" -S scooby:L2C.prefetcher=scooby"
+# PREFETCHERS+=" -S bandit:L2C.prefetcher=bandit_power7"
+# PREFETCHERS+=" -S copycat:L2C.prefetcher=bandit_power7,def.d_ucb_use_copycat=true"
+# PREFETCHERS+=" -S grw:L2C.prefetcher=bandit_power7,def.d_ucb_use_global_reward=true"
+# PREFETCHERS+=" -S cc_grw:L2C.prefetcher=bandit_power7,def.d_ucb_use_copycat=true,def.d_ucb_use_global_reward=true"
+PREFETCHERS+=" -S one_explorer:L2C.prefetcher=bandit_power7,def.d_ucb_limit_explorers=1"
+PREFETCHERS+=" -S two_explorers:L2C.prefetcher=bandit_power7,def.d_ucb_limit_explorers=2"
 #PREFETCHERS+=" -S hysteresis_0.05:L2C.prefetcher=bandit_power7,def.d_ucb_hysteresis=0.05" # TODO: would it be better to just decrease the exploration bonus?
 
 echo $PREFETCHERS

@@ -65,7 +65,9 @@ long do_cycle(environment& env, std::vector<tracereader>& traces, std::vector<st
   }
 
   // Read from trace
-  for (O3_CPU& cpu : env.cpu_view()) {
+  auto cpu_view = env.cpu_view();
+  std::rotate(cpu_view.begin(), cpu_view.begin() + 1, cpu_view.end());
+  for (O3_CPU& cpu : cpu_view) {
     auto& trace = traces.at(trace_index.at(cpu.cpu));
     for (auto pkt_count = cpu.IN_QUEUE_SIZE - static_cast<long>(std::size(cpu.input_queue)); !trace.eof() && pkt_count > 0; --pkt_count) {
       cpu.input_queue.push_back(trace());
