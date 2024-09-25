@@ -40,12 +40,12 @@ run_sim() {
         scripts/runsims.py -d $OUTPUT_DIR -w $WARMUP -i $INSTRS --name $NAME --config $BASE_CONFIG --condor $PREFETCHERS $DRY_RUN "$@"
 }
 
-CONF_1CORE=" -P num_cores=1  -P LLC.sets=2048  -P LLC.max_tag_check=4   -P LLC.max_fill=4   -P LLC.mshr_size=32   -P physical_memory.frequency=1200 -P physical_memory.channels=1"
-CONF_2CORE=" -P num_cores=2  -P LLC.sets=4096  -P LLC.max_tag_check=8   -P LLC.max_fill=8   -P LLC.mshr_size=64   -P physical_memory.frequency=2400 -P physical_memory.channels=1"
-CONF_4CORE=" -P num_cores=4  -P LLC.sets=8192  -P LLC.max_tag_check=16  -P LLC.max_fill=16  -P LLC.mshr_size=128  -P physical_memory.frequency=4800 -P physical_memory.channels=1"
-CONF_8CORE=" -P num_cores=8  -P LLC.sets=16384 -P LLC.max_tag_check=32  -P LLC.max_fill=32  -P LLC.mshr_size=256  -P physical_memory.frequency=4800 -P physical_memory.channels=2"
-CONF_16CORE="-P num_cores=16 -P LLC.sets=32768 -P LLC.max_tag_check=64  -P LLC.max_fill=64  -P LLC.mshr_size=512  -P physical_memory.frequency=4800 -P physical_memory.channels=4"
-CONF_32CORE="-P num_cores=32 -P LLC.sets=65536 -P LLC.max_tag_check=128 -P LLC.max_fill=128 -P LLC.mshr_size=1024 -P physical_memory.frequency=4800 -P physical_memory.channels=8"
+CONF_1CORE=" -P num_cores=1  -P LLC.sets=2048  -P LLC.max_tag_check=4   -P LLC.max_fill=4   -P LLC.mshr_size=32   -P physical_memory.data_rate=1200 -P physical_memory.channels=1"
+CONF_2CORE=" -P num_cores=2  -P LLC.sets=4096  -P LLC.max_tag_check=8   -P LLC.max_fill=8   -P LLC.mshr_size=64   -P physical_memory.data_rate=2400 -P physical_memory.channels=1"
+CONF_4CORE=" -P num_cores=4  -P LLC.sets=8192  -P LLC.max_tag_check=16  -P LLC.max_fill=16  -P LLC.mshr_size=128  -P physical_memory.data_rate=4800 -P physical_memory.channels=1"
+CONF_8CORE=" -P num_cores=8  -P LLC.sets=16384 -P LLC.max_tag_check=32  -P LLC.max_fill=32  -P LLC.mshr_size=256  -P physical_memory.data_rate=4800 -P physical_memory.channels=2"
+CONF_16CORE="-P num_cores=16 -P LLC.sets=32768 -P LLC.max_tag_check=64  -P LLC.max_fill=64  -P LLC.mshr_size=512  -P physical_memory.data_rate=4800 -P physical_memory.channels=4"
+CONF_32CORE="-P num_cores=32 -P LLC.sets=65536 -P LLC.max_tag_check=128 -P LLC.max_fill=128 -P LLC.mshr_size=1024 -P physical_memory.data_rate=4800 -P physical_memory.channels=8"
 
 
 
