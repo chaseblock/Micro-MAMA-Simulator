@@ -11,6 +11,9 @@
 
 static std::vector<uint64_t> d_ucb_copycat_policy;
 
+static std::vector<double> exploration_bids;
+static std::vector<bool> exploring;
+
 static std::vector<bool> tokens;
 
 static void advance_token(size_t cpu) {
@@ -29,11 +32,15 @@ static void advance_token(size_t cpu) {
 #define EXPLORE()                       \
     {                                   \
         stats.mode.explore++;           \
+        mode = Mode::Explore;           \
+        exploring[CPU] = true;          \
     }
 
 #define NO_EXPLORE()                    \
     {                                   \
         stats.mode.exploit++;           \
+        mode = Mode::Exploit;           \
+        exploring[CPU] = false;         \
     }
 
 std::string bandit_power7::get_config_string(Config cfg)
@@ -202,15 +209,15 @@ void bandit_power7::prefetcher_initialize()
     if(champsim::def::bandit_variant == "bandit") {
         std::cout << "Using 'D_UCB' bandit_power7" << std::endl;
         variant = D_UCB;
-    } else if(champsim::def::bandit_variant == "marden") {
-        std::cout << "Using 'Marden' bandit_power7" << std::endl;
-        variant = Marden;
     } else {
         assert(false && "!ERROR! Unknown bandit variant!");
     }
 
     // Initialize structures used for global communication
     d_ucb_copycat_policy.resize(NUM_CPUS);
+
+    exploration_bids.resize(NUM_CPUS);
+    exploring.resize(NUM_CPUS);
 
     tokens.resize(NUM_CPUS);
     for(size_t i = 0; i < champsim::def::d_ucb_limit_explorers; i++) {
@@ -270,12 +277,14 @@ void bandit_power7::prefetcher_initialize()
 uint32_t bandit_power7::prefetcher_cache_operate(champsim::address addr, champsim::address ip, uint8_t cache_hit, bool useful_prefetch, access_type type,
                                 uint32_t metadata_in) 
 {
+    if(intern_->warmup) {
+        return 0; // Don't do anything during the warmup phase
+    }
+
     stats.called++;
 
     if(variant == D_UCB) {
         update_prefetcher_d_ucb();
-    } else if(variant == Marden) {
-        update_prefetcher_marden();
     } else {
         assert(false && "!ERROR! Unknown bandit variant!");
     }
@@ -300,107 +309,6 @@ uint32_t bandit_power7::prefetcher_cache_operate(champsim::address addr, champsi
 void bandit_power7::update_prefetcher_exp3()
 {
     // TODO
-}
-
-/**
- * A scheme based on Marden et al. (https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=6426834)
- * 
- * Here, we ignore the 'c' term, since for large enough
- * n, e**c becomes negligible.
- */
-void bandit_power7::update_prefetcher_marden()
-{
-    access_counter++;
-
-    uint64_t cpu_cycle = CPU_CYCLE(CPU);
-    uint64_t ret_insts = CPU_INSTR(CPU);
-
-    // We're operating independently
-
-    if (access_counter == champsim::def::power7_explore_epoch)
-    {
-        stale_cycle_stamp = cpu_cycle;
-        stale_ret_inst_stamp = ret_insts;
-    }
-
-    if (access_counter >= champsim::def::power7_explore_epoch)
-    {
-        if (cpu_cycle - stale_cycle_stamp >= champsim::def::update_latency)
-        {
-            cpu_cycle = stale_cycle_stamp;
-            ret_insts = stale_ret_inst_stamp;
-        }
-        else
-        {
-            stats.config.histogram[config][mode]++;
-            return;
-        }
-        
-        double running_IPC = (double)(ret_insts - ret_inst_stamp) / (double)(cpu_cycle - cycle_stamp);
-
-        Config old_config = config;
-
-        // Decay the observed max/min so that they respond to changes in the program
-        double new_reward_range = (marden_max_reward - marden_min_reward) * champsim::def::marden_decay; // Actually decays a little faster than expected
-        double new_marden_max_reward = new_reward_range + marden_min_reward;
-        double new_marden_min_reward = marden_max_reward - new_reward_range;
-
-        marden_min_reward = new_marden_min_reward;
-        marden_max_reward = new_marden_max_reward;
-
-        // Update the min/max observed IPC based on what we just saw
-        if(running_IPC > marden_max_reward || marden_max_reward == 0) {
-            marden_max_reward = running_IPC;
-        }
-
-        if(running_IPC < marden_min_reward || marden_min_reward == 0) {
-            marden_min_reward = running_IPC;
-        }
-
-        // Normalize the IPC according to the maximum/minimum observed IPC
-        // Include extra term to keep from dividing by zero
-        double normalized_reward = (running_IPC - marden_min_reward) / (marden_max_reward - marden_min_reward + 0.01);
-
-        // Determine whether we are content or not
-        marden_content = ((double)rand() / (double)RAND_MAX) < std::pow(champsim::def::marden_epsilon, 1 - normalized_reward);
-
-        if(marden_content) {
-            // We are content, so the config stays the same
-            config = config;
-        } else {
-            // We are not content, so we will pick a new policy
-            // at random.
-            double dec = 1.0 / (double)active_num_configs;
-            
-            config = (Config)0;
-            for(double v = (double)rand() / (double)RAND_MAX; v > dec; v -= dec)
-            {
-                config = (Config)(config + 1);
-            }
-        }
-
-        // Set the degrees of our prefetchers
-        streamer->set_pref_degree(get_streamer_degree(config));
-        stride_pref->PREFETCH_DEGREE = get_stride_degree(config);
-
-        if (old_config != config)
-        {
-            EXPLORE();
-        }
-        else
-        {
-            NO_EXPLORE();
-        }
-
-        access_counter = 0;
-        cycle_stamp = cpu_cycle;
-        ret_inst_stamp = ret_insts;
-
-        vec_cfg_stats.push_back(std::pair<uint64_t, uint16_t>(cpu_cycle, (uint16_t)config));
-        rewards_over_time.push_back(reward_vec);
-    }
-
-    stats.config.histogram[config][mode]++;
 }
 
 void bandit_power7::update_prefetcher_d_ucb()
@@ -468,6 +376,7 @@ void bandit_power7::update_prefetcher_d_ucb()
 
             // Change policy.
             double running_IPC;
+            double local_IPC = (double)(ret_insts - ret_inst_stamp) / (double)(cpu_cycle - cycle_stamp);
             if (champsim::def::d_ucb_use_global_reward)
             {
                 running_IPC = 0;
@@ -476,10 +385,12 @@ void bandit_power7::update_prefetcher_d_ucb()
                     running_IPC += (double)(retired_counts[i] - core_insts_retired[i]) / (double)(cycle_counts[i] - core_cycle_counts[i]);
                 }
                 running_IPC /= (double)NUM_CPUS;
+
+                running_IPC = running_IPC * champsim::def::d_ucb_global_reward_factor + local_IPC * (1 - champsim::def::d_ucb_global_reward_factor);
             }
             else
             {
-                running_IPC = (double)(ret_insts - ret_inst_stamp) / (double)(cpu_cycle - cycle_stamp);
+                running_IPC = local_IPC;
             }
             double avg_IPC = reward_vec[(uint64_t)config];
             double d_selections = num_d_sel_vec[(uint64_t)config];
@@ -509,7 +420,9 @@ void bandit_power7::update_prefetcher_d_ucb()
             }
 
             bool initial_exploration = (random_rr_arm != (uint32_t) active_num_configs);
-            config = get_winner_config();
+            
+            double old_util, new_util;
+            config = get_winner_config(old_util, new_util);
 
             if (old_config != config)
             {
@@ -523,6 +436,23 @@ void bandit_power7::update_prefetcher_d_ucb()
 
                     NO_EXPLORE();
                 }
+                else if(champsim::def::d_ucb_priority_exploration && !initial_exploration) {
+
+                    // Release hold of the exploring lock and construct a bid.
+                    exploring[CPU] = false;
+                    exploration_bids[CPU] = new_util - old_util;
+
+                    if(!std::any_of(exploring.begin(), exploring.end(), [](auto b){ return b; }) && 
+                        std::all_of(exploration_bids.begin(), exploration_bids.end(), [=](auto bid){ return bid <= exploration_bids[CPU]; })) {
+                        // There is nobody else actively exploring new policies, and
+                        // this core is the current highest bidder.
+
+                        EXPLORE();
+                    } else {
+                        config = old_config;
+                        NO_EXPLORE();
+                    }
+                }
                 else
                 {
                     EXPLORE();
@@ -534,6 +464,11 @@ void bandit_power7::update_prefetcher_d_ucb()
                 if(tokens[CPU]) {
                     this->has_token = false;
                     advance_token(CPU);
+                }
+
+                // If we're using the priority exploration, then we'll set our bid to zero
+                if(champsim::def::d_ucb_priority_exploration) {
+                    exploration_bids[CPU] = 0;
                 }
 
                 NO_EXPLORE();
@@ -556,6 +491,7 @@ void bandit_power7::update_prefetcher_d_ucb()
 
             vec_cfg_stats.push_back(std::pair<uint64_t, uint16_t>(cpu_cycle, (uint16_t)config));
             rewards_over_time.push_back(reward_vec);
+            ipc_over_time.push_back(local_IPC);
         }
     }
 
@@ -566,11 +502,11 @@ void bandit_power7::update_prefetcher_d_ucb()
     stats.config.histogram[config][mode]++;
 }
 
-bandit_power7::Config bandit_power7::get_winner_config()
+bandit_power7::Config bandit_power7::get_winner_config(double &old_util, double &new_util)
 {
     // If we're enforcing a single arm choice, then choose that.
-    if (champsim::def::force_arm != -1) {
-        return (Config)champsim::def::force_arm;
+    if constexpr (champsim::def::force_arm != -1) {
+        return (Config)(champsim::def::force_arm >= 0 ? champsim::def::force_arm : 0);
     }
 
     // Inserting random round robin probability.
@@ -681,7 +617,8 @@ bandit_power7::Config bandit_power7::get_winner_config()
     }
     else
     {
-        best_cfg = (Config)random_rr_arm;
+        // Test the arms out in reverse
+        best_cfg = (Config)((active_num_configs - 1) - random_rr_arm);
         random_rr_arm++;
     }
     // Timestep update is done here.
@@ -699,6 +636,10 @@ bandit_power7::Config bandit_power7::get_winner_config()
         d_time_steps += num_d_sel_vec[cfg_it];
     }
     time_steps++;
+    
+    old_util = curr_policy_util;
+    new_util = max_util;
+    
     return best_cfg;
 }
 
@@ -737,12 +678,16 @@ void bandit_power7::print_config()
               << "champsim::def::d_ucb_use_copycat " << champsim::def::d_ucb_use_copycat << std::endl
               << "champsim::def::d_ucb_copycat_masters " << champsim::def::d_ucb_copycat_masters << std::endl
               << "champsim::def::d_ucb_use_global_reward " << champsim::def::d_ucb_use_global_reward << std::endl
+              << "champsim::def::d_ucb_global_reward_factor" << champsim::def::d_ucb_global_reward_factor << std::endl
               << "champsim::def::d_ucb_hysteresis " << champsim::def::d_ucb_hysteresis << std::endl
+              << "champsim::def::priority_exploration " << champsim::def::d_ucb_priority_exploration << std::endl
               << std::endl;
 }
 
 void bandit_power7::prefetcher_final_stats() 
 {
+    std::cout << "CPU = " << CPU << std::endl;
+
     print_config();
 
     std::cout << "power7.called " << stats.called << std::endl
@@ -780,6 +725,8 @@ void bandit_power7::prefetcher_final_stats()
                 std::cout << j << ":" << rewards_over_time[i][j] << " ";
             }
             std::cout << "]";
+            
+            std::cout << " " << ipc_over_time[i];
         }
 
         std::cout << std::endl;

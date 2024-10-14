@@ -147,7 +147,8 @@ def get_cache_builder(elem, ul_pairs):
         ('wq_check_full_addr', True): '.set_wq_checks_full_addr()',
         ('wq_check_full_addr', False): '.reset_wq_checks_full_addr()',
         ('virtual_prefetch', True): '.set_virtual_prefetch()',
-        ('virtual_prefetch', False): '.reset_virtual_prefetch()'
+        ('virtual_prefetch', False): '.reset_virtual_prefetch()',
+        ('unrealistic_perfection', True): '.set_unrealistic_perfection()',
     }
 
     uppers = (v for v in ul_pairs if v[0] == elem.get('name'))
@@ -460,9 +461,19 @@ def get_global_def_header(elements, extern=False):
 
             default = val
        
+        constexpr = False
+        if type not in ['std::string']:
+            constexpr = True
+
         if extern:
-            yield f'    extern {type} {name};'
+            if constexpr:
+                yield f'    constexpr {type} {name} = {default};'
+            else:
+                yield f'    extern const {type} {name};'
         else:
-            yield f'    {type} {name} = {default};'
+            if constexpr:
+                pass # Not need to add a separate definition for constexpr fields
+            else:
+                yield f'    const {type} {name} = {default};'
 
     yield '}'

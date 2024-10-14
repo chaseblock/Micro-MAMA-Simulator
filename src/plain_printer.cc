@@ -101,8 +101,8 @@ std::vector<std::string> champsim::plain_printer::format(CACHE::stats_type stats
                       stats.hits.value_or(std::pair{type, cpu}, hits_value_type{}), stats.misses.value_or(std::pair{type, cpu}, misses_value_type{})));
     }
 
-    lines.push_back(fmt::format("{} PREFETCH REQUESTED: {:10} ISSUED: {:10} USEFUL: {:10} USELESS: {:10}", access_name, stats.pf_requested, stats.pf_issued,
-                                stats.pf_useful, stats.pf_useless));
+    lines.push_back(fmt::format("{} PREFETCH REQUESTED: {:10} ISSUED: {:10} USEFUL: {:10} USELESS: {:10} LATE: {:10} TIMELY: {:10}", access_name, stats.pf_requested, stats.pf_issued,
+                                stats.pf_useful, stats.pf_useless, stats.pf_late, stats.pf_timely));
     lines.push_back(fmt::format("{} AVERAGE MISS LATENCY: {} cycles", access_name, ::print_ratio(stats.total_miss_latency_cycles, stats.misses.total())));
   }
 

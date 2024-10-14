@@ -216,6 +216,7 @@ public:
 private:
   using self_type = address_slice<extent_type>;
   constexpr static bool is_static = detail::extent_is_static<extent_type>;
+  constexpr static bool disable_exceptions = is_static || champsim::def::optimize_away_checks;  
 
   extent_type extent;
 
@@ -246,12 +247,12 @@ public:
   /**
    * Default-initialize the slice. This constructor is invalid for dynamically-sized extents.
    */
-  constexpr address_slice() noexcept(is_static) : address_slice(extent_type{}, underlying_type{}) {}
+  constexpr address_slice() noexcept(disable_exceptions) : address_slice(extent_type{}, underlying_type{}) {}
 
   /**
    * Initialize the slice with the given raw value. This constructor is invalid for dynamically-sized extents.
    */
-  constexpr explicit address_slice(underlying_type val) noexcept(is_static) : address_slice(extent_type{}, val) {}
+  constexpr explicit address_slice(underlying_type val) noexcept(disable_exceptions) : address_slice(extent_type{}, val) {}
 
   /**
    * Initialize the slice with the given slice, shifting and masking if necessary.
@@ -259,7 +260,7 @@ public:
    * If the conversion is a widening, the widened bits will be 0.
    */
   template <typename OTHER_EXT>
-  constexpr explicit address_slice(const address_slice<OTHER_EXT>& val) noexcept(is_static) : address_slice(maybe_dynamic(val.extent), val)
+  constexpr explicit address_slice(const address_slice<OTHER_EXT>& val) noexcept(disable_exceptions) : address_slice(maybe_dynamic(val.extent), val)
   {
   }
 
@@ -269,10 +270,10 @@ public:
    * If the conversion is a widening, the widened bits will be 0.
    */
   template <typename OTHER_EXT>
-  constexpr address_slice(extent_type ext, const address_slice<OTHER_EXT>& val) noexcept(is_static)
+  constexpr address_slice(extent_type ext, const address_slice<OTHER_EXT>& val) noexcept(disable_exceptions)
       : extent(ext), value(((val.value << to_underlying(val.lower_extent())) & bitmask(ext.upper, ext.lower)) >> to_underlying(ext.lower))
   {
-    if constexpr (!is_static) {
+    if constexpr (!disable_exceptions) {
       if (ext.upper > bits) {
         throw std::invalid_argument{"Upper bound is not representable in the underlying type"};
       }
@@ -287,9 +288,9 @@ public:
    * The extent type can be deduced from the first argument.
    * If the conversion is a widening, the widened bits will be 0.
    */
-  constexpr address_slice(extent_type ext, underlying_type val) noexcept(is_static) : extent(ext), value(val & bitmask(data::bits{size(ext)}))
+  constexpr address_slice(extent_type ext, underlying_type val) noexcept(disable_exceptions) : extent(ext), value(val & bitmask(data::bits{size(ext)}))
   {
-    if constexpr (!is_static) {
+    if constexpr (!disable_exceptions) {
       if (ext.upper > bits) {
         throw std::invalid_argument{"Upper bound is not representable in the underlying type"};
       }
@@ -327,9 +328,9 @@ public:
    *
    * \throws std::invalid_argument If the extents do not match
    */
-  [[nodiscard]] constexpr bool operator==(self_type other) const noexcept(is_static)
+  [[nodiscard]] constexpr bool operator==(self_type other) const noexcept(disable_exceptions)
   {
-    if constexpr (!is_static) {
+    if constexpr (!disable_exceptions) {
       if (upper_extent() != other.upper_extent()) {
         throw std::invalid_argument{"Upper bounds do not match"};
       }
@@ -345,9 +346,9 @@ public:
    *
    * \throws std::invalid_argument If the extents do not match
    */
-  [[nodiscard]] constexpr bool operator<(self_type other) const noexcept(is_static)
+  [[nodiscard]] constexpr bool operator<(self_type other) const noexcept(disable_exceptions)
   {
-    if constexpr (!is_static) {
+    if constexpr (!disable_exceptions) {
       if (upper_extent() != other.upper_extent()) {
         throw std::invalid_argument{"Upper bounds do not match"};
       }
@@ -363,28 +364,28 @@ public:
    *
    * \throws std::invalid_argument If the extents do not match
    */
-  [[nodiscard]] constexpr bool operator!=(self_type other) const noexcept(is_static) { return !(*this == other); }
+  [[nodiscard]] constexpr bool operator!=(self_type other) const noexcept(disable_exceptions) { return !(*this == other); }
 
   /**
    * Compare with another address slice for ordering.
    *
    * \throws std::invalid_argument If the extents do not match
    */
-  [[nodiscard]] constexpr bool operator<=(self_type other) const noexcept(is_static) { return *this < other || *this == other; }
+  [[nodiscard]] constexpr bool operator<=(self_type other) const noexcept(disable_exceptions) { return *this < other || *this == other; }
 
   /**
    * Compare with another address slice for ordering.
    *
    * \throws std::invalid_argument If the extents do not match
    */
-  [[nodiscard]] constexpr bool operator>(self_type other) const noexcept(is_static) { return !(value <= other.value); }
+  [[nodiscard]] constexpr bool operator>(self_type other) const noexcept(disable_exceptions) { return !(value <= other.value); }
 
   /**
    * Compare with another address slice for ordering.
    *
    * \throws std::invalid_argument If the extents do not match
    */
-  [[nodiscard]] constexpr bool operator>=(self_type other) const noexcept(is_static) { return *this > other || *this == other; }
+  [[nodiscard]] constexpr bool operator>=(self_type other) const noexcept(disable_exceptions) { return *this > other || *this == other; }
 
   /**
    * Increment the slice in place by the given amount.
@@ -480,7 +481,7 @@ public:
    * Otherwise, the extent will be statically-sized.
    */
   template <typename SUB_EXTENT>
-  [[nodiscard]] auto slice(SUB_EXTENT subextent) const noexcept(is_static&& detail::extent_is_static<SUB_EXTENT>)
+  [[nodiscard]] auto slice(SUB_EXTENT subextent) const noexcept((is_static&& detail::extent_is_static<SUB_EXTENT>) || disable_exceptions)
   {
     auto new_ext = relative_extent(extent, subextent);
     return address_slice<decltype(new_ext)>{new_ext, value >> to_underlying(subextent.lower)};

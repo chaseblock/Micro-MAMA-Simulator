@@ -69,6 +69,7 @@ class CACHE : public champsim::operable
 
     access_type type;
     bool prefetch_from_this;
+    bool prefetch_used;
     bool skip_fill;
     bool is_translated;
     bool translate_issued = false;
@@ -100,6 +101,7 @@ public:
 
     access_type type;
     bool prefetch_from_this;
+    bool prefetch_used;
 
     uint8_t asid[2] = {std::numeric_limits<uint8_t>::max(), std::numeric_limits<uint8_t>::max()};
 

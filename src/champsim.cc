@@ -39,16 +39,20 @@ std::chrono::seconds elapsed_time() { return std::chrono::duration_cast<std::chr
 // so that they can pick up on the IPC of their core(s).
 namespace champsim
 {
-  std::vector<std::reference_wrapper<O3_CPU>> global_cpus;
+std::vector<std::reference_wrapper<O3_CPU>> global_cpus;
 
-  uint64_t get_cpu_cycles(size_t idx) {
-    return global_cpus[idx].get().sim_cycle();
-  }
-
-  uint64_t get_cpu_instrs(size_t idx) {
-    return global_cpus[idx].get().sim_instr();
-  }
+uint64_t get_cpu_cycles(size_t idx)
+{
+  assert(global_cpus[idx].get().cpu == idx);
+  return global_cpus[idx].get().sim_cycle();
 }
+
+uint64_t get_cpu_instrs(size_t idx)
+{
+  assert(global_cpus[idx].get().cpu == idx);
+  return global_cpus[idx].get().sim_instr();
+}
+} // namespace champsim
 
 namespace champsim
 {
@@ -97,7 +101,9 @@ phase_stats do_phase(const phase_info& phase, environment& env, std::vector<trac
   while (!std::accumulate(std::begin(phase_complete), std::end(phase_complete), true, std::logical_and{})) {
     auto next_phase_complete = phase_complete;
     global_clock.tick(time_quantum);
-    
+
+    global_clock.tick(time_quantum);
+
     auto cpu_view = env.cpu_view();
     std::random_shuffle(cpu_view.begin(), cpu_view.end());
 
@@ -173,6 +179,13 @@ phase_stats do_phase(const phase_info& phase, environment& env, std::vector<trac
 std::vector<phase_stats> main(environment& env, std::vector<phase_info>& phases, std::vector<tracereader>& traces)
 {
   champsim::global_cpus = env.cpu_view();
+
+  std::sort(champsim::global_cpus.begin(), 
+            champsim::global_cpus.end(), 
+            [](auto const &a, auto const &b) {
+              return a.get().cpu < b.get().cpu; 
+            }
+  );
 
   for (champsim::operable& op : env.operable_view()) {
     op.initialize();

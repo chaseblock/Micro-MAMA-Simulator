@@ -60,16 +60,24 @@ def global_constants():
     yield boolean('d_ucb_use_copycat', False)
     yield u64('d_ucb_copycat_masters', 1)
     yield boolean('d_ucb_use_global_reward', False)
+    yield dbl('d_ucb_global_reward_factor', 1.0)
     yield u64('d_ucb_limit_explorers', 0)
     yield boolean('d_ucb_limit_resources', False)
     yield dbl('d_ucb_hysteresis', 0)
+    yield boolean('d_ucb_priority_exploration', False)
     yield i32('force_arm', -1)
 
     # Definitions related to the marden-style bandit
     yield dbl('marden_epsilon', 0.25)
     yield dbl('marden_decay', 0.999)
 
+    # Definitions related to the jiang-style bandit
+    yield dbl('jiang_thresh', 0.1)
+
     # Related to scooby
     yield boolean('scooby_use_global', False)
     yield dbl('scooby_timeliness_decay', 0.95)
     yield dbl('scooby_global_weight', 5)
+
+    # Disable safety checks
+    yield boolean('optimize_away_checks', False)

@@ -44,6 +44,7 @@ def parse_arguments():
     parser.add_argument('--test-param', '-P', action='append', type=str, help='Specify how parameters in the config file should be replaced')
     parser.add_argument('--sim-root', '-d', type=str, help='The folder to place the simulation results in (which will be created if it does not already exist')
     parser.add_argument('--param-set', '-S', action='append', type=str, help='Specify a set of parameters that should be set together')
+    parser.add_argument('--nice-user', action='store_true', help='Use nice_user (low-priority) setting when using condor')
 
     args = parser.parse_args()
 
@@ -305,7 +306,7 @@ def prepare_simulation_commands(compile_root, tracefile, tracedir, warmup, instr
 
     return commands, trace_sets
 
-def create_condor_jobfile(sim_root, outputs_root, commands, trace_sets, param_sets, num_sim_cpus):
+def create_condor_jobfile(sim_root, outputs_root, commands, trace_sets, param_sets, num_sim_cpus, nice_user=False):
     
     initial_memory_mb = max(256 * num_sim_cpus, 1024)
 
@@ -317,7 +318,7 @@ def create_condor_jobfile(sim_root, outputs_root, commands, trace_sets, param_se
         f.write('Periodic_release = (JobStatus == 5) && (HoldReasonCode == 34) && (NumJobStarts < 10)\n')
         f.write('Getenv = true\n')
         f.write('MAXJOBRETIREMENTTIME = 60 * 60 * 24 * 4 * 10\n')
-        f.write('Nice_user = true\n')
+        f.write(f'Nice_user = {str(nice_user).lower()}\n')
 
         # Add some comments near the top of the jobfile
         f.write('#\n')
@@ -410,7 +411,7 @@ if __name__=="__main__":
     # If using HTCondor to run these simulations, then we'll create a job file
     if not args.dry_run:
         if args.condor:
-            create_condor_jobfile(sim_root, outputs_root, commands, trace_sets, args.test_param, len(args.tracefile))
+            create_condor_jobfile(sim_root, outputs_root, commands, trace_sets, args.test_param, len(args.tracefile), nice_user=args.nice_user)
 
     print()
     print('Beginning simulations...')

@@ -17,7 +17,6 @@ public:
     enum Variant
     {
         D_UCB = 0,
-        Marden,
 
         NumVariants
     };
@@ -48,28 +47,55 @@ public:
     // };
 
     // Order based on scan of constant-choice for four-core heterogeneous wokload mixes
+    // enum Config
+    // {
+    //     Default = 0,    /* streamer degree 5, stride disabled */ // Total=5
+    //     Off,            // Total=0
+    //     Shallow,        // Total=3
+    //     S_Shallow,      // Total=5
+    //     S_Shallowest,   // Total=4
+    //     Shallowest,     // Total=2
+    //     S_Medium,       // Total=8
+    //     Deep,           // Total=5
+    //     S_Deep,         // Total=9
+    //     Next_Line,      // Total=1
+    //     N_Deeper,       // Total=7
+    //     S_Deeper,       // Total=14
+        
+    //     // Remaining 5 are used for more-arms experiments
+    //     Deeper,         // Total=6
+    //     S_Deepest,      // Total=15
+    //     Deepest,        // Total=7
+    //     // Off, 
+    //     S_Deepest_most, // Total=30
+    //     Deepest_most,   // Total=15
+
+    //     NumConfigs
+    // };
+
+    // Same as above, but ordered in terms of aggressiveness, so that we can get nice plots
     enum Config
     {
-        Default = 0, /* streamer degree 4, stride disabled */
-        Off, // Should actually follow Deepest
-        Shallow,
-        S_Shallow,
-        S_Shallowest,
-        Shallowest,
-        S_Medium,
-        Deep,
-        S_Deep,
-        Next_Line,
-        N_Deeper,
-        S_Deeper,
+        Off,            // Total=0
+        Next_Line,      // Total=1
+        Shallowest,     // Total=2
+        Shallow,        // Total=3
+        S_Shallowest,   // Total=4
+        Default,    /* streamer degree 5, stride disabled */ // Total=5
+        S_Shallow,      // Total=5
+        Deep,           // Total=5
+        N_Deeper,       // Total=7
+        S_Medium,       // Total=8
+        S_Deep,         // Total=9
+        S_Deeper,       // Total=14
         
         // Remaining 5 are used for more-arms experiments
-        Deeper,
-        S_Deepest,
-        Deepest,
+        Deeper,         // Total=6
+        S_Deepest,      // Total=15
+        Deepest,        // Total=7
         // Off, 
-        S_Deepest_most,
-        Deepest_most,
+        S_Deepest_most, // Total=30
+        Deepest_most,   // Total=15
 
         NumConfigs
     };
@@ -146,6 +172,7 @@ private:
     std::vector<double> reward_vec;
     std::vector<std::vector<double>> rewards_over_time;
     std::vector<std::pair<uint64_t,uint16_t>> vec_cfg_stats;
+    std::vector<double> ipc_over_time;
 
     std::vector<uint64_t> cycle_counts;
     std::vector<uint64_t> retired_counts;
@@ -153,15 +180,10 @@ private:
     ip_stride *stride_pref;
     Streamer *streamer;
 
-    // Local state for the marden prefetcher variant //
-    bool marden_content = false;
-    double marden_min_reward = 0;
-    double marden_max_reward = 0;
-
     void update_prefetcher_d_ucb();
     void update_prefetcher_marden();
     void update_prefetcher_exp3();
 
-    Config get_winner_config();
+    Config get_winner_config(double &old_util, double &new_util);
     void invoke_prefetcher_next_line(champsim::address address);
 };
