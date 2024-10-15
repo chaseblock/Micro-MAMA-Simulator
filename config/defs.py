@@ -81,3 +81,10 @@ def global_constants():
 
     # Disable safety checks
     yield boolean('optimize_away_checks', False)
+
+    # Turn on global reward capping
+    yield boolean('umama_cap_global_loss', False)
+    yield dbl('umama_global_loss_frac', 0.9)
+
+    # Contextual bandits
+    yield boolean('umama_num_contexts', 1)

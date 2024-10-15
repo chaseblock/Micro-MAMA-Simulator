@@ -32,13 +32,13 @@ PREFETCHERS+=" -S bandit:L2C.prefetcher=bandit_power7"
 PREFETCHERS+=" -S copycat:L2C.prefetcher=bandit_power7,def.d_ucb_use_copycat=true"
 PREFETCHERS+=" -S grw:L2C.prefetcher=bandit_power7,def.d_ucb_use_global_reward=true"
 PREFETCHERS+=" -S cc_grw:L2C.prefetcher=bandit_power7,def.d_ucb_use_copycat=true,def.d_ucb_use_global_reward=true"
-PREFETCHERS+=" -S prior_ex:L2C.prefetcher=bandit_power7,def.d_ucb_priority_exploration=true"
+# PREFETCHERS+=" -S prior_ex:L2C.prefetcher=bandit_power7,def.d_ucb_priority_exploration=true"
 PREFETCHERS+=" -S one_explorer:L2C.prefetcher=bandit_power7,def.d_ucb_limit_explorers=1"
-PREFETCHERS+=" -S two_explorers:L2C.prefetcher=bandit_power7,def.d_ucb_limit_explorers=2"
+# PREFETCHERS+=" -S two_explorers:L2C.prefetcher=bandit_power7,def.d_ucb_limit_explorers=2"
 PREFETCHERS+=" -S hysteresis_0.05:L2C.prefetcher=bandit_power7,def.d_ucb_hysteresis=0.05" # TODO: would it be better to just decrease the exploration bonus?
-PREFETCHERS+=" -S marden:L2C.prefetcher=marden,def.marden_epsilon=0.1,def.marden_decay=0.999,def.power7_explore_epoch=1000"
-PREFETCHERS+=" -S jiang:L2C.prefetcher=jiang,def.jiang_thresh=0.1"
-PREFETCHERS+=" -S unreasonably_perfect:L2C.prefetcher=no,L2C.unrealistic_perfection=true"
+# PREFETCHERS+=" -S marden:L2C.prefetcher=marden,def.marden_epsilon=0.1,def.marden_decay=0.999,def.power7_explore_epoch=1000"
+# PREFETCHERS+=" -S jiang:L2C.prefetcher=jiang,def.jiang_thresh=0.1"
+# PREFETCHERS+=" -S unreasonably_perfect:L2C.prefetcher=no,L2C.unrealistic_perfection=true"
 
 echo $PREFETCHERS
 
@@ -60,7 +60,7 @@ CONF_32CORE="-n"
 # so that we can start seeing interference with smaller core counts.
 L1D_CONFIG=" -P L1D.sets=64   -P L1D.ways=8  -P L1D.mshr_size=32"
 L2C_CONFIG=" -P L2C.sets=1024 -P L2C.ways=16 -P L2C.mshr_size=48"
-LLC_CONFIG=" -P LLC.sets=8192 -P LLC.ways=12 -P LLC.max_tag_check=6 -P LLC.max_fill=6 -P LLC.mshr_size=128 -P LLC.rq_size=32 -P LLC.wq_size=32 -P LLC.pq_size=32 -P LLC.latency=100"
+LLC_CONFIG=" -P LLC.sets=8192 -P LLC.ways=12 -P LLC.max_tag_check=6 -P LLC.max_fill=6 -P LLC.mshr_size=150 -P LLC.rq_size=32 -P LLC.wq_size=32 -P LLC.pq_size=32 -P LLC.latency=100"
 MEM_CONFIG=" -P physical_memory.data_rate=3200 -P physical_memory.channels=1"
 CONF_1CORE=" $L1D_CONFIG $L2C_CONFIG $LLC_CONFIG $MEM_CONFIG -P num_cores=1"
 CONF_2CORE=" $L1D_CONFIG $L2C_CONFIG $LLC_CONFIG $MEM_CONFIG -P num_cores=2"
@@ -85,12 +85,12 @@ NAME=homo.2
 run_sim -t tlists/short_tests/homogeneous_2C.tlist  $CONF_2CORE
 NAME=homo.4
 run_sim -t tlists/short_tests/homogeneous_4C.tlist  $CONF_4CORE
-NAME=homo.8
-run_sim -t tlists/short_tests/homogeneous_8C.tlist  $CONF_8CORE
-NAME=homo.16
-run_sim -t tlists/short_tests/homogeneous_16C.tlist $CONF_16CORE
-NAME=homo.32
-run_sim -t tlists/short_tests/homogeneous_32C.tlist $CONF_32CORE
+# NAME=homo.8
+# run_sim -t tlists/short_tests/homogeneous_8C.tlist  $CONF_8CORE
+# NAME=homo.16
+# run_sim -t tlists/short_tests/homogeneous_16C.tlist $CONF_16CORE
+# NAME=homo.32
+# run_sim -t tlists/short_tests/homogeneous_32C.tlist $CONF_32CORE
 
 
 
@@ -106,10 +106,10 @@ NAME=het.2
 run_sim -t tlists/short_tests/sensitive_hetmix_2C.tlist  $CONF_2CORE
 NAME=het.4
 run_sim -t tlists/short_tests/sensitive_hetmix_4C.tlist  $CONF_4CORE
-NAME=het.8
-run_sim -t tlists/short_tests/sensitive_hetmix_8C.tlist  $CONF_8CORE
-NAME=het.16
-run_sim -t tlists/short_tests/sensitive_hetmix_16C.tlist $CONF_16CORE
-NAME=het.32
-run_sim -t tlists/short_tests/sensitive_hetmix_32C.tlist $CONF_32CORE
+# NAME=het.8
+# run_sim -t tlists/short_tests/sensitive_hetmix_8C.tlist  $CONF_8CORE
+# NAME=het.16
+# run_sim -t tlists/short_tests/sensitive_hetmix_16C.tlist $CONF_16CORE
+# NAME=het.32
+# run_sim -t tlists/short_tests/sensitive_hetmix_32C.tlist $CONF_32CORE
 
