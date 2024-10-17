@@ -101,18 +101,37 @@ private:
         } pred;
     };
 
+    // Everything contained within a single context
+    struct Context
+    {
+        // Perform the initial exploration separately
+        // on each context.
+        uint64_t time_steps = 0;
+        uint64_t random_rr_arm;
+
+        // Separate IPC normalization within each context
+        double IPC_norm = 1.0;
+        double common_IPC_norm = 1.0;
+
+        // Necessary to construct the local value stuff
+        double d_time_steps;
+        std::vector<double> num_d_sel_vec;
+        std::vector<double> reward_vec;
+
+        // Common-reward stuff
+        std::vector<double> common_reward_vec;
+
+        // Separately track the variance for each context
+        double M2;
+    };
+
     Stats stats = {};
 
-    uint64_t time_steps = 0;
-    uint64_t time_since_restart = 1;
+    std::vector<Context> contexts;
+    Context * context;
 
-    uint64_t random_rr_arm;
     uint64_t active_num_configs;
-    double d_time_steps;
-    double IPC_norm = 1.0;
     double gamma;
-
-    double M2;
 
     uint64_t access_counter;
     uint64_t cycle_stamp;
@@ -123,12 +142,10 @@ private:
     std::vector<uint64_t> core_insts_retired;
     std::vector<uint64_t> core_cycle_counts;
 
-    std::vector<double> num_d_sel_vec;
-    std::vector<double> reward_vec;
-    std::vector<double> common_reward_vec;
     std::vector<std::vector<double>> rewards_over_time;
     std::vector<std::pair<uint64_t,uint16_t>> vec_cfg_stats;
     std::vector<double> ipc_over_time;
+    std::vector<uint16_t> context_over_time;
 
     std::vector<uint64_t> cycle_counts;
     std::vector<uint64_t> retired_counts;
@@ -140,6 +157,7 @@ private:
     void update_prefetcher_marden();
     void update_prefetcher_exp3();
 
+    uint16_t update_context();
     void update_M2(double prior_avg, double curr_avg, double sample);
 
     Config get_winner_config(double &old_util, double &new_util);

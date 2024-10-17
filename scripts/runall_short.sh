@@ -10,7 +10,7 @@ fi
 # Uncomment the second line to turn on dry-run mode
 DRY_RUN=   # Full simulation
 # DRY_RUN=-N # Compile and generate collateral, but don't simulate
-#DRY_RUN=-n # Complete dry run
+# DRY_RUN=-n # Complete dry run
 
 OUTPUT_DIR=$1
 
@@ -32,10 +32,18 @@ PREFETCHERS+=" -S bandit:L2C.prefetcher=bandit_power7"
 PREFETCHERS+=" -S copycat:L2C.prefetcher=bandit_power7,def.d_ucb_use_copycat=true"
 PREFETCHERS+=" -S grw:L2C.prefetcher=bandit_power7,def.d_ucb_use_global_reward=true"
 PREFETCHERS+=" -S cc_grw:L2C.prefetcher=bandit_power7,def.d_ucb_use_copycat=true,def.d_ucb_use_global_reward=true"
+PREFETCHERS+=" -S umama_variance:L2C.prefetcher=umama,def.umama_variance=true,exploration_bonus=0.1"
+PREFETCHERS+=" -S umama_context:L2C.prefetcher=umama,def.umama_num_contexts=4"
+PREFETCHERS+=" -S umama_cap:L2C.prefetcher=umama,def.umama_cap_global_loss=true,def.umama_global_loss_frac=0.95"
+PREFETCHERS+=" -S umama_grw:L2C.prefetcher=umama,def.umama_num_contexts=4,def.umama_variance=true,exploration_bonus=0.1,def.d_ucb_use_global_reward=true"
+PREFETCHERS+=" -S umama_vartext:L2C.prefetcher=umama,def.umama_variance=true,exploration_bonus=0.1,def.umama_num_contexts=4"
+PREFETCHERS+=" -S umama_concap:L2C.prefetcher=umama,def.umama_num_contexts=4,def.umama_cap_global_loss=true,def.umama_global_loss_frac=0.95"
+PREFETCHERS+=" -S umama_capvar:L2C.prefetcher=umama,def.umama_cap_global_loss=true,def.umama_global_loss_frac=0.95,def.umama_variance=true,exploration_bonus=0.1"
+PREFETCHERS+=" -S umama_all:L2C.prefetcher=umama,def.umama_variance=true,exploration_bonus=0.1,def.umama_num_contexts=4,def.umama_cap_global_loss=true,def.umama_global_loss_frac=0.95"
 # PREFETCHERS+=" -S prior_ex:L2C.prefetcher=bandit_power7,def.d_ucb_priority_exploration=true"
-PREFETCHERS+=" -S one_explorer:L2C.prefetcher=bandit_power7,def.d_ucb_limit_explorers=1"
+# PREFETCHERS+=" -S one_explorer:L2C.prefetcher=bandit_power7,def.d_ucb_limit_explorers=1"
 # PREFETCHERS+=" -S two_explorers:L2C.prefetcher=bandit_power7,def.d_ucb_limit_explorers=2"
-PREFETCHERS+=" -S hysteresis_0.05:L2C.prefetcher=bandit_power7,def.d_ucb_hysteresis=0.05" # TODO: would it be better to just decrease the exploration bonus?
+# PREFETCHERS+=" -S hysteresis_0.05:L2C.prefetcher=bandit_power7,def.d_ucb_hysteresis=0.05" # TODO: would it be better to just decrease the exploration bonus?
 # PREFETCHERS+=" -S marden:L2C.prefetcher=marden,def.marden_epsilon=0.1,def.marden_decay=0.999,def.power7_explore_epoch=1000"
 # PREFETCHERS+=" -S jiang:L2C.prefetcher=jiang,def.jiang_thresh=0.1"
 # PREFETCHERS+=" -S unreasonably_perfect:L2C.prefetcher=no,L2C.unrealistic_perfection=true"

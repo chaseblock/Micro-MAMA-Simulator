@@ -618,7 +618,7 @@ bandit_power7::Config bandit_power7::get_winner_config(double &old_util, double 
     else
     {
         // Test the arms out in reverse
-        best_cfg = (Config)((active_num_configs - 1) - random_rr_arm);
+        best_cfg = (Config)random_rr_arm;
         random_rr_arm++;
     }
     // Timestep update is done here.

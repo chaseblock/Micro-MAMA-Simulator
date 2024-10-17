@@ -20,6 +20,7 @@
 #include <cassert>
 #include <cmath>
 #include <iomanip>
+#include <map>
 #include <numeric>
 #include <fmt/core.h>
 
@@ -31,6 +32,9 @@
 #include "util/algorithm.h"
 #include "util/bits.h"
 #include "util/span.h"
+
+static std::map<std::string, double> average_mshr_occupancies;
+double average_mshr_occupancy(std::string name) { return average_mshr_occupancies.at(name); }
 
 CACHE::CACHE(CACHE&& other)
     : operable(other),
@@ -94,13 +98,15 @@ auto CACHE::operator=(CACHE&& other) -> CACHE&
 
 CACHE::tag_lookup_type::tag_lookup_type(const request_type& req, bool local_pref, bool skip)
     : address(req.address), v_address(req.v_address), data(req.data), ip(req.ip), instr_id(req.instr_id), pf_metadata(req.pf_metadata), cpu(req.cpu),
-      type(req.type), prefetch_from_this(local_pref), prefetch_used(false), skip_fill(skip), is_translated(req.is_translated), instr_depend_on_me(req.instr_depend_on_me)
+      type(req.type), prefetch_from_this(local_pref), prefetch_used(false), skip_fill(skip), is_translated(req.is_translated),
+      instr_depend_on_me(req.instr_depend_on_me)
 {
 }
 
 CACHE::mshr_type::mshr_type(const tag_lookup_type& req, champsim::chrono::clock::time_point _time_enqueued)
     : address(req.address), v_address(req.v_address), ip(req.ip), instr_id(req.instr_id), cpu(req.cpu), type(req.type),
-      prefetch_from_this(req.prefetch_from_this), prefetch_used(false), time_enqueued(_time_enqueued), instr_depend_on_me(req.instr_depend_on_me), to_return(req.to_return)
+      prefetch_from_this(req.prefetch_from_this), prefetch_used(false), time_enqueued(_time_enqueued), instr_depend_on_me(req.instr_depend_on_me),
+      to_return(req.to_return)
 {
 }
 
@@ -248,7 +254,7 @@ bool CACHE::try_hit(const tag_lookup_type& handle_pkt)
   // access cache
   auto [set_begin, set_end] = get_set_span(handle_pkt.address);
   auto way = std::find_if(set_begin, set_end, [matcher = matches_address(handle_pkt.address)](const auto& x) { return x.valid && matcher(x); });
-  if(unrealistic_perfection) {
+  if (unrealistic_perfection) {
     way = set_begin; // In unrealistic perfection mode, we always hit in the first way
   }
 
@@ -263,7 +269,7 @@ bool CACHE::try_hit(const tag_lookup_type& handle_pkt)
 
   auto metadata_thru = handle_pkt.pf_metadata;
   if (should_activate_prefetcher(handle_pkt)) {
-    //fmt::print("[{}] Should activate prefetecher on cpu {}!\n", NAME, cpu);
+    // fmt::print("[{}] Should activate prefetecher on cpu {}!\n", NAME, cpu);
     metadata_thru = impl_prefetcher_cache_operate(module_address(handle_pkt), handle_pkt.ip, hit, useful_prefetch, handle_pkt.type, metadata_thru);
   }
 
@@ -417,6 +423,14 @@ long CACHE::operate()
 {
   long progress{0};
 
+  // Log the average number of elements in the MSHRs
+  if (average_mshr_occupancies.find(NAME) != average_mshr_occupancies.end()) {
+    average_mshr_occupancies[NAME] = champsim::def::mshr_occupancy_decay * average_mshr_occupancies[NAME]
+                                     + (1 - champsim::def::mshr_occupancy_decay) * ((double)MSHR.size() / (double)MSHR_SIZE);
+  } else {
+    average_mshr_occupancies[NAME] = (double)MSHR.size() / (double)MSHR_SIZE;
+  }
+
   auto is_ready = [time = current_time](const auto& entry) {
     return entry.event_cycle <= time;
   };
@@ -461,9 +475,10 @@ long CACHE::operate()
       champsim::transform_while_n(translation_stash, std::back_inserter(inflight_tag_check), initiate_tag_bw, is_translated, initiate_tag_check<false>());
   initiate_tag_bw.consume(stash_bandwidth_consumed);
   std::vector<long long> channels_bandwidth_consumed{};
-  std::rotate(upper_levels.begin(), upper_levels.begin() + 1, upper_levels.end());  // Mix the upper levels so that we don't prioritize one over another in the long-term.
-                                                                          // TODO: is there a better policy to have here? In a given cycle, we're still prioritizing
-                                                                          //       all requests from one core over any from another.
+  std::rotate(upper_levels.begin(), upper_levels.begin() + 1,
+              upper_levels.end()); // Mix the upper levels so that we don't prioritize one over another in the long-term.
+                                   // TODO: is there a better policy to have here? In a given cycle, we're still prioritizing
+                                   //       all requests from one core over any from another.
   for (auto* ul : upper_levels) {
     for (auto q : {std::ref(ul->WQ), std::ref(ul->RQ), std::ref(ul->PQ)}) {
       auto bandwidth_consumed =
@@ -889,7 +904,8 @@ void CACHE::end_phase(unsigned finished_cpu)
 template <typename T>
 bool CACHE::should_activate_prefetcher(const T& pkt) const
 {
-  //fmt::print("[{}] checking prefetch requirement for pkt from cpu {}: prefetch_from_this={}, type={}...\n", NAME, cpu, pkt.prefetch_from_this, (uint32_t)pkt.type);
+  // fmt::print("[{}] checking prefetch requirement for pkt from cpu {}: prefetch_from_this={}, type={}...\n", NAME, cpu, pkt.prefetch_from_this,
+  // (uint32_t)pkt.type);
   return !unrealistic_perfection && !pkt.prefetch_from_this && std::count(std::begin(pref_activate_mask), std::end(pref_activate_mask), pkt.type) > 0;
 }
 

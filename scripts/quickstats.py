@@ -49,7 +49,7 @@ def get_workload_stats():
     )
 
     config_regex = re.compile(
-        r"(?P<time>[0-9]+),(?P<config>[0-9]+)(;\s\[.*\]\s(?P<ipc>[0-9\.]+))?"
+        r"(?P<time>[0-9]+),(?P<config>[0-9]+);\s\[.*\]\s(?P<ipc>[0-9\.]+)"
     )
 
     found_workloads = set()
@@ -103,7 +103,7 @@ def get_workload_stats():
                             running_ipcs[running_ipc_idx] = []
 
                         running_ipcs[running_ipc_idx].append(float(m["ipc"]))
-                    
+
                     else:
                         running_ipc_idx = None
 
@@ -118,14 +118,23 @@ def get_workload_stats():
                     workload_cores / config_hmean_ipcs[config_string][workload]
                 )
 
-                corewise_avgs = {idx: sum(running_ipcs[idx]) / len(running_ipcs[idx]) for idx in running_ipcs}
-                corewise_vars = [sum(
-                    [(x - corewise_avgs[idx]) ** 2 for x in running_ipcs[idx]]
-                ) / len(running_ipcs[idx]) for idx in running_ipcs]
+                if len(running_ipcs) > 0:
+                    corewise_avgs = {
+                        idx: sum(running_ipcs[idx]) / len(running_ipcs[idx])
+                        for idx in running_ipcs
+                    }
+                    corewise_vars = [
+                        sum([(x - corewise_avgs[idx]) ** 2 for x in running_ipcs[idx]])
+                        / len(running_ipcs[idx])
+                        for idx in running_ipcs
+                    ]
 
-                avg_variance = sum(corewise_vars) / len(corewise_vars)
+                    avg_variance = sum(corewise_vars) / len(corewise_vars)
 
-                variances[config_string][workload] = avg_variance
+                    variances[config_string][workload] = avg_variance
+
+                else:
+                    variances[config_string][workload] = 0
 
             else:
                 del config_geomean_ipcs[config_string][workload]
@@ -194,8 +203,11 @@ def print_agg_results():
         normalized_ameans = {}
         normalized_hmeans = {}
         for config in final_geomeans:
-            num_hyphens_in_norm = args.normalize_to_exp.count('-')
-            exp_name = "-".join(config.split("-")[:-(num_hyphens_in_norm + 1)] + [args.normalize_to_exp])
+            num_hyphens_in_norm = args.normalize_to_exp.count("-")
+            exp_name = "-".join(
+                config.split("-")[: -(num_hyphens_in_norm + 1)]
+                + [args.normalize_to_exp]
+            )
             normalized_geomeans[config] = (
                 final_geomeans[config] / final_geomeans[exp_name]
             )
@@ -245,7 +257,10 @@ def print_workload_results():
                 if w not in found_workloads:
                     continue
 
-                exp_name = "-".join(c.split("-")[:-1] + [args.normalize_to_exp])
+                num_hyphens_in_norm = args.normalize_to_exp.count("-")
+                exp_name = "-".join(
+                    c.split("-")[: -(num_hyphens_in_norm + 1)] + [args.normalize_to_exp]
+                )
                 normed_geomeans[c][w] = (
                     config_geomean_ipcs[c][w] / config_geomean_ipcs[exp_name][w]
                 )
