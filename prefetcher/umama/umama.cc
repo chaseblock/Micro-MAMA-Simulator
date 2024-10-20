@@ -367,6 +367,10 @@ void umama::update_prefetcher_d_ucb()
       for (auto it = context->common_reward_vec.begin(); it != context->common_reward_vec.end(); it++) {
         *it = *it / context->common_IPC_norm;
       }
+
+
+      // Normalize the variance as well
+      context->M2 = context->M2 / (context->IPC_norm * context->IPC_norm);
     }
 
     // Get the new contextual information before we decide on our next action.

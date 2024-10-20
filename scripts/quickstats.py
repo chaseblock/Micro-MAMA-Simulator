@@ -32,6 +32,18 @@ def get_args():
         help="Output stats per workload, rather than aggregating",
     )
 
+    parser.add_argument(
+        "--sort-by-var",
+        action="store_true",
+        help="Sort by the variance, rather than the mean",
+    )
+
+    parser.add_argument(
+        "--normalize-var",
+        action="store_true",
+        help="Normalize the variance/standard deviation"
+    )
+
     return parser.parse_args()
 
 
@@ -133,6 +145,9 @@ def get_workload_stats():
 
                     variances[config_string][workload] = avg_variance
 
+                    if args.normalize_var:
+                        variances[config_string][workload] /= config_amean_ipcs[config_string][workload]
+
                 else:
                     variances[config_string][workload] = 0
 
@@ -227,7 +242,7 @@ def print_agg_results():
         "  IPC Harm. Mean",
         "  Std. Deviation",
     )
-    for config in reversed(sorted(final_geomeans, key=lambda k: final_geomeans[k])):
+    for config in reversed(sorted(final_geomeans, key=lambda k: standard_devs[k] if args.sort_by_var else final_geomeans[k])):
         print(
             f"{config:<{config_name_len}}  {final_geomeans[config]:>13.4f}  {final_ameans[config]:>16.4f}  {final_hmeans[config]:>15.4f}  {standard_devs[config]:>15.4f}"
         )
@@ -295,7 +310,7 @@ def print_workload_results():
         "  IPC Harm. Mean",
         "  Std. Deviation",
     )
-    for config in reversed(sorted(geomean_ipcs, key=lambda k: geomean_ipcs[k])):
+    for config in reversed(sorted(geomean_ipcs, key=lambda k: standard_devs[k] if args.sort_by_var else geomean_ipcs[k])):
         print(
             f"{config:<{config_name_len}}  {geomean_ipcs[config]:>13.4f}  {amean_ipcs[config]:>16.4f}  {hmean_ipcs[config]:>15.4f}  {standard_devs[config]:>15.4f}"
         )

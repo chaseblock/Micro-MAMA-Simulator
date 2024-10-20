@@ -10,7 +10,7 @@ fi
 # Uncomment the second line to turn on dry-run mode
 DRY_RUN=   # Full simulation
 # DRY_RUN=-N # Compile and generate collateral, but don't simulate
-# DRY_RUN=-n # Complete dry run
+DRY_RUN=-n # Complete dry run
 
 OUTPUT_DIR=$1
 
@@ -29,17 +29,19 @@ PREFETCHERS+=" -S no:L2C.prefetcher=no"
 PREFETCHERS+=" -S ip_stride:L2C.prefetcher=ip_stride"
 PREFETCHERS+=" -S scooby:L2C.prefetcher=scooby"
 PREFETCHERS+=" -S bandit:L2C.prefetcher=bandit_power7"
-PREFETCHERS+=" -S copycat:L2C.prefetcher=bandit_power7,def.d_ucb_use_copycat=true"
+# PREFETCHERS+=" -S bandit_all_arms:L2C.prefetcher=bandit_power7,def.use_all_configs=true" # This is now default
+# PREFETCHERS+=" -S copycat:L2C.prefetcher=bandit_power7,def.d_ucb_use_copycat=true"
 PREFETCHERS+=" -S grw:L2C.prefetcher=bandit_power7,def.d_ucb_use_global_reward=true"
-PREFETCHERS+=" -S cc_grw:L2C.prefetcher=bandit_power7,def.d_ucb_use_copycat=true,def.d_ucb_use_global_reward=true"
-PREFETCHERS+=" -S umama_variance:L2C.prefetcher=umama,def.umama_variance=true,exploration_bonus=0.1"
-PREFETCHERS+=" -S umama_context:L2C.prefetcher=umama,def.umama_num_contexts=4"
-PREFETCHERS+=" -S umama_cap:L2C.prefetcher=umama,def.umama_cap_global_loss=true,def.umama_global_loss_frac=0.95"
-PREFETCHERS+=" -S umama_grw:L2C.prefetcher=umama,def.umama_num_contexts=4,def.umama_variance=true,exploration_bonus=0.1,def.d_ucb_use_global_reward=true"
-PREFETCHERS+=" -S umama_vartext:L2C.prefetcher=umama,def.umama_variance=true,exploration_bonus=0.1,def.umama_num_contexts=4"
-PREFETCHERS+=" -S umama_concap:L2C.prefetcher=umama,def.umama_num_contexts=4,def.umama_cap_global_loss=true,def.umama_global_loss_frac=0.95"
-PREFETCHERS+=" -S umama_capvar:L2C.prefetcher=umama,def.umama_cap_global_loss=true,def.umama_global_loss_frac=0.95,def.umama_variance=true,exploration_bonus=0.1"
-PREFETCHERS+=" -S umama_all:L2C.prefetcher=umama,def.umama_variance=true,exploration_bonus=0.1,def.umama_num_contexts=4,def.umama_cap_global_loss=true,def.umama_global_loss_frac=0.95"
+# PREFETCHERS+=" -S cc_grw:L2C.prefetcher=bandit_power7,def.d_ucb_use_copycat=true,def.d_ucb_use_global_reward=true"
+PREFETCHERS+=" -S umama_variance:L2C.prefetcher=umama,def.umama_variance=true,def.exploration_bonus=0.1"
+# PREFETCHERS+=" -S umama_context:L2C.prefetcher=umama,def.umama_num_contexts=4"
+# PREFETCHERS+=" -S umama_cap:L2C.prefetcher=umama,def.umama_cap_global_loss=true,def.umama_global_loss_frac=0.95"
+# PREFETCHERS+=" -S umama_grw:L2C.prefetcher=umama,def.umama_num_contexts=4,def.umama_variance=true,exploration_bonus=0.1,def.d_ucb_use_global_reward=true"
+PREFETCHERS+=" -S umama_vartext:L2C.prefetcher=umama,def.umama_variance=true,def.exploration_bonus=0.1,def.umama_num_contexts=4"
+# PREFETCHERS+=" -S umama_concap:L2C.prefetcher=umama,def.umama_num_contexts=4,def.umama_cap_global_loss=true,def.umama_global_loss_frac=0.95"
+# PREFETCHERS+=" -S umama_capvar:L2C.prefetcher=umama,def.umama_cap_global_loss=true,def.umama_global_loss_frac=0.95,def.umama_variance=true,exploration_bonus=0.1"
+PREFETCHERS+=" -S umama_all:L2C.prefetcher=umama,def.umama_variance=true,def.exploration_bonus=0.1,def.umama_num_contexts=4,def.umama_cap_global_loss=true,def.umama_global_loss_frac=0.95"
+PREFETCHERS+=" -S two_level:L2C.prefetcher=pareto_umama,def.umama_variance=true,def.exploration_bonus=0.1,def.umama_num_contexts=1,def.pareto_exploration_period=40,def.pareto_exploitation_period=1000"
 # PREFETCHERS+=" -S prior_ex:L2C.prefetcher=bandit_power7,def.d_ucb_priority_exploration=true"
 # PREFETCHERS+=" -S one_explorer:L2C.prefetcher=bandit_power7,def.d_ucb_limit_explorers=1"
 # PREFETCHERS+=" -S two_explorers:L2C.prefetcher=bandit_power7,def.d_ucb_limit_explorers=2"
@@ -66,10 +68,17 @@ CONF_32CORE="-n"
 
 # This scales back the LLC and memory configuration to fit a four-core system
 # so that we can start seeing interference with smaller core counts.
-L1D_CONFIG=" -P L1D.sets=64   -P L1D.ways=8  -P L1D.mshr_size=32"
-L2C_CONFIG=" -P L2C.sets=1024 -P L2C.ways=16 -P L2C.mshr_size=48"
-LLC_CONFIG=" -P LLC.sets=8192 -P LLC.ways=12 -P LLC.max_tag_check=6 -P LLC.max_fill=6 -P LLC.mshr_size=150 -P LLC.rq_size=32 -P LLC.wq_size=32 -P LLC.pq_size=32 -P LLC.latency=100"
-MEM_CONFIG=" -P physical_memory.data_rate=3200 -P physical_memory.channels=1"
+# L1D_CONFIG=" -P L1D.sets=64   -P L1D.ways=8  -P L1D.mshr_size=32"
+# L2C_CONFIG=" -P L2C.sets=1024 -P L2C.ways=16 -P L2C.mshr_size=48"
+# LLC_CONFIG=" -P LLC.sets=8192 -P LLC.ways=12 -P LLC.max_tag_check=6 -P LLC.max_fill=6 -P LLC.mshr_size=150 -P LLC.rq_size=32 -P LLC.wq_size=32 -P LLC.pq_size=32 -P LLC.latency=100"
+# MEM_CONFIG=" -P physical_memory.data_rate=3200 -P physical_memory.channels=1"
+
+# Recalibrated again
+L1D_CONFIG=" -P L1D.sets=64   -P L1D.ways=8  -P L1D.mshr_size=16"
+L2C_CONFIG=" -P L2C.sets=1024 -P L2C.ways=12 -P L2C.mshr_size=40 -P L2C.max_tag_check=3 -P L2C.max_fill=3"
+LLC_CONFIG=" -P LLC.sets=8192 -P LLC.ways=10 -P LLC.max_tag_check=12 -P LLC.max_fill=12 -P LLC.mshr_size=120 -P LLC.rq_size=32 -P LLC.wq_size=32 -P LLC.pq_size=32 -P LLC.latency=100"
+MEM_CONFIG=" -P physical_memory.data_rate=3200 -P physical_memory.channels=2"
+
 CONF_1CORE=" $L1D_CONFIG $L2C_CONFIG $LLC_CONFIG $MEM_CONFIG -P num_cores=1"
 CONF_2CORE=" $L1D_CONFIG $L2C_CONFIG $LLC_CONFIG $MEM_CONFIG -P num_cores=2"
 CONF_4CORE=" $L1D_CONFIG $L2C_CONFIG $LLC_CONFIG $MEM_CONFIG -P num_cores=4"
@@ -87,12 +96,27 @@ CONF_4CORE=" $L1D_CONFIG $L2C_CONFIG $LLC_CONFIG $MEM_CONFIG -P num_cores=4"
 WARMUP=10000000
 INSTRS=400000000
 
+# NAME=homo.1
+# run_sim -t tlists/short_tests/homogeneous_1C.tlist  $CONF_1CORE
+# NAME=homo.2
+# run_sim -t tlists/short_tests/homogeneous_2C.tlist  $CONF_2CORE
+# NAME=homo.4
+# run_sim -t tlists/short_tests/homogeneous_4C.tlist  $CONF_4CORE
+# # NAME=homo.8
+# # run_sim -t tlists/short_tests/homogeneous_8C.tlist  $CONF_8CORE
+# # NAME=homo.16
+# # run_sim -t tlists/short_tests/homogeneous_16C.tlist $CONF_16CORE
+# # NAME=homo.32
+# # run_sim -t tlists/short_tests/homogeneous_32C.tlist $CONF_32CORE
+
+
+# Traces that appear to be very sensitive to multicore effects
 NAME=homo.1
-run_sim -t tlists/short_tests/homogeneous_1C.tlist  $CONF_1CORE
+run_sim -t tlists/new_sensitivity/1C.tlist  $CONF_1CORE
 NAME=homo.2
-run_sim -t tlists/short_tests/homogeneous_2C.tlist  $CONF_2CORE
+run_sim -t tlists/new_sensitivity/2C.tlist  $CONF_2CORE
 NAME=homo.4
-run_sim -t tlists/short_tests/homogeneous_4C.tlist  $CONF_4CORE
+run_sim -t tlists/new_sensitivity/4C.tlist  $CONF_4CORE
 # NAME=homo.8
 # run_sim -t tlists/short_tests/homogeneous_8C.tlist  $CONF_8CORE
 # NAME=homo.16
@@ -101,23 +125,22 @@ run_sim -t tlists/short_tests/homogeneous_4C.tlist  $CONF_4CORE
 # run_sim -t tlists/short_tests/homogeneous_32C.tlist $CONF_32CORE
 
 
-
 #### Run all of the heterogeneous workloads ####
 
 # 20M instructions only for the slowest trace.
 WARMUP=10000000
 INSTRS=200000000
 
-NAME=het.1
-run_sim -t tlists/short_tests/sensitive_hetmix_1C.tlist  $CONF_1CORE
-NAME=het.2
-run_sim -t tlists/short_tests/sensitive_hetmix_2C.tlist  $CONF_2CORE
-NAME=het.4
-run_sim -t tlists/short_tests/sensitive_hetmix_4C.tlist  $CONF_4CORE
-# NAME=het.8
-# run_sim -t tlists/short_tests/sensitive_hetmix_8C.tlist  $CONF_8CORE
-# NAME=het.16
-# run_sim -t tlists/short_tests/sensitive_hetmix_16C.tlist $CONF_16CORE
-# NAME=het.32
-# run_sim -t tlists/short_tests/sensitive_hetmix_32C.tlist $CONF_32CORE
+# NAME=het.1
+# run_sim -t tlists/short_tests/sensitive_hetmix_1C.tlist  $CONF_1CORE
+# NAME=het.2
+# run_sim -t tlists/short_tests/sensitive_hetmix_2C.tlist  $CONF_2CORE
+# NAME=het.4
+# run_sim -t tlists/short_tests/sensitive_hetmix_4C.tlist  $CONF_4CORE
+# # NAME=het.8
+# # run_sim -t tlists/short_tests/sensitive_hetmix_8C.tlist  $CONF_8CORE
+# # NAME=het.16
+# # run_sim -t tlists/short_tests/sensitive_hetmix_16C.tlist $CONF_16CORE
+# # NAME=het.32
+# # run_sim -t tlists/short_tests/sensitive_hetmix_32C.tlist $CONF_32CORE
 

@@ -1,6 +1,9 @@
 NAME=436.cactusADM-1804B
 TRACE=436.cactusADM-1804B.champsimtrace.xz 436.cactusADM-1804B.champsimtrace.xz
 
+NAME=470.lbm-1274B
+TRACE=470.lbm-1274B.champsimtrace.xz 470.lbm-1274B.champsimtrace.xz
+
 NAME=481.wrf-1254B
 TRACE=481.wrf-1254B.champsimtrace.xz 481.wrf-1254B.champsimtrace.xz
 

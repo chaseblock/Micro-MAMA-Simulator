@@ -183,7 +183,7 @@
         "d_ucb_limit_explorers": 0,
         "d_ucb_limit_resources": false,
         "d_ucb_hysteresis": 0,
-        "use_all_configs": false,
+        "use_all_configs": true,
         "force_arm": -1,
         "_d_ucb_gamma": 0.995,
         "d_ucb_gamma": 0.999,

@@ -96,3 +96,7 @@ def global_constants():
 
     # Related to tracking the cache/memory utilizations
     yield dbl("mshr_occupancy_decay", 0.99999)
+
+    # For the one that explores both local and global rewards
+    yield u64("pareto_exploration_period", 40)
+    yield u64("pareto_exploitation_period", 1500)

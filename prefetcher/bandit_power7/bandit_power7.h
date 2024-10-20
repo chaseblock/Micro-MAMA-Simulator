@@ -6,7 +6,7 @@
 #include "streamer.h"
 #include "ip_stride.h"
 
-#define NUM_PRUNED_CONFIGS 12
+#define NUM_PRUNED_CONFIGS Config::NumConfigs
 
 
 struct bandit_power7 : public champsim::modules::prefetcher {
@@ -74,6 +74,39 @@ public:
     // };
 
     // Same as above, but ordered in terms of aggressiveness, so that we can get nice plots
+    // enum Config
+    // {
+    //     Off,            // Total=0
+    //     Next_Line,      // Total=1
+    //     Shallowest,     // Total=2
+    //     Shallow,        // Total=3
+    //     S_Shallowest,   // Total=4
+    //     Default,    /* streamer degree 5, stride disabled */ // Total=5
+    //     S_Shallow,      // Total=5
+    //     Deep,           // Total=5
+    //     N_Deeper,       // Total=7
+    //     S_Medium,       // Total=8
+    //     S_Deep,         // Total=9
+    //     S_Deeper,       // Total=14
+        
+    //     // Remaining 5 are used for more-arms experiments
+    //     // Deeper,         // Total=6
+    //     // S_Deepest,      // Total=15
+    //     // Deepest,        // Total=7
+    //     // // Off, 
+    //     // S_Deepest_most, // Total=30
+    //     // Deepest_most,   // Total=15
+
+    //     Deeper,         // Total=6
+    //     Deepest,        // Total=7
+    //     S_Deepest,      // Total=15
+    //     Deepest_most,   // Total=15
+    //     S_Deepest_most, // Total=30
+
+    //     NumConfigs
+    // };
+
+    // Totally ordered in terms of aggressiveness (no pruning)
     enum Config
     {
         Off,            // Total=0
@@ -84,18 +117,15 @@ public:
         Default,    /* streamer degree 5, stride disabled */ // Total=5
         S_Shallow,      // Total=5
         Deep,           // Total=5
+        Deeper,         // Total=6
+        Deepest,        // Total=7
         N_Deeper,       // Total=7
         S_Medium,       // Total=8
         S_Deep,         // Total=9
         S_Deeper,       // Total=14
-        
-        // Remaining 5 are used for more-arms experiments
-        Deeper,         // Total=6
-        S_Deepest,      // Total=15
-        Deepest,        // Total=7
-        // Off, 
-        S_Deepest_most, // Total=30
         Deepest_most,   // Total=15
+        S_Deepest,      // Total=15
+        S_Deepest_most, // Total=30
 
         NumConfigs
     };
