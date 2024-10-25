@@ -1,0 +1,598 @@
+#include "naive_sampling.h"
+
+#include <iostream>
+#include <vector>
+#include <numeric>
+
+#include "cache.h"
+
+#define CPU (intern_->cpu)
+#define CPU_CYCLE(cpu) (champsim::get_cpu_cycles(cpu))
+#define CPU_INSTR(cpu) (champsim::get_cpu_instrs(cpu))
+
+// #define CHECKPOINT() std::cout << "Checkpoint " << __FILE__ << ":" << __LINE__ << std::endl
+#define CHECKPOINT()
+
+#define EXPLORE()         \
+  {                       \
+    stats.mode.explore++; \
+    mode = Mode::Explore; \
+  }
+
+#define NO_EXPLORE()      \
+  {                       \
+    stats.mode.exploit++; \
+    mode = Mode::Exploit; \
+  }
+
+/**
+ * Hacky solution for getting the MSHR occupancy of a cache.
+ */
+extern double average_mshr_occupancy(std::string name);
+
+std::vector<bool> naive_sampling::phase_done;
+bool naive_sampling::global_phase;
+uint64_t naive_sampling::last_phase_cycle;
+uint64_t naive_sampling::phase_count;
+std::vector<naive_sampling::Config> naive_sampling::global_config;
+std::vector<naive_sampling::config_record> naive_sampling::global_rewards;
+std::vector<uint64_t> naive_sampling::cycle_counts;
+std::vector<uint64_t> naive_sampling::retired_counts;
+std::vector<uint64_t> naive_sampling::core_insts_retired;
+std::vector<uint64_t> naive_sampling::core_cycle_counts;
+bool naive_sampling::statics_initialized = false;
+
+
+std::string naive_sampling::get_config_string(Config cfg)
+{
+  switch (cfg) {
+  case Config::Default:
+    return "Default";
+  case Config::Off:
+    return "Off";
+  case Config::Next_Line:
+    return "Shallowest_most";
+  case Config::Shallowest:
+    return "Shallowest";
+  case Config::S_Shallowest:
+    return "S_Shallowest";
+  case Config::Shallow:
+    return "Shallow";
+  case Config::S_Shallow:
+    return "S_Shallow";
+  case Config::N_Deeper:
+    return "N_Deeper";
+  case Config::S_Medium:
+    return "S_Medium";
+  case Config::Deep:
+    return "Deep";
+  case Config::S_Deep:
+    return "S_Deep";
+  case Config::Deeper:
+    return "Deeper";
+  case Config::S_Deeper:
+    return "S_Deeper";
+  case Config::Deepest:
+    return "Deepest";
+  case Config::S_Deepest:
+    return "S_Deepest";
+  case Config::Deepest_most:
+    return "Deepest_most";
+  case Config::S_Deepest_most:
+    return "S_Deepest_most";
+  default:
+    return "UNK";
+  }
+}
+
+std::string naive_sampling::get_mode_string(Mode md)
+{
+  switch (md) {
+  case Mode::Explore:
+    return "Explore";
+  case Mode::Exploit:
+    return "Exploit";
+  default:
+    return "UNK";
+  }
+}
+
+uint32_t naive_sampling::get_streamer_degree(Config cfg)
+{
+  switch (cfg) {
+  case Config::Default:
+    return champsim::def::power7_default_streamer_degree;
+  case Config::Off:
+    return 0;
+  case Config::Next_Line:
+    return 0;
+  case Config::Shallowest:
+  case Config::S_Shallowest:
+    return 2;
+  case Config::Shallow:
+  case Config::S_Shallow:
+    return 3;
+  case Config::S_Medium:
+    return 4;
+  case Config::Deep:
+  case Config::S_Deep:
+    return 5;
+  case Config::Deeper:
+  case Config::N_Deeper:
+  case Config::S_Deeper:
+    return 6;
+  case Config::Deepest:
+  case Config::S_Deepest:
+    return 7;
+  case Config::Deepest_most:
+  case Config::S_Deepest_most:
+    return 15;
+  default:
+    return champsim::def::power7_default_streamer_degree;
+  }
+}
+
+uint32_t naive_sampling::get_stride_degree(Config cfg)
+{
+  switch (cfg) {
+  case Config::Default:
+  case Config::Off:
+  case Config::Next_Line:
+  case Config::Shallowest:
+  case Config::Shallow:
+  case Config::Deep:
+  case Config::N_Deeper:
+  case Config::Deeper:
+  case Config::Deepest:
+    return 0;
+  case Config::S_Shallowest:
+  case Config::S_Shallow:
+    return 2;
+  case Config::S_Medium:
+  case Config::S_Deep:
+    return 4;
+  case Config::S_Deeper:
+  case Config::S_Deepest:
+    return 8;
+  case Config::S_Deepest_most:
+    return 15;
+  default:
+    return 0;
+  }
+}
+
+void naive_sampling::prefetcher_initialize()
+{
+  // Select allowable configs
+  if (champsim::def::use_all_configs) {
+    // assert(false && "Cannot use the 'use_all_configs' option with the naive_sampling: ordering will be violated!");
+    active_num_configs = Config::NumConfigs;
+  } else {
+    active_num_configs = NUM_PRUNED_CONFIGS;
+  }
+
+  for (uint16_t cfg_it = 0; cfg_it < active_num_configs; cfg_it++) {
+    reward_vec.push_back(0.0);
+    num_d_sel_vec.push_back(0.0);
+  }
+
+  gamma = champsim::def::d_ucb_gamma;
+  access_counter = 0;
+  config = (Config)0;
+
+  if(!statics_initialized) {
+    for (size_t i = 0; i < NUM_CPUS; i++) {
+      cycle_counts.push_back(0);
+      retired_counts.push_back(0);
+      core_cycle_counts.push_back(0);
+      core_insts_retired.push_back(0);
+
+      phase_done.push_back(false);
+      global_config.push_back((Config)0);
+    }
+
+    statics_initialized = true;
+  }
+
+  phase_count = 0;
+  stale_phase_count = 0;
+  last_phase_cycle = 0;
+  global_phase = false;
+
+  /* create component prefetchers */
+  streamer = new Streamer(intern_);
+  assert(streamer);
+  stride_pref = new ip_stride(intern_);
+  assert(stride_pref);
+}
+
+uint32_t naive_sampling::prefetcher_cache_operate(champsim::address addr, champsim::address ip, uint8_t cache_hit, bool useful_prefetch, access_type type,
+                                                  uint32_t metadata_in)
+{
+  if (intern_->warmup) {
+    return 0; // Don't do anything during the warmup phase
+  }
+
+  stats.called++;
+
+  update_prefetcher();
+
+  /* invoke each individual prefetcher */
+  // At this point they already have the correct parameters.
+  streamer->prefetcher_cache_operate(addr, ip, cache_hit, useful_prefetch, type, metadata_in);
+
+  if (stride_pref->PREFETCH_DEGREE > 0) {
+    stride_pref->prefetcher_cache_operate(addr, ip, cache_hit, useful_prefetch, type, metadata_in);
+  }
+
+  if ((config == Config::Next_Line) || (config == Config::N_Deeper)) {
+    // Always fetching next line in this config.
+    invoke_prefetcher_next_line(addr);
+  }
+
+  return 0;
+}
+
+void naive_sampling::prefetcher_cycle_operate()
+{
+  // Update rewards, etc. if required.
+
+  // If more than half of our CPUs are done with their memory
+  // accesses for this phase, then we want to move on.
+  auto num_done = std::count(phase_done.begin(), phase_done.end(), true);
+  bool phase_complete = num_done > (int)(NUM_CPUS / 2);
+
+  // These actions are really taken by the LLC, but we use CPU
+  // 0 here as a stand-in.
+  if(CPU == 0) {
+
+    // Update the cycle/instruction counts
+    if (!phase_complete) {
+      CHECKPOINT();
+
+      for(size_t i = 0; i < NUM_CPUS; i++) {
+        cycle_counts[i] = CPU_CYCLE(i);
+        retired_counts[i] = CPU_INSTR(i);
+      }
+
+      last_phase_cycle = CPU_CYCLE(CPU);
+
+      CHECKPOINT();
+
+    } else if (CPU_CYCLE(CPU) - last_phase_cycle >= champsim::def::update_latency) {
+      // Global updates
+
+      CHECKPOINT();
+
+      std::fill(phase_done.begin(), phase_done.end(), false);
+
+      // Compute the average IPC
+      double ipc = 0;
+      for (size_t i = 0; i < NUM_CPUS; i++) {
+        double core_ipc = (double)(retired_counts[i] - core_insts_retired[i]) / (double)(cycle_counts[i] - core_cycle_counts[i]);
+        ipc += core_ipc;
+      }
+      ipc /= (double)NUM_CPUS;
+
+      CHECKPOINT();
+
+      // std::cout << "Config (";
+      // for(auto c : global_config) {
+      //   std::cout << c << " ";
+      // }
+      // std::cout << ") ipc : " << ipc << std::endl;
+
+      // Determine whether the current configuration exists in the global tracker
+      bool found_entry = false;
+      for (auto& i : global_rewards) {
+        if (i.conf == global_config) {
+          found_entry = true;
+
+          // Update the entry
+          i.n = i.n * gamma;
+          i.ipc = (i.ipc * i.n + ipc) / (i.n + 1);
+          i.n += 1.0;
+        }
+      }
+
+      CHECKPOINT();
+
+      // Insert a new entry if it does not exist
+      if (!found_entry) {
+        if (global_rewards.size() < champsim::def::ns_global_buf_size) {
+          global_rewards.push_back(config_record{1, ipc, global_config});
+        } else {
+          size_t min_idx = 0;
+          double min_ipc = global_rewards[0].ipc;
+
+          for (size_t i = 1; i < global_rewards.size(); i++) {
+            if (global_rewards[i].ipc < min_ipc) {
+              min_idx = i;
+              min_ipc = global_rewards[i].ipc;
+            }
+          }
+
+          // Replace the least useful entry with the new one
+          if(min_ipc < ipc) {
+            global_rewards[min_idx] = config_record{1, ipc, global_config};
+          }
+        }
+      }
+
+      CHECKPOINT();
+
+      if(champsim::def::ns_epsilon_arbit) {
+        // Use an epsilon-greedy method to determine local/global for the next timestep
+        
+        // Determine whether we are going to perform local exploration or exploit a global configuration
+        bool explore = ((double)std::rand() / (double)RAND_MAX) < champsim::def::e_0;
+        if(explore) {
+          // Exploration means each core chooses its own config
+          global_phase = false;
+        } else {
+          // TODO: debugging
+          // std::cout << "Global value table:" << std::endl;
+          // for(auto entry : global_rewards) {
+          //   std::cout << "    ";
+          //   for(auto c : entry.conf) {
+          //     std::cout << c << " ";
+          //   }
+          //   std::cout << ": " << entry.ipc << std::endl;
+          // }
+
+          // Exploitation means we take the maximum of our known configs
+          global_phase = true;
+          global_config = std::max_element(global_rewards.begin(), global_rewards.end(), [](auto a, auto b) {
+            return a.ipc < b.ipc;
+          })->conf;
+
+          // std::cout << "  Chosen config: ";
+          // for(auto c : global_config) {
+          //   std::cout << c << " ";
+          // }
+          // std::cout << std::endl;
+        }
+
+      } else {
+        // Use DUCB to determine local/global for the next timestep
+
+        // Update the global value tracker with the reward from this step
+        for(auto& n : arbit_n_sel) {
+          n *= champsim::def::ns_arbit_gamma;
+        }
+        arbit_rewards[global_phase] = (arbit_rewards[global_phase] * arbit_n_sel[global_phase] + ipc / arbit_IPC_norm) / (arbit_n_sel[global_phase] + 1);
+        arbit_n_sel[global_phase] += 1;
+
+        // Normalize the rewards
+        if(arbit_rewards[0] > 0.00001 && arbit_rewards[1] > 0.00001) {
+          for(auto& v : arbit_rewards) {
+            v /= (arbit_rewards[0] + arbit_rewards[1]) / 2;
+          }
+        }
+
+        // Determine whether we use the top global performer or explore during the next time step
+        double max_util = -0.0001;
+        double t = arbit_n_sel[0] + arbit_n_sel[1];
+        for(uint32_t i = 0; i < 2; ++i) {
+          double cur_util;
+          if(arbit_n_sel[i] < 0.00001) {
+            cur_util = 1000000000000;
+          } else {
+            cur_util = arbit_rewards[i] + champsim::def::arbit_exploration_bonus * std::sqrt(std::log(t) / arbit_n_sel[i]);
+          }
+
+          if(cur_util > max_util) 
+          {
+            max_util = cur_util;
+            global_phase = i;
+          }
+        }
+      }
+
+      CHECKPOINT();
+
+      phase_count++;
+    }
+  }
+
+  // Update local IPC tracker when phase changes
+  if(phase_count > stale_phase_count) {
+    double local_ipc = (double)(retired_counts[CPU] - core_insts_retired[CPU]) / (double)(cycle_counts[CPU] - core_cycle_counts[CPU]);
+    assert(!std::isnan(local_ipc));
+
+    // Update the rewards / counts
+    for(auto& n : num_d_sel_vec) {
+      n *= gamma;
+    }
+
+    reward_vec[config] = (reward_vec[config] * num_d_sel_vec[config] + local_ipc / IPC_norm) / (num_d_sel_vec[config] + 1);
+    num_d_sel_vec[config] += 1.0;
+    
+    d_time_steps = 0;
+    for(auto& n : num_d_sel_vec) {
+      d_time_steps += n;
+    }
+    
+    local_timesteps++;
+
+    // Normalize every once and a while if running UCB algorithm
+    if(!champsim::def::ns_epsilon_greedy) {
+      if(local_timesteps % active_num_configs == 0) {
+        double ipc_sum = 0;
+        for(auto& r : reward_vec) {
+          ipc_sum += r;
+        }
+
+        IPC_norm *= ipc_sum / (double)active_num_configs;
+        for(auto& reward : reward_vec) {
+          reward /= IPC_norm;
+        }
+      }
+    }
+
+    CHECKPOINT();
+
+    Config old_config = config;
+    config = get_winner_config();
+
+    global_config[CPU] = config;
+
+    CHECKPOINT();
+
+    if (old_config != config) {
+      EXPLORE();
+    } else {
+      NO_EXPLORE();
+    }
+
+    access_counter = 0;
+
+    core_cycle_counts[CPU] = cycle_counts[CPU];
+    core_insts_retired[CPU] = retired_counts[CPU];
+
+    CHECKPOINT();
+
+    vec_cfg_stats.push_back(std::pair<uint64_t, uint16_t>(CPU_CYCLE(CPU), (uint16_t)config));
+    rewards_over_time.push_back(reward_vec);
+    ipc_over_time.push_back(local_ipc);
+    global_opt_over_time.push_back(global_phase);
+
+    stale_phase_count = phase_count;
+
+    CHECKPOINT();
+  }
+
+  stride_pref->prefetcher_cycle_operate();
+  streamer->prefetcher_cycle_operate();
+}
+
+void naive_sampling::update_prefetcher()
+{
+  access_counter++;
+
+  if (access_counter == champsim::def::power7_explore_epoch) {
+    phase_done[CPU] = true;
+  }
+
+  // Set the degrees of our prefetchers
+  streamer->set_pref_degree(get_streamer_degree(config));
+  stride_pref->PREFETCH_DEGREE = get_stride_degree(config);
+
+  stats.config.histogram[config][mode]++;
+}
+
+naive_sampling::Config naive_sampling::get_winner_config()
+{
+  Config best_cfg = (Config)0;
+
+  if (global_phase) {
+    return global_config[CPU];
+  } else {
+    if(champsim::def::ns_epsilon_greedy) {
+      // Use epsilon-greedy sampling for our local exploration
+      bool explore = ((double)std::rand() / (double)RAND_MAX) < champsim::def::e_l;
+      if (explore) {
+        // Choose a random arm
+        return (Config)(std::rand() / ((RAND_MAX + 1u) / active_num_configs));
+      } else {
+        // Pick the best arm
+        return (Config)(std::distance(reward_vec.begin(), std::max_element(reward_vec.begin(), reward_vec.end())));
+      }
+    } else {
+      // Use DUCB for our local exploration
+
+      double max_util = -0.0001;
+      for(uint32_t i = 0; i < (uint32_t)active_num_configs; ++i) {
+        double cur_util;
+        if(num_d_sel_vec[i] < 0.00001) {
+          cur_util = 1000000000000;
+        } else {
+          double times_tried = (num_d_sel_vec[i] > 0.00001) ? num_d_sel_vec[i] : 0.00001;
+          cur_util = reward_vec[i] + champsim::def::exploration_bonus * std::sqrt(std::log(d_time_steps) / times_tried);
+        }
+
+        if(cur_util > max_util) 
+        {
+          max_util = cur_util;
+          best_cfg = (Config)i;
+        }
+      }
+    }
+  }
+
+  return best_cfg;
+}
+
+void naive_sampling::invoke_prefetcher_next_line(champsim::address address)
+{
+  stats.pred.total++;
+  champsim::block_number pf_addr{address};
+  prefetch_line(champsim::address{pf_addr + 1}, true, 0);
+}
+
+uint32_t naive_sampling::prefetcher_cache_fill(champsim::address addr, long set, long way, uint8_t prefetch, champsim::address evicted_addr,
+                                               uint32_t metadata_in)
+{
+  return CPU;
+}
+
+void naive_sampling::print_config()
+{
+  std::cout << "power7 config:" << std::endl
+            << "champsim::def::power7_default_streamer_degree " << champsim::def::power7_default_streamer_degree << std::endl
+            << "champsim::def::d_ucb_gamma " << champsim::def::d_ucb_gamma << std::endl
+            << "champsim::def::power7_explore_epoch " << champsim::def::power7_explore_epoch << std::endl
+            << "champsim::def::update_latency " << champsim::def::update_latency << std::endl
+            << "champsim::def::exploration_bonus " << champsim::def::exploration_bonus << std::endl
+            << "champsim::def::use_all_configs " << champsim::def::use_all_configs << std::endl
+            << "champsim::def::force_arm " << champsim::def::force_arm << std::endl
+            << "champsim::def::normalize_reward_rr " << champsim::def::normalize_reward_rr << std::endl
+            << std::endl;
+}
+
+void naive_sampling::prefetcher_final_stats()
+{
+  std::cout << "CPU = " << CPU << std::endl;
+
+  print_config();
+
+  std::cout << "power7.called " << stats.called << std::endl
+            << "power7.mode.explore " << stats.mode.explore << std::endl
+            << "power7.mode.exploit " << stats.mode.exploit << std::endl
+            << "power7.mode.explore_to_exploit " << stats.mode.explore_to_exploit << std::endl
+            << "power7.mode.exploit_to_explore " << stats.mode.exploit_to_explore << std::endl
+            << std::endl;
+
+  for (uint32_t cfg = 0; cfg < (uint32_t)active_num_configs; ++cfg) {
+    for (uint32_t md = (uint32_t)Mode::Explore; md < (uint32_t)Mode::NumModes; ++md) {
+      std::cout << "power7.config." << get_config_string((Config)cfg) << "." << get_mode_string((Mode)md) << " " << stats.config.histogram[cfg][md]
+                << std::endl;
+    }
+  }
+  std::cout << std::endl;
+
+  std::cout << "power7.pred.total " << stats.pred.total << std::endl
+            << "power7.pred.streamer " << stats.pred.streamer << std::endl
+            << "power7.pred.stride " << stats.pred.stride << std::endl
+            << std::endl;
+
+  std::cout << std::endl;
+  std::cout << "Vector of configurations in time:" << std::endl;
+  for (uint64_t i = 0; i < vec_cfg_stats.size(); i++) {
+    std::cout << vec_cfg_stats[i].first << "," << vec_cfg_stats[i].second;
+
+    std::cout << "; [ ";
+    for (uint64_t j = 0; j < active_num_configs; j++) {
+      std::cout << j << ":" << rewards_over_time[i][j] << " ";
+    }
+    std::cout << "]";
+
+    std::cout << " " << ipc_over_time[i];
+    std::cout << " " << global_opt_over_time[i];
+
+    std::cout << std::endl;
+  }
+
+  streamer->prefetcher_final_stats();
+  stride_pref->prefetcher_final_stats();
+}

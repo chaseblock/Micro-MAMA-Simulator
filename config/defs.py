@@ -50,11 +50,11 @@ def global_constants():
     # Definitions related to the bandit prefetcher
     yield string("bandit_variant", "bandit")
 
-    yield dbl("d_ucb_gamma", 0.999)  # TODO: scan
+    yield dbl("d_ucb_gamma", 0.9995)  # TODO: scan
     yield boolean("bandit_use_cc", False)
-    yield u64("power7_explore_epoch", 1000)  # TODO: scan
+    yield u64("power7_explore_epoch", 800)  # TODO: scan
     yield u32("power7_default_streamer_degree", 3)  # TODO: scan
-    yield dbl("exploration_bonus", 0.06)  # TODO: scan
+    yield dbl("exploration_bonus", 0.01)  # TODO: scan
     yield boolean("normalize_reward_rr", True)
     yield boolean("use_all_configs", False)
     yield dbl("random_rr_prob", 0.0)  # TODO: scan
@@ -86,6 +86,7 @@ def global_constants():
 
     # Turn on variance tracking
     yield boolean("umama_variance", False)
+    yield dbl("variance_cap", 10000)
 
     # Turn on global reward capping
     yield boolean("umama_cap_global_loss", False)
@@ -100,3 +101,14 @@ def global_constants():
     # For the one that explores both local and global rewards
     yield u64("pareto_exploration_period", 40)
     yield u64("pareto_exploitation_period", 1500)
+
+    # for the naive sampling experiment
+    yield u64("ns_global_buf_size", 16)
+    yield dbl("e_0", 0.5)
+    yield dbl("e_l", 0.4)
+    yield boolean("ns_epsilon_greedy", True)
+
+    # For sampling with a DUCB global controller
+    yield boolean("ns_epsilon_arbit", True)
+    yield dbl("arbit_exploration_bonus", 0.5)
+    yield dbl("ns_arbit_gamma", 0.995)

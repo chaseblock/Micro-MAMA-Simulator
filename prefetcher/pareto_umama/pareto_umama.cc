@@ -151,7 +151,7 @@ void pareto_umama::prefetcher_initialize()
 {
   // Select allowable configs
   if (champsim::def::use_all_configs) {
-    assert(false && "Cannot use the 'use_all_configs' option with the pareto_umama: ordering will be violated!");
+    // assert(false && "Cannot use the 'use_all_configs' option with the pareto_umama: ordering will be violated!");
     active_num_configs = Config::NumConfigs;
   } else {
     active_num_configs = NUM_PRUNED_CONFIGS;

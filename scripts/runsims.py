@@ -308,7 +308,7 @@ def prepare_simulation_commands(compile_root, tracefile, tracedir, warmup, instr
 
 def create_condor_jobfile(sim_root, outputs_root, commands, trace_sets, param_sets, num_sim_cpus, nice_user=False):
     
-    initial_memory_mb = max(256 * num_sim_cpus, 1024)
+    initial_memory_mb = max(512 * num_sim_cpus, 1024)
 
     with open(f'{sim_root}/jobfile.submit', 'w+') as f:
         # Hard-code common options
@@ -317,6 +317,8 @@ def create_condor_jobfile(sim_root, outputs_root, commands, trace_sets, param_se
         f.write(f'Request_memory = ifthenelse(MemoryUsage =!= undefined, MAX({{MemoryUsage * 2, {initial_memory_mb}}}), {initial_memory_mb})\n')
         f.write('Periodic_release = (JobStatus == 5) && (HoldReasonCode == 34) && (NumJobStarts < 10)\n')
         f.write('Getenv = true\n')
+        f.write('stream_error = true\n')
+        f.write('stream_output = true\n')
         f.write('MAXJOBRETIREMENTTIME = 60 * 60 * 24 * 4 * 10\n')
         f.write(f'Nice_user = {str(nice_user).lower()}\n')
 
@@ -408,10 +410,13 @@ if __name__=="__main__":
 
     commands, trace_sets = prepare_simulation_commands(compile_root, args.tracefile, tracedir, args.warmup, args.instructions, args.test_param)
 
+    num_cpus = len(trace_sets[next(iter(trace_sets))])
+    print(f'Jobs are simulating {num_cpus} cpus')
+
     # If using HTCondor to run these simulations, then we'll create a job file
     if not args.dry_run:
         if args.condor:
-            create_condor_jobfile(sim_root, outputs_root, commands, trace_sets, args.test_param, len(args.tracefile), nice_user=args.nice_user)
+            create_condor_jobfile(sim_root, outputs_root, commands, trace_sets, args.test_param, num_cpus, nice_user=args.nice_user)
 
     print()
     print('Beginning simulations...')

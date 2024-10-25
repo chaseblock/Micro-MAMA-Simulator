@@ -30,3 +30,4 @@ absolute.options
 *.swp
 
 tags
+scripts/bandit_env/

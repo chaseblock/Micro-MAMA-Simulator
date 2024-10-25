@@ -431,6 +431,7 @@ umama::Config umama::get_winner_config(double& old_util, double& new_util)
     for (uint32_t index = 0; index < (uint32_t)active_num_configs; ++index) {
       double times_tried = (context->num_d_sel_vec[index] > 0.00001) ? context->num_d_sel_vec[index] : 0.00001;
       double variance = context->M2 / (context->d_time_steps - 1);
+      variance = std::min(variance, champsim::def::variance_cap);
 
       double cur_util;
       if constexpr (champsim::def::umama_variance) {
