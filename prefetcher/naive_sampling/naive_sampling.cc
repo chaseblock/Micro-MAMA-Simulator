@@ -41,6 +41,7 @@ std::vector<uint64_t> naive_sampling::retired_counts;
 std::vector<uint64_t> naive_sampling::core_insts_retired;
 std::vector<uint64_t> naive_sampling::core_cycle_counts;
 bool naive_sampling::statics_initialized = false;
+uint64_t naive_sampling::next_gstep = champsim::def::lsteps_per_gstep;
 
 
 std::string naive_sampling::get_config_string(Config cfg)
@@ -268,19 +269,21 @@ void naive_sampling::prefetcher_cycle_operate()
 
       // Compute the average IPC
       double ipc = 0;
-      for (size_t i = 0; i < NUM_CPUS; i++) {
-        double core_ipc = (double)(retired_counts[i] - core_insts_retired[i]) / (double)(cycle_counts[i] - core_cycle_counts[i]);
-        ipc += core_ipc;
+      if(champsim::def::ns_use_harm) {
+        for (size_t i = 0; i < NUM_CPUS; i++) {
+          double core_ipc = (double)(retired_counts[i] - core_insts_retired[i]) / (double)(cycle_counts[i] - core_cycle_counts[i]);
+          ipc += 1 / core_ipc;
+        }
+        ipc = (double)NUM_CPUS / ipc;
+      } else {
+        for (size_t i = 0; i < NUM_CPUS; i++) {
+          double core_ipc = (double)(retired_counts[i] - core_insts_retired[i]) / (double)(cycle_counts[i] - core_cycle_counts[i]);
+          ipc += core_ipc;
+        }
+        ipc /= (double)NUM_CPUS;
       }
-      ipc /= (double)NUM_CPUS;
 
       CHECKPOINT();
-
-      // std::cout << "Config (";
-      // for(auto c : global_config) {
-      //   std::cout << c << " ";
-      // }
-      // std::cout << ") ipc : " << ipc << std::endl;
 
       // Determine whether the current configuration exists in the global tracker
       bool found_entry = false;
@@ -290,7 +293,11 @@ void naive_sampling::prefetcher_cycle_operate()
 
           // Update the entry
           i.n = i.n * gamma;
-          i.ipc = (i.ipc * i.n + ipc) / (i.n + 1);
+          if(champsim::def::ns_acc_harm) {
+            i.ipc = (i.n + 1) / (i.n / (i.ipc + 0.00001) + 1 / (ipc + 0.00001));
+          } else {
+            i.ipc = (i.ipc * i.n + ipc) / (i.n + 1);
+          }
           i.n += 1.0;
         }
       }
@@ -321,77 +328,65 @@ void naive_sampling::prefetcher_cycle_operate()
 
       CHECKPOINT();
 
-      if(champsim::def::ns_epsilon_arbit) {
-        // Use an epsilon-greedy method to determine local/global for the next timestep
-        
-        // Determine whether we are going to perform local exploration or exploit a global configuration
-        bool explore = ((double)std::rand() / (double)RAND_MAX) < champsim::def::e_0;
-        if(explore) {
-          // Exploration means each core chooses its own config
-          global_phase = false;
-        } else {
-          // TODO: debugging
-          // std::cout << "Global value table:" << std::endl;
-          // for(auto entry : global_rewards) {
-          //   std::cout << "    ";
-          //   for(auto c : entry.conf) {
-          //     std::cout << c << " ";
-          //   }
-          //   std::cout << ": " << entry.ipc << std::endl;
-          // }
+      phase_count++;
 
-          // Exploitation means we take the maximum of our known configs
-          global_phase = true;
-          global_config = std::max_element(global_rewards.begin(), global_rewards.end(), [](auto a, auto b) {
-            return a.ipc < b.ipc;
-          })->conf;
-
-          // std::cout << "  Chosen config: ";
-          // for(auto c : global_config) {
-          //   std::cout << c << " ";
-          // }
-          // std::cout << std::endl;
-        }
-
-      } else {
-        // Use DUCB to determine local/global for the next timestep
-
-        // Update the global value tracker with the reward from this step
-        for(auto& n : arbit_n_sel) {
-          n *= champsim::def::ns_arbit_gamma;
-        }
-        arbit_rewards[global_phase] = (arbit_rewards[global_phase] * arbit_n_sel[global_phase] + ipc / arbit_IPC_norm) / (arbit_n_sel[global_phase] + 1);
-        arbit_n_sel[global_phase] += 1;
-
-        // Normalize the rewards
-        if(arbit_rewards[0] > 0.00001 && arbit_rewards[1] > 0.00001) {
-          for(auto& v : arbit_rewards) {
-            v /= (arbit_rewards[0] + arbit_rewards[1]) / 2;
-          }
-        }
-
-        // Determine whether we use the top global performer or explore during the next time step
-        double max_util = -0.0001;
-        double t = arbit_n_sel[0] + arbit_n_sel[1];
-        for(uint32_t i = 0; i < 2; ++i) {
-          double cur_util;
-          if(arbit_n_sel[i] < 0.00001) {
-            cur_util = 1000000000000;
+      if(phase_count >= next_gstep) {
+        if(champsim::def::ns_epsilon_arbit) {
+          // Use an epsilon-greedy method to determine local/global for the next timestep
+          
+          // Determine whether we are going to perform local exploration or exploit a global configuration
+          bool explore = ((double)std::rand() / (double)RAND_MAX) < champsim::def::e_0;
+          if(explore) {
+            // Exploration means each core chooses its own config
+            global_phase = false;
           } else {
-            cur_util = arbit_rewards[i] + champsim::def::arbit_exploration_bonus * std::sqrt(std::log(t) / arbit_n_sel[i]);
+            // Exploitation means we take the maximum of our known configs
+            global_phase = true;
+            global_config = std::max_element(global_rewards.begin(), global_rewards.end(), [](auto a, auto b) {
+              return a.ipc < b.ipc;
+            })->conf;
           }
 
-          if(cur_util > max_util) 
-          {
-            max_util = cur_util;
-            global_phase = i;
+        } else {
+          // Use DUCB to determine local/global for the next timestep
+
+          // Update the global value tracker with the reward from this step
+          for(auto& n : arbit_n_sel) {
+            n *= champsim::def::ns_arbit_gamma;
+          }
+          arbit_rewards[global_phase] = (arbit_rewards[global_phase] * arbit_n_sel[global_phase] + ipc / arbit_IPC_norm) / (arbit_n_sel[global_phase] + 1);
+          arbit_n_sel[global_phase] += 1;
+
+          // Normalize the rewards
+          if(arbit_rewards[0] > 0.00001 && arbit_rewards[1] > 0.00001) {
+            for(auto& v : arbit_rewards) {
+              v /= (arbit_rewards[0] + arbit_rewards[1]) / 2;
+            }
+          }
+
+          // Determine whether we use the top global performer or explore during the next time step
+          double max_util = -0.0001;
+          double t = arbit_n_sel[0] + arbit_n_sel[1];
+          for(uint32_t i = 0; i < 2; ++i) {
+            double cur_util;
+            if(arbit_n_sel[i] < 0.00001) {
+              cur_util = 1000000000000;
+            } else {
+              cur_util = arbit_rewards[i] + champsim::def::arbit_exploration_bonus * std::sqrt(std::log(t) / arbit_n_sel[i]);
+            }
+
+            if(cur_util > max_util) 
+            {
+              max_util = cur_util;
+              global_phase = i;
+            }
           }
         }
+
+        next_gstep = phase_count + champsim::def::lsteps_per_gstep;
       }
 
       CHECKPOINT();
-
-      phase_count++;
     }
   }
 

@@ -103,10 +103,13 @@ def global_constants():
     yield u64("pareto_exploitation_period", 1500)
 
     # for the naive sampling experiment
-    yield u64("ns_global_buf_size", 16)
+    yield u64("ns_global_buf_size", 32)
     yield dbl("e_0", 0.5)
     yield dbl("e_l", 0.4)
     yield boolean("ns_epsilon_greedy", True)
+    yield boolean("ns_use_harm", False)
+    yield boolean("ns_acc_harm", False)
+    yield u64("lsteps_per_gstep", 1)
 
     # For sampling with a DUCB global controller
     yield boolean("ns_epsilon_arbit", True)

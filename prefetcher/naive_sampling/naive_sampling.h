@@ -109,6 +109,7 @@ private:
     static bool global_phase;
     static uint64_t last_phase_cycle;
     static uint64_t phase_count;
+    static uint64_t next_gstep;
     static std::vector<Config> global_config;
     static std::vector<config_record> global_rewards;
     static bool statics_initialized;
