@@ -67,6 +67,12 @@ def get_args():
         help="Normalize the variance/standard deviation",
     )
 
+    parser.add_argument(
+        "--quiet",
+        action="store_true",
+        help="Don't print warning messages"
+    )
+
     parser.add_argument("--plot-s-curve", type=str, help="Plot the speedup curve")
 
     return parser.parse_args()
@@ -238,7 +244,8 @@ def get_workload_stats():
                 del config_geomean_ipcs[config_string][workload]
                 del config_amean_ipcs[config_string][workload]
                 del config_hmean_ipcs[config_string][workload]
-                print(f"!WARNING! empty results file at {filename}")
+                if not args.quiet:
+                    print(f"!WARNING! empty results file at {filename}")
 
     # Throw out any empty configurations
     empty_configs = []

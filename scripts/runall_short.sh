@@ -30,7 +30,7 @@ PREFETCHERS+=" -S ip_stride:L2C.prefetcher=ip_stride"
 # PREFETCHERS+=" -S scooby:L2C.prefetcher=scooby"
 PREFETCHERS+=" -S bandit:L2C.prefetcher=bandit_power7"
 # PREFETCHERS+=" -S bandit_all_arms:L2C.prefetcher=bandit_power7,def.use_all_configs=true" # This is now default
-PREFETCHERS+=" -S copycat:L2C.prefetcher=bandit_power7,def.d_ucb_use_copycat=true"
+# PREFETCHERS+=" -S copycat:L2C.prefetcher=bandit_power7,def.d_ucb_use_copycat=true"
 PREFETCHERS+=" -S grw:L2C.prefetcher=bandit_power7,def.d_ucb_use_global_reward=true"
 # PREFETCHERS+=" -S cc_grw:L2C.prefetcher=bandit_power7,def.d_ucb_use_copycat=true,def.d_ucb_use_global_reward=true"
 PREFETCHERS+=" -S umama_variance:L2C.prefetcher=umama,def.umama_variance=true,def.exploration_bonus=0.18"
@@ -40,9 +40,9 @@ PREFETCHERS+=" -S umama_variance:L2C.prefetcher=umama,def.umama_variance=true,de
 PREFETCHERS+=" -S umama_vartext:L2C.prefetcher=umama,def.umama_variance=true,def.exploration_bonus=0.18,def.umama_num_contexts=4"
 # PREFETCHERS+=" -S umama_concap:L2C.prefetcher=umama,def.umama_num_contexts=4,def.umama_cap_global_loss=true,def.umama_global_loss_frac=0.95"
 # PREFETCHERS+=" -S umama_capvar:L2C.prefetcher=umama,def.umama_cap_global_loss=true,def.umama_global_loss_frac=0.95,def.umama_variance=true,exploration_bonus=0.1"
-PREFETCHERS+=" -S umama_all:L2C.prefetcher=umama,def.umama_variance=true,def.exploration_bonus=0.18,def.umama_num_contexts=4,def.umama_cap_global_loss=true,def.umama_global_loss_frac=0.95"
-PREFETCHERS+=" -S two_level:L2C.prefetcher=pareto_umama,def.umama_variance=true,def.exploration_bonus=0.18,def.umama_num_contexts=1,def.pareto_exploration_period=40,def.pareto_exploitation_period=1000"
-PREFETCHERS+=" -S tl_context:L2C.prefetcher=pareto_umama,def.umama_variance=true,def.exploration_bonus=0.18,def.umama_num_contexts=4,def.pareto_exploration_period=40,def.pareto_exploitation_period=1000"
+# PREFETCHERS+=" -S umama_all:L2C.prefetcher=umama,def.umama_variance=true,def.exploration_bonus=0.18,def.umama_num_contexts=4,def.umama_cap_global_loss=true,def.umama_global_loss_frac=0.95"
+# PREFETCHERS+=" -S two_level:L2C.prefetcher=pareto_umama,def.umama_variance=true,def.exploration_bonus=0.18,def.umama_num_contexts=1,def.pareto_exploration_period=40,def.pareto_exploitation_period=1000"
+# PREFETCHERS+=" -S tl_context:L2C.prefetcher=pareto_umama,def.umama_variance=true,def.exploration_bonus=0.18,def.umama_num_contexts=4,def.pareto_exploration_period=40,def.pareto_exploitation_period=1000"
 # PREFETCHERS+=" -S prior_ex:L2C.prefetcher=bandit_power7,def.d_ucb_priority_exploration=true"
 # PREFETCHERS+=" -S one_explorer:L2C.prefetcher=bandit_power7,def.d_ucb_limit_explorers=1"
 # PREFETCHERS+=" -S two_explorers:L2C.prefetcher=bandit_power7,def.d_ucb_limit_explorers=2"
@@ -50,6 +50,9 @@ PREFETCHERS+=" -S tl_context:L2C.prefetcher=pareto_umama,def.umama_variance=true
 # PREFETCHERS+=" -S marden:L2C.prefetcher=marden,def.marden_epsilon=0.1,def.marden_decay=0.999,def.power7_explore_epoch=1000"
 # PREFETCHERS+=" -S jiang:L2C.prefetcher=jiang,def.jiang_thresh=0.1"
 # PREFETCHERS+=" -S unreasonably_perfect:L2C.prefetcher=no,L2C.unrealistic_perfection=true"
+PREFETCHERS+=" -S naive_epsilon:L2C.prefetcher=naive_sampling,def.ns_global_buf_size=64,def.lsteps_per_gstep=20,def.e_0=0.4,def.exploration_bonus=0.05,def.ns_acc_harm=true,def.ns_epsilon_greedy=true"
+PREFETCHERS+=" -S naive_ducb:L2C.prefetcher=naive_sampling,def.ns_global_buf_size=64,def.lsteps_per_gstep=20,def.e_0=0.4,def.exploration_bonus=0.05,def.ns_acc_harm=false,def.ns_epsilon_greedy=true"
+
 
 echo $PREFETCHERS
 
@@ -95,7 +98,7 @@ CONF_4CORE=" $L1D_CONFIG $L2C_CONFIG $LLC_CONFIG $MEM_CONFIG -P num_cores=4"
 # Becuase the bandit prefetcher uses IPC as its learning reward, we cannot enable the
 # warmup mode, since it will skew IPC by e.g. enabling perfect branch prediction.
 WARMUP=10000000
-INSTRS=400000000
+INSTRS=300000000
 
 # NAME=homo.1
 # run_sim -t tlists/short_tests/homogeneous_1C.tlist  $CONF_1CORE

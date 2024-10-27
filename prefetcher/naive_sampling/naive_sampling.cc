@@ -288,11 +288,13 @@ void naive_sampling::prefetcher_cycle_operate()
       // Determine whether the current configuration exists in the global tracker
       bool found_entry = false;
       for (auto& i : global_rewards) {
+        // Decay all entries
+        i.n = i.n * gamma;
+
         if (i.conf == global_config) {
           found_entry = true;
 
           // Update the entry
-          i.n = i.n * gamma;
           if(champsim::def::ns_acc_harm) {
             i.ipc = (i.n + 1) / (i.n / (i.ipc + 0.00001) + 1 / (ipc + 0.00001));
           } else {
@@ -342,9 +344,6 @@ void naive_sampling::prefetcher_cycle_operate()
           } else {
             // Exploitation means we take the maximum of our known configs
             global_phase = true;
-            global_config = std::max_element(global_rewards.begin(), global_rewards.end(), [](auto a, auto b) {
-              return a.ipc < b.ipc;
-            })->conf;
           }
 
         } else {
@@ -384,6 +383,12 @@ void naive_sampling::prefetcher_cycle_operate()
         }
 
         next_gstep = phase_count + champsim::def::lsteps_per_gstep;
+      }
+
+      if(global_phase) {
+        global_config = std::max_element(global_rewards.begin(), global_rewards.end(), [](auto a, auto b) {
+            return a.ipc < b.ipc;
+          })->conf;
       }
 
       CHECKPOINT();

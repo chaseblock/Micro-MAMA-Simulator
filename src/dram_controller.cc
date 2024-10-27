@@ -105,26 +105,26 @@ long DRAM_CHANNEL::operate()
 {
   long progress{0};
 
-  if (warmup) {
-    for (auto& entry : RQ) {
-      if (entry.has_value()) {
-        response_type response{entry->address, entry->v_address, entry->data, entry->pf_metadata, entry->instr_depend_on_me};
-        for (auto* ret : entry.value().to_return) {
-          ret->push_back(response);
-        }
+  // if (warmup) {
+  //   for (auto& entry : RQ) {
+  //     if (entry.has_value()) {
+  //       response_type response{entry->address, entry->v_address, entry->data, entry->pf_metadata, entry->instr_depend_on_me};
+  //       for (auto* ret : entry.value().to_return) {
+  //         ret->push_back(response);
+  //       }
 
-        ++progress;
-        entry.reset();
-      }
-    }
+  //       ++progress;
+  //       entry.reset();
+  //     }
+  //   }
 
-    for (auto& entry : WQ) {
-      if (entry.has_value()) {
-        ++progress;
-      }
-      entry.reset();
-    }
-  }
+  //   for (auto& entry : WQ) {
+  //     if (entry.has_value()) {
+  //       ++progress;
+  //     }
+  //     entry.reset();
+  //   }
+  // }
 
   check_write_collision();
   check_read_collision();
