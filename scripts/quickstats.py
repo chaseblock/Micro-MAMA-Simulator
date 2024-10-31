@@ -68,9 +68,7 @@ def get_args():
     )
 
     parser.add_argument(
-        "--quiet",
-        action="store_true",
-        help="Don't print warning messages"
+        "--quiet", action="store_true", help="Don't print warning messages"
     )
 
     parser.add_argument("--plot-s-curve", type=str, help="Plot the speedup curve")
@@ -289,9 +287,12 @@ def print_s_curves(stats):
         variances,
     ) = stats
 
+    # ipcs_to_use = config_geomean_ipcs
+    # ipcs_to_use = config_amean_ipcs
     ipcs_to_use = config_hmean_ipcs
 
     normalized_ipcs = []
+    normalized_devs = []
     for workload in ipcs_to_use[args.plot_s_curve]:
         if workload in ipcs_to_use[args.normalize_to_exact]:
             normalized_ipcs.append(
@@ -300,25 +301,69 @@ def print_s_curves(stats):
                 - 1
             )
 
-    normalized_ipcs = sorted(normalized_ipcs)
+            # Normalize variance to IPC
+            normalized_devs.append(
+                (variances[args.plot_s_curve][workload] ** (1 / 2))
+                / ipcs_to_use[args.plot_s_curve][workload]
+            )
 
-    # Take the geomean of the speedups
-    avg = 1
-    for ipc in normalized_ipcs:
-        avg *= ipc + 1
-    avg = avg ** (1 / len(normalized_ipcs)) - 1
-
-    plt.plot(normalized_ipcs, "o")
-    plt.axhline(y=avg, color="r", linestyle="dashed", label="geomean")
-    plt.text(
-        1,
-        avg + (max(normalized_ipcs) - min(normalized_ipcs)) / 100,
-        f"gmean={avg*100:4.2f}%",
-        rotation=0,
+    normalized_ipcs, normalized_devs = list(
+        zip(*sorted(zip(normalized_ipcs, normalized_devs)))
     )
+
+    cap_negatives = False
+
+    # Take the means of the speedups
+    gmean = 1
+    amean = 0
+    for ipc in normalized_ipcs:
+        if cap_negatives and ipc < 0:
+            ipc = 0
+
+        gmean *= ipc + 1
+        amean += ipc
+    gmean = gmean ** (1 / len(normalized_ipcs)) - 1
+    amean = amean / len(normalized_ipcs)
+
+    plt.axhline(y=0, color="k")
+    # plt.axhline(y=gmean, color="r", linestyle="dashed", label="geomean")
+    plt.axhline(y=amean, color="r", linestyle="dashed", label="amean")
+    plt.stem(normalized_ipcs, "ko", basefmt="k")
+    # plt.text(
+    #     1,
+    #     gmean + (max(normalized_ipcs) - min(normalized_ipcs)) / 100,
+    #     f"gmean={gmean*100:4.2f}%",
+    #     rotation=0,
+    # )
+
+    text_location = (
+        (1, amean + (max(normalized_ipcs) - min(normalized_ipcs)) / 100, "left", "baseline")
+        if amean >= 0
+        else (
+            len(normalized_ipcs),
+            amean - (max(normalized_ipcs) - min(normalized_ipcs)) / 100,
+            "right",
+            "top"
+        )
+    )
+
+    plt.text(
+        text_location[0],
+        text_location[1],
+        f"average={amean*100:4.2f}%",
+        rotation=0,
+        horizontalalignment=text_location[2],
+        verticalalignment=text_location[3]
+    )
+    plt.gca().yaxis.set_major_formatter(mtick.PercentFormatter(1.0))
+
+    # Plot the variances
+    # ax2 = plt.twinx()
+    # ax2.plot(normalized_devs, "o", color="g")
+    # ax2.yaxis.set_major_formatter(mtick.PercentFormatter(1.0))
+
     plt.grid(True)
     plt.title(f"Speedups of {args.plot_s_curve} over {args.normalize_to_exact}")
-    plt.gca().yaxis.set_major_formatter(mtick.PercentFormatter(1.0))
     plt.savefig("s_curve.pdf")
 
 
@@ -455,6 +500,9 @@ def print_workload_results(stats):
                     exp_name = args.normalize_to_exact
                 else:
                     assert False and "ERROR!"
+
+                if w not in config_geomean_ipcs[exp_name]:
+                    continue
 
                 normed_geomeans[c][w] = (
                     config_geomean_ipcs[c][w] / config_geomean_ipcs[exp_name][w]

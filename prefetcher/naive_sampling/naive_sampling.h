@@ -113,6 +113,8 @@ private:
     static std::vector<Config> global_config;
     static std::vector<config_record> global_rewards;
     static bool statics_initialized;
+    static bool low_exploration;
+    static std::vector<Config> prior_best;
 
     static double arbit_rewards[2];
     static double arbit_n_sel[2];

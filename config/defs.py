@@ -104,7 +104,8 @@ def global_constants():
 
     # for the naive sampling experiment
     yield u64("ns_global_buf_size", 32)
-    yield dbl("e_0", 0.5)
+    yield dbl("e_0", 0.4)
+    yield dbl("e_0_low", -1)
     yield dbl("e_l", 0.4)
     yield boolean("ns_epsilon_greedy", True)
     yield boolean("ns_use_harm", False)

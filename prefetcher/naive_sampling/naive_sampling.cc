@@ -41,8 +41,13 @@ std::vector<uint64_t> naive_sampling::retired_counts;
 std::vector<uint64_t> naive_sampling::core_insts_retired;
 std::vector<uint64_t> naive_sampling::core_cycle_counts;
 bool naive_sampling::statics_initialized = false;
+bool naive_sampling::low_exploration = false;
 uint64_t naive_sampling::next_gstep = champsim::def::lsteps_per_gstep;
+std::vector<naive_sampling::Config> naive_sampling::prior_best = {};
 
+double naive_sampling::arbit_rewards[2] = {0, 0};
+double naive_sampling::arbit_n_sel[2] = {0 ,0};
+double naive_sampling::arbit_IPC_norm = 1;
 
 std::string naive_sampling::get_config_string(Config cfg)
 {
@@ -238,6 +243,11 @@ void naive_sampling::prefetcher_cycle_operate()
 {
   // Update rewards, etc. if required.
 
+  if(intern_->warmup) {
+    // Do nothing else in warmup phase
+    return;
+  }
+
   // If more than half of our CPUs are done with their memory
   // accesses for this phase, then we want to move on.
   auto num_done = std::count(phase_done.begin(), phase_done.end(), true);
@@ -332,12 +342,26 @@ void naive_sampling::prefetcher_cycle_operate()
 
       phase_count++;
 
+      auto best_entry = std::max_element(global_rewards.begin(), global_rewards.end(), [](auto a, auto b) {
+        return a.ipc < b.ipc;
+      });
+
+      vector<Config> best_config = best_entry->conf;
+
+      low_exploration = (best_config == prior_best);
+      prior_best = best_config;
+
       if(phase_count >= next_gstep) {
         if(champsim::def::ns_epsilon_arbit) {
           // Use an epsilon-greedy method to determine local/global for the next timestep
           
           // Determine whether we are going to perform local exploration or exploit a global configuration
-          bool explore = ((double)std::rand() / (double)RAND_MAX) < champsim::def::e_0;
+          double exploration_thresh = champsim::def::e_0;
+          if(low_exploration && champsim::def::e_0_low >= 0) {
+            exploration_thresh = champsim::def::e_0_low;
+          }
+          
+          bool explore = ((double)std::rand() / (double)RAND_MAX) < exploration_thresh;
           if(explore) {
             // Exploration means each core chooses its own config
             global_phase = false;
@@ -353,13 +377,20 @@ void naive_sampling::prefetcher_cycle_operate()
           for(auto& n : arbit_n_sel) {
             n *= champsim::def::ns_arbit_gamma;
           }
-          arbit_rewards[global_phase] = (arbit_rewards[global_phase] * arbit_n_sel[global_phase] + ipc / arbit_IPC_norm) / (arbit_n_sel[global_phase] + 1);
+          if(global_phase) {
+            arbit_rewards[global_phase] = best_entry->ipc; // The value of the global arm is always the value of the best configuration in it
+          } else {
+            // The value of the local exploration is some averaged value over time
+            arbit_rewards[global_phase] = (arbit_rewards[global_phase] * arbit_n_sel[global_phase] + ipc / arbit_IPC_norm) / (arbit_n_sel[global_phase] + 1);
+          }
           arbit_n_sel[global_phase] += 1;
 
           // Normalize the rewards
           if(arbit_rewards[0] > 0.00001 && arbit_rewards[1] > 0.00001) {
+            double avg_arbit_rew = (arbit_rewards[0] + arbit_rewards[1]) / 2;
+            arbit_IPC_norm *= avg_arbit_rew;
             for(auto& v : arbit_rewards) {
-              v /= (arbit_rewards[0] + arbit_rewards[1]) / 2;
+              v /= avg_arbit_rew;
             }
           }
 
@@ -386,9 +417,7 @@ void naive_sampling::prefetcher_cycle_operate()
       }
 
       if(global_phase) {
-        global_config = std::max_element(global_rewards.begin(), global_rewards.end(), [](auto a, auto b) {
-            return a.ipc < b.ipc;
-          })->conf;
+        global_config = best_config;
       }
 
       CHECKPOINT();
@@ -422,10 +451,11 @@ void naive_sampling::prefetcher_cycle_operate()
         for(auto& r : reward_vec) {
           ipc_sum += r;
         }
+        double avg_ipc = ipc_sum / (double)active_num_configs;
 
-        IPC_norm *= ipc_sum / (double)active_num_configs;
+        IPC_norm *= avg_ipc;
         for(auto& reward : reward_vec) {
-          reward /= IPC_norm;
+          reward /= avg_ipc;
         }
       }
     }

@@ -16,10 +16,11 @@ import copy
 # TODO: figure out how to get this to run different configurations without having to duplicate config files for
 #       each prefetcher, etc.
 
+
 def setup_logging(logfile):
-    '''
+    """
     Duplicate stdout to tee so that we can log everything going on during the build/simulation process.
-    '''
+    """
 
     tee = subprocess.Popen(["tee", logfile], stdin=subprocess.PIPE)
     # Cause tee's stdin to get a copy of our stdin/stdout (as well as that
@@ -27,51 +28,121 @@ def setup_logging(logfile):
     os.dup2(tee.stdin.fileno(), sys.stdout.fileno())
     os.dup2(tee.stdin.fileno(), sys.stderr.fileno())
 
+
 def parse_arguments():
     parser = argparse.ArgumentParser(
-            prog='runsims.py',
-            description='Compile the simulator with a given configuration and run simulations'
-            )
+        prog="runsims.py",
+        description="Compile the simulator with a given configuration and run simulations",
+    )
 
-    parser.add_argument('--name', type=str, required=True, help='The name of the simulation being run (will be appended to a timestamp)')
-    parser.add_argument('--tracefile', '-t', type=str, required=True, help='A file specifying the traces to simulate')
-    parser.add_argument('--config', '-c', type=str, required=True, help='The config file in .json format')
-    parser.add_argument('--warmup', '-w', type=int, default=0, help='The number of warmup instructions to run')
-    parser.add_argument('--instructions', '-i', type=int, default=10000, help='The number of instructions to run')
-    parser.add_argument('--condor', '-H', action='store_true', help='Use HTCondor to run the simulations instead of running serially')
-    parser.add_argument('--no-exec', '-N', action='store_true', help='Do everything except actually run the simulations (useful for generating condor files)')
-    parser.add_argument('--dry-run', '-n', action='store_true', help='Do not actually compile/simulate, but just report what would happen')
-    parser.add_argument('--test-param', '-P', action='append', type=str, help='Specify how parameters in the config file should be replaced')
-    parser.add_argument('--sim-root', '-d', type=str, help='The folder to place the simulation results in (which will be created if it does not already exist')
-    parser.add_argument('--param-set', '-S', action='append', type=str, help='Specify a set of parameters that should be set together')
-    parser.add_argument('--nice-user', action='store_true', help='Use nice_user (low-priority) setting when using condor')
+    parser.add_argument(
+        "--name",
+        type=str,
+        required=True,
+        help="The name of the simulation being run (will be appended to a timestamp)",
+    )
+    parser.add_argument(
+        "--tracefile",
+        "-t",
+        type=str,
+        required=True,
+        help="A file specifying the traces to simulate",
+    )
+    parser.add_argument(
+        "--config",
+        "-c",
+        type=str,
+        required=True,
+        help="The config file in .json format",
+    )
+    parser.add_argument(
+        "--warmup",
+        "-w",
+        type=int,
+        default=0,
+        help="The number of warmup instructions to run",
+    )
+    parser.add_argument(
+        "--instructions",
+        "-i",
+        type=int,
+        default=10000,
+        help="The number of instructions to run",
+    )
+    parser.add_argument(
+        "--condor",
+        "-H",
+        action="store_true",
+        help="Use HTCondor to run the simulations instead of running serially",
+    )
+    parser.add_argument(
+        "--no-exec",
+        "-N",
+        action="store_true",
+        help="Do everything except actually run the simulations (useful for generating condor files)",
+    )
+    parser.add_argument(
+        "--dry-run",
+        "-n",
+        action="store_true",
+        help="Do not actually compile/simulate, but just report what would happen",
+    )
+    parser.add_argument(
+        "--test-param",
+        "-P",
+        action="append",
+        type=str,
+        help="Specify how parameters in the config file should be replaced",
+    )
+    parser.add_argument(
+        "--sim-root",
+        "-d",
+        type=str,
+        help="The folder to place the simulation results in (which will be created if it does not already exist",
+    )
+    parser.add_argument(
+        "--param-set",
+        "-S",
+        action="append",
+        type=str,
+        help="Specify a set of parameters that should be set together",
+    )
+    parser.add_argument(
+        "--nice-user",
+        action="store_true",
+        help="Use nice_user (low-priority) setting when using condor",
+    )
 
     args = parser.parse_args()
 
     return args
 
+
 import itertools
+
+
 def product_dict(**kwargs):
     keys = kwargs.keys()
     for instance in itertools.product(*kwargs.values()):
         yield dict(zip(keys, instance))
 
+
 def parse_params(args):
 
-    param_regex = re.compile(r'(?P<param>[a-zA-Z\._0-9]+)=(?P<values>.*)')
+    param_regex = re.compile(r"(?P<param>[a-zA-Z\._0-9]+)=(?P<values>.*)")
 
     if args.test_param is None and args.param_set is None:
         return args
 
     parameter_settings = {}
-    
+
     # parse the basic parameter options
     if args.test_param is not None and len(args.test_param) > 0:
         for param_string in args.test_param:
-            if (m := param_regex.match(param_string)):
+            if m := param_regex.match(param_string):
                 m = m.groupdict()
-                values = m['values'].split(',')
-                
+                values = m["values"].split(",")
+
                 # Determine if we can convert all of these values into
                 # either integers or floats
                 try:
@@ -80,47 +151,50 @@ def parse_params(args):
                     try:
                         values = [float(v) for v in values]
                     except:
-                        if all([v.lower() in ['true', 'false'] for v in values]):
-                            values = [True if v.lower() == 'true' else False for v in values]
+                        if all([v.lower() in ["true", "false"] for v in values]):
+                            values = [
+                                True if v.lower() == "true" else False for v in values
+                            ]
 
-                parameter_settings[m['param']] = values
+                parameter_settings[m["param"]] = values
 
             else:
-                print(f'!ERROR! Parameter specification "{param_string}" not of the right form!')
+                print(
+                    f'!ERROR! Parameter specification "{param_string}" not of the right form!'
+                )
                 print(f'!ERROR! Must be like "module.setting=value1,value2"')
-                raise ValueError('!ERROR! Bad parameter specification!')
+                raise ValueError("!ERROR! Bad parameter specification!")
 
     simulations = list(product_dict(**parameter_settings))
     named_sims = {}
     for simulation in simulations:
-        name = args.name + '-'.join([''] + [str(param) for param in simulation.values()])
+        name = args.name + "-".join(
+            [""] + [str(param) for param in simulation.values()]
+        )
         named_sims[name] = simulation
 
     args.test_param = named_sims
 
     # parse the parameter set options
     if args.param_set is not None and len(args.param_set) > 0:
-        
+
         # Fill an empty entry if nothing else
         if len(args.test_param) == 0:
-            args.test_param[''] = {}
+            args.test_param[""] = {}
 
         new_test_param = {}
-        
+
         # Augment the existing tests with the param set options
         for param_set_string in args.param_set:
-            
+
             # If this experiment was deliberately named, then pick up on that
             set_name = None
-            if len(name_split := param_set_string.split(':')) > 1:
+            if len(name_split := param_set_string.split(":")) > 1:
                 set_name = name_split[0]
                 param_set_string = name_split[1]
 
-            param_specs = param_set_string.split(',')
-            param_dict = {
-                    s.split('=')[0]: s.split('=')[1] 
-                    for s in param_specs
-            }
+            param_specs = param_set_string.split(",")
+            param_dict = {s.split("=")[0]: s.split("=")[1] for s in param_specs}
 
             # Convert the parameters to the appropriate value types
             for param in param_dict:
@@ -131,20 +205,22 @@ def parse_params(args):
                     try:
                         param_dict[param] = float(v)
                     except:
-                        if v.lower() == 'true':
+                        if v.lower() == "true":
                             param_dict[param] = True
-                        elif v.lower() == 'false':
+                        elif v.lower() == "false":
                             param_dict[param] = False
-            
+
             # Insert/replace the parameters
             for simulation in args.test_param:
                 if set_name is None:
-                    new_name = simulation + '-'.join([''] + [str(param) for param in param_dict.values()])
+                    new_name = simulation + "-".join(
+                        [""] + [str(param) for param in param_dict.values()]
+                    )
                 else:
-                    new_name = simulation + '-' + set_name
+                    new_name = simulation + "-" + set_name
 
                 new_test_param[new_name] = copy.deepcopy(args.test_param[simulation])
-                
+
                 for param in param_dict:
                     new_test_param[new_name][param] = param_dict[param]
 
@@ -154,46 +230,49 @@ def parse_params(args):
     # in this simulation.
 
     print()
-    print('The following simulations will be run:')
+    print("The following simulations will be run:")
     for sim_name in args.test_param:
-        print(f'    {sim_name}: {args.test_param[sim_name]}')
-
+        print(f"    {sim_name}: {args.test_param[sim_name]}")
 
     return args
 
+
 def setup_compilation_environment(project_root, config_file, compile_root):
-    '''
+    """
     Set up the compilation environment in a separate folder so that we can compile multiple
     different configurations simultaneously.
-    '''
+    """
 
     # Link to the source code paths.
-    link_src = lambda d: os.symlink(f'{project_root}/{d}', f'{compile_root}/{d}')
+    link_src = lambda d: os.symlink(f"{project_root}/{d}", f"{compile_root}/{d}")
     for p in os.listdir(project_root):
-        if ('.json' in p 
-                or '.csconfig' in p 
-                or '.out' in p
-                or 'bin' in p
-                or p.startswith('.')):
+        if (
+            ".json" in p
+            or ".csconfig" in p
+            or ".out" in p
+            or "bin" in p
+            or p.startswith(".")
+        ):
             continue
 
         link_src(p)
 
     # Copy the configuration file to the build directory
-    shutil.copyfile(config_file, f'{compile_root}/conf.json')
+    shutil.copyfile(config_file, f"{compile_root}/conf.json")
+
 
 def setup_config(compile_root, base_config, sim_name, params):
-    '''
+    """
     Create a new config file for this simulation
-    '''
+    """
 
     base_json = None
-    with open(base_config, 'r') as f:
+    with open(base_config, "r") as f:
         base_json = json.loads(f.read())
 
     for param in params:
-        param_parts = param.split('.')
-        
+        param_parts = param.split(".")
+
         obj = base_json
         for param_part in param_parts[:-1]:
             try:
@@ -207,60 +286,71 @@ def setup_config(compile_root, base_config, sim_name, params):
             # Currently, only supported lists of length one. Should be enough for symmetric configurations.
             while isinstance(obj, list):
                 if len(obj) > 1:
-                    raise ValueError(f"This script only supports modifications to lists of length=1 (from {param})")
+                    raise ValueError(
+                        f"This script only supports modifications to lists of length=1 (from {param})"
+                    )
 
                 obj = obj[0]
 
         if param_parts[-1] not in obj:
-            print(f"!WARNING! The parameter [{param}] was not found in the default config file!")
+            print(
+                f"!WARNING! The parameter [{param}] was not found in the default config file!"
+            )
 
         obj[param_parts[-1]] = params[param]
 
     # Write this configuration back out
-    new_config = f'{compile_root}/{sim_name}-config.json'
-    with open(new_config, 'w+') as f:
+    new_config = f"{compile_root}/{sim_name}-config.json"
+    with open(new_config, "w+") as f:
         f.write(json.dumps(base_json))
 
     # Copy this configuration to the location that it's expected at
-    shutil.copyfile(new_config, f'{compile_root}/conf.json')
+    shutil.copyfile(new_config, f"{compile_root}/conf.json")
+
 
 def cleanup_config(compile_root, sim_name):
-    '''
+    """
     Copy the binary to a new location, using the name of the
     simulation that it will be used for.
-    '''
+    """
 
     # Move the binary
-    old_binary = f'{compile_root}/bin/champsim'
-    new_binary = f'{old_binary}-{sim_name}'
+    old_binary = f"{compile_root}/bin/champsim"
+    new_binary = f"{old_binary}-{sim_name}"
     shutil.move(old_binary, new_binary)
 
     # Remove the unneeded copy of the configuration file
-    os.remove(f'{compile_root}/conf.json')
+    os.remove(f"{compile_root}/conf.json")
+
 
 def compile_simulation(project_root, compile_root):
-    '''
+    """
     Compile the project.
-    '''
+    """
 
     # Change to the build directory
     os.chdir(compile_root)
 
     # Configure and compile
-    rc = subprocess.run(f'./config.sh conf.json'.split(' '))
+    rc = subprocess.run(f"./config.sh conf.json".split(" "))
     if rc.returncode != 0:
         raise Exception("!ERROR! Failed to configure champsim!")
 
-    rc = subprocess.run(f'make -j32'.split(' ')) # TODO: scale to the number of available cores
+    rc = subprocess.run(
+        f"make -j32".split(" ")
+    )  # TODO: scale to the number of available cores
     if rc.returncode != 0:
         raise Exception("!ERROR! Failed to build champsim!")
 
     os.chdir(project_root)
 
-def prepare_simulation_commands(compile_root, tracefile, tracedir, warmup, instrs, test_params):
-    '''
+
+def prepare_simulation_commands(
+    compile_root, tracefile, tracedir, warmup, instrs, test_params
+):
+    """
     Prepare a list of commands that are needed to run the simulations
-    '''
+    """
 
     # Read the trace file.
     # The trace file consists of groups of lines of the form
@@ -270,177 +360,231 @@ def prepare_simulation_commands(compile_root, tracefile, tracedir, warmup, instr
     # but we don't care about the knobs.
     trace_sets = {}
     try:
-        with open(tracefile, 'r') as f:
-            current_set_name = 'UNK'
+        with open(tracefile, "r") as f:
+            current_set_name = "UNK"
             for line in f:
-                if line.startswith('NAME='):
-                    current_set_name = line.removeprefix('NAME=').strip()
-                elif line.startswith('TRACE='):
-                    trace_sets[current_set_name] = line.removeprefix('TRACE=').strip().split(' ')
+                if line.startswith("NAME="):
+                    current_set_name = line.removeprefix("NAME=").strip()
+                elif line.startswith("TRACE="):
+                    trace_sets[current_set_name] = (
+                        line.removeprefix("TRACE=").strip().split(" ")
+                    )
     except FileNotFoundError:
         print(f'Cannot find the trace file at "{tracefile}"')
         raise
 
-    print(f'Found {len(trace_sets)} trace sets to simulate')
-    print(f'Found {len(test_params)} configurations to compile')
-    print(f'Total of {len(trace_sets) * len(test_params)} unqiue simulations to run')
+    print(f"Found {len(trace_sets)} trace sets to simulate")
+    print(f"Found {len(test_params)} configurations to compile")
+    print(f"Total of {len(trace_sets) * len(test_params)} unqiue simulations to run")
 
     # Verify that all of the traces in these sets can be found in the traces/ folder
     for trace_set in trace_sets:
         for trace in trace_sets[trace_set]:
-            filename = f'{tracedir}/{trace}'
+            filename = f"{tracedir}/{trace}"
             if not os.path.isfile(filename):
-                print(f'Could not find trace {trace} from set {trace_set}')
+                print(f"Could not find trace {trace} from set {trace_set}")
                 raise FileNotFoundError(filename)
 
     # Generate the commands to be used for each of these
     commands = {}
     if test_params is None:
         for trace_set in trace_sets:
-            commands[trace_set] = f'{compile_root}/bin/champsim -w {warmup} -i {instrs} {" ".join([tracedir + "/" + trace for trace in trace_sets[trace_set]])}'
+            commands[trace_set] = (
+                f'{compile_root}/bin/champsim -w {warmup} -i {instrs} {" ".join([tracedir + "/" + trace for trace in trace_sets[trace_set]])}'
+            )
     else:
         for sim_name in test_params:
             for trace_set in trace_sets:
-                binary = f'{compile_root}/bin/champsim-{sim_name}'
-                commands[f'{sim_name}:{trace_set}'] = f'{binary} -w {warmup} -i {instrs} {" ".join([tracedir + "/" + trace for trace in trace_sets[trace_set]])}'
+                binary = f"{compile_root}/bin/champsim-{sim_name}"
+                commands[f"{sim_name}:{trace_set}"] = (
+                    f'{binary} -w {warmup} -i {instrs} {" ".join([tracedir + "/" + trace for trace in trace_sets[trace_set]])}'
+                )
 
     return commands, trace_sets
 
-def create_condor_jobfile(sim_root, outputs_root, commands, trace_sets, param_sets, num_sim_cpus, nice_user=False):
-    
-    initial_memory_mb = max(512 * num_sim_cpus, 1024)
 
-    with open(f'{sim_root}/jobfile.submit', 'w+') as f:
+def create_condor_jobfile(
+    sim_root,
+    outputs_root,
+    commands,
+    trace_sets,
+    param_sets,
+    num_sim_cpus,
+    nice_user=False,
+):
+
+    initial_memory_mb = max(512 * num_sim_cpus, 1024)
+    excluded_machines = [
+        "iacoma201.cs.illinois.edu",
+        "iacoma202.cs.illinois.edu",
+        "iacoma203.cs.illinois.edu",
+        "iacoma204.cs.illinois.edu",
+        "iacoma205.cs.illinois.edu",
+        "iacoma206.cs.illinois.edu",
+        "iacoma207.cs.illinois.edu",
+        "iacoma208.cs.illinois.edu",
+    ]
+    excluded_machines = " && ".join(
+        ['(Machine != "' + machine + '")' for machine in excluded_machines]
+    )
+
+    with open(f"{sim_root}/jobfile.submit", "w+") as f:
         # Hard-code common options
-        f.write('Universe = vanilla\n')
-        f.write('Requirements = (Arch == "X86_64")\n')
-        f.write(f'Request_memory = ifthenelse(MemoryUsage =!= undefined, MAX({{MemoryUsage * 2, {initial_memory_mb}}}), {initial_memory_mb})\n')
-        f.write('Periodic_release = (JobStatus == 5) && (HoldReasonCode == 34) && (NumJobStarts < 10)\n')
-        f.write('Getenv = true\n')
-        f.write('stream_error = true\n')
-        f.write('stream_output = true\n')
-        f.write('MAXJOBRETIREMENTTIME = 60 * 60 * 24 * 4 * 10\n')
-        f.write(f'Nice_user = {str(nice_user).lower()}\n')
+        f.write("Universe = vanilla\n")
+        f.write(f'Requirements = (Arch == "X86_64") && {excluded_machines}\n')
+        f.write(
+            f"Request_memory = ifthenelse(MemoryUsage =!= undefined, MAX({{MemoryUsage * 2, {initial_memory_mb}}}), {initial_memory_mb})\n"
+        )
+        f.write(
+            "Periodic_release = (JobStatus == 5) && (HoldReasonCode == 34) && (NumJobStarts < 10)\n"
+        )
+        f.write("Getenv = true\n")
+        # f.write('stream_error = true\n')
+        # f.write('stream_output = true\n')
+        f.write("MAXJOBRETIREMENTTIME = 60 * 60 * 24 * 4 * 10\n")
+        f.write(f"Nice_user = {str(nice_user).lower()}\n")
 
         # Add some comments near the top of the jobfile
-        f.write('#\n')
-        f.write('# Traces:\n')
+        f.write("#\n")
+        f.write("# Traces:\n")
         for trace_set in trace_sets:
-            f.write('#    ')
+            f.write("#    ")
             f.write(trace_set)
-            f.write('\n')
-        f.write('#\n')
-        f.write('#\n')
-        f.write('# Parameter settings:\n')
+            f.write("\n")
+        f.write("#\n")
+        f.write("#\n")
+        f.write("# Parameter settings:\n")
         for sim_name in param_sets:
-            f.write(f'#    {sim_name}: {param_sets[sim_name]}\n')
-        f.write('#\n')
-        f.write('#\n')
-        
+            f.write(f"#    {sim_name}: {param_sets[sim_name]}\n")
+        f.write("#\n")
+        f.write("#\n")
 
         # Set the executable and arguments as given in the commands that were passed in
         for trace_set in commands:
-            split_command = commands[trace_set].split(' ')
+            split_command = commands[trace_set].split(" ")
             ex = split_command[0]
-            args = ' '.join(split_command[1:])
+            args = " ".join(split_command[1:])
 
-            f.write(f'Executable = {ex}\n')
-            f.write(f'Arguments = {args}\n')
-            f.write(f'Output = {outputs_root}/{trace_set}.out\n')
-            f.write(f'Error = {outputs_root}/{trace_set}.err\n')
-            f.write(f'Log = {outputs_root}/{trace_set}.log\n')
-            f.write(f'batch_name = {os.path.basename(ex)}\n')
-            f.write('queue\n')
-            f.write('\n')
+            f.write(f"Executable = {ex}\n")
+            f.write(f"Arguments = {args}\n")
+            f.write(f"Output = {outputs_root}/{trace_set}.out\n")
+            f.write(f"Error = {outputs_root}/{trace_set}.err\n")
+            f.write(f"Log = {outputs_root}/{trace_set}.log\n")
+            f.write(f"batch_name = {os.path.basename(ex)}\n")
+            f.write("queue\n")
+            f.write("\n")
 
-if __name__=="__main__":
+
+if __name__ == "__main__":
     args = parse_arguments()
 
     # Determine important paths
     project_root = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
     sim_name = f'{args.name}-{datetime.datetime.now().strftime("%Y-%m-%d-%H%M%S")}'
     if args.sim_root is None:
-        sim_root = f'{project_root}/sims/{sim_name}'
+        sim_root = f"{project_root}/sims/{sim_name}"
     else:
-        sim_root = f'{os.path.realpath(args.sim_root)}/{sim_name}'
-    outputs_root = f'{sim_root}/outputs'
-    tracedir = f'{project_root}/traces'
-    compile_root = f'{sim_root}/build'
-    
+        sim_root = f"{os.path.realpath(args.sim_root)}/{sim_name}"
+    outputs_root = f"{sim_root}/outputs"
+    tracedir = f"{project_root}/traces"
+    compile_root = f"{sim_root}/build"
+
     if not args.dry_run:
         # Make the compilation path
         os.makedirs(compile_root, exist_ok=True)
         os.makedirs(outputs_root, exist_ok=True)
 
         # Copy STDOUT to a logfile
-        setup_logging(f'{sim_root}/runsims.log')
-    
-    print('Command:', ' '.join(sys.argv))
+        setup_logging(f"{sim_root}/runsims.log")
+
+    print("Command:", " ".join(sys.argv))
 
     # Parse the extra parameter substitutions
     args = parse_params(args)
 
     print()
-    print('Compiling ChampSim...')
+    print("Compiling ChampSim...")
     print(flush=True)
 
     if args.dry_run:
-        print('DRY RUN -- Not actually compiling champsim')
+        print("DRY RUN -- Not actually compiling champsim")
     else:
         setup_compilation_environment(project_root, args.config, compile_root)
 
-        if args.test_param is None: # Single-simulation mode
+        if args.test_param is None:  # Single-simulation mode
             compile_simulation(project_root, compile_root)
-        else: # Multi-simulation mode
+        else:  # Multi-simulation mode
             for config_name in args.test_param:
-                setup_config(compile_root, args.config, config_name, args.test_param[config_name])
+                setup_config(
+                    compile_root, args.config, config_name, args.test_param[config_name]
+                )
                 compile_simulation(project_root, compile_root)
                 cleanup_config(compile_root, config_name)
-                
 
     print()
-    print('Done compiling champsim.')
+    print("Done compiling champsim.")
     print()
-    print('Preparing to run simulations...')
+    print("Preparing to run simulations...")
     print(flush=True)
 
     # If we didn't receive any parameters, just run the default
     if args.test_param is None:
-        args.test_param = {'': {}}
+        args.test_param = {"": {}}
 
-    commands, trace_sets = prepare_simulation_commands(compile_root, args.tracefile, tracedir, args.warmup, args.instructions, args.test_param)
+    commands, trace_sets = prepare_simulation_commands(
+        compile_root,
+        args.tracefile,
+        tracedir,
+        args.warmup,
+        args.instructions,
+        args.test_param,
+    )
 
     num_cpus = len(trace_sets[next(iter(trace_sets))])
-    print(f'Jobs are simulating {num_cpus} cpus')
+    print(f"Jobs are simulating {num_cpus} cpus")
 
     # If using HTCondor to run these simulations, then we'll create a job file
     if not args.dry_run:
         if args.condor:
-            create_condor_jobfile(sim_root, outputs_root, commands, trace_sets, args.test_param, num_cpus, nice_user=args.nice_user)
+            create_condor_jobfile(
+                sim_root,
+                outputs_root,
+                commands,
+                trace_sets,
+                args.test_param,
+                num_cpus,
+                nice_user=args.nice_user,
+            )
 
     print()
-    print('Beginning simulations...')
+    print("Beginning simulations...")
     print(flush=True)
 
     # Launch the jobs
     if args.dry_run:
-        print('DRY RUN -- Not actually running anything')
+        print("DRY RUN -- Not actually running anything")
     else:
         if args.no_exec:
-            print('In no-exec mode, so not running anything.')
+            print("In no-exec mode, so not running anything.")
         else:
             os.chdir(sim_root)
             if args.condor:
-                rc = subprocess.run('condor_submit -name iacoma200-sched -pool iacoma200-sched jobfile.submit'.split(' '))
+                rc = subprocess.run(
+                    "condor_submit -name iacoma200-sched -pool iacoma200-sched jobfile.submit".split(
+                        " "
+                    )
+                )
                 if rc.returncode != 0:
-                    raise Exception('!ERROR! Could not submit condor jobs!')
+                    raise Exception("!ERROR! Could not submit condor jobs!")
             else:
                 num_errors = 0
                 for trace_set in commands:
-                    rc = subprocess.run(commands[trace_set].split(' '))
+                    rc = subprocess.run(commands[trace_set].split(" "))
                     if rc.returncode != 0:
                         num_errors += 1
                 if num_errors > 0:
-                    raise Exception(f'!ERROR! Encountered {num_errors} when running simulations!')
+                    raise Exception(
+                        f"!ERROR! Encountered {num_errors} when running simulations!"
+                    )
 
-    print(f'Artifacts located in {sim_root}')
+    print(f"Artifacts located in {sim_root}")
