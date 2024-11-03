@@ -129,6 +129,7 @@ private:
 
     uint64_t local_timesteps = 0;
     double IPC_norm = 1;
+    uint64_t local_rr_arm;
 
     uint64_t access_counter;
     uint64_t stale_cycle_stamp;
@@ -138,6 +139,7 @@ private:
     static std::vector<uint64_t> core_cycle_counts;
 
     std::vector<std::vector<double>> rewards_over_time;
+    std::vector<std::vector<double>> n_over_time;
     std::vector<std::pair<uint64_t,uint16_t>> vec_cfg_stats;
     std::vector<double> ipc_over_time;
     std::vector<bool> global_opt_over_time;

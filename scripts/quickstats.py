@@ -62,6 +62,12 @@ def get_args():
     )
 
     parser.add_argument(
+        "--sort-by-avg",
+        action="store_true",
+        help="Sort by the average, rather than the geomean",
+    )
+
+    parser.add_argument(
         "--normalize-var",
         action="store_true",
         help="Normalize the variance/standard deviation",
@@ -288,8 +294,8 @@ def print_s_curves(stats):
     ) = stats
 
     # ipcs_to_use = config_geomean_ipcs
-    # ipcs_to_use = config_amean_ipcs
-    ipcs_to_use = config_hmean_ipcs
+    ipcs_to_use = config_amean_ipcs
+    # ipcs_to_use = config_hmean_ipcs
 
     normalized_ipcs = []
     normalized_devs = []
@@ -357,9 +363,9 @@ def print_s_curves(stats):
     )
     plt.gca().yaxis.set_major_formatter(mtick.PercentFormatter(1.0))
 
-    # Plot the variances
+    # # Plot the variances
     # ax2 = plt.twinx()
-    # ax2.plot(normalized_devs, "o", color="g")
+    # ax2.plot(normalized_devs, color="g")
     # ax2.yaxis.set_major_formatter(mtick.PercentFormatter(1.0))
 
     plt.grid(True)
@@ -453,6 +459,8 @@ def print_agg_results(stats):
         key = lambda k: standard_devs[k]
     elif args.sort_by_hmean:
         key = lambda k: final_hmeans[k]
+    elif args.sort_by_avg:
+        key = lambda k: final_ameans[k]
     else:
         key = lambda k: final_geomeans[k]
 
@@ -543,6 +551,8 @@ def print_workload_results(stats):
         key = lambda k: standard_devs[k]
     elif args.sort_by_hmean:
         key = lambda k: hmean_ipcs[k]
+    elif args.sort_by_avg:
+        key = lambda k: amean_ipcs[k]
     else:
         key = lambda k: geomean_ipcs[k]
 

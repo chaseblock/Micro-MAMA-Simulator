@@ -617,7 +617,7 @@ bandit_power7::Config bandit_power7::get_winner_config(double &old_util, double 
     }
     else
     {
-        // Test the arms out in reverse
+        // Test the arms out
         best_cfg = (Config)random_rr_arm;
         random_rr_arm++;
     }

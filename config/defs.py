@@ -111,6 +111,7 @@ def global_constants():
     yield boolean("ns_use_harm", False)
     yield boolean("ns_acc_harm", False)
     yield u64("lsteps_per_gstep", 1)
+    yield boolean("norm_once", False)
 
     # For sampling with a DUCB global controller
     yield boolean("ns_epsilon_arbit", True)

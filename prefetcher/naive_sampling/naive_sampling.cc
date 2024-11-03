@@ -200,6 +200,7 @@ void naive_sampling::prefetcher_initialize()
     statics_initialized = true;
   }
 
+  local_rr_arm = 0;
   phase_count = 0;
   stale_phase_count = 0;
   last_phase_cycle = 0;
@@ -436,16 +437,16 @@ void naive_sampling::prefetcher_cycle_operate()
 
     reward_vec[config] = (reward_vec[config] * num_d_sel_vec[config] + local_ipc / IPC_norm) / (num_d_sel_vec[config] + 1);
     num_d_sel_vec[config] += 1.0;
-    
+
     d_time_steps = 0;
     for(auto& n : num_d_sel_vec) {
       d_time_steps += n;
     }
-    
+
     local_timesteps++;
 
     // Normalize every once and a while if running UCB algorithm
-    if(!champsim::def::ns_epsilon_greedy) {
+    if(!champsim::def::ns_epsilon_greedy && (local_timesteps == active_num_configs || !champsim::def::norm_once)) {
       if(local_timesteps % active_num_configs == 0) {
         double ipc_sum = 0;
         for(auto& r : reward_vec) {
@@ -484,6 +485,7 @@ void naive_sampling::prefetcher_cycle_operate()
 
     vec_cfg_stats.push_back(std::pair<uint64_t, uint16_t>(CPU_CYCLE(CPU), (uint16_t)config));
     rewards_over_time.push_back(reward_vec);
+    n_over_time.push_back(num_d_sel_vec);
     ipc_over_time.push_back(local_ipc);
     global_opt_over_time.push_back(global_phase);
 
@@ -531,20 +533,26 @@ naive_sampling::Config naive_sampling::get_winner_config()
     } else {
       // Use DUCB for our local exploration
 
-      double max_util = -0.0001;
-      for(uint32_t i = 0; i < (uint32_t)active_num_configs; ++i) {
-        double cur_util;
-        if(num_d_sel_vec[i] < 0.00001) {
-          cur_util = 1000000000000;
-        } else {
-          double times_tried = (num_d_sel_vec[i] > 0.00001) ? num_d_sel_vec[i] : 0.00001;
-          cur_util = reward_vec[i] + champsim::def::exploration_bonus * std::sqrt(std::log(d_time_steps) / times_tried);
-        }
+      if(local_rr_arm < active_num_configs) {
+        best_cfg = (Config) local_rr_arm;
+        local_rr_arm++;
 
-        if(cur_util > max_util) 
-        {
-          max_util = cur_util;
-          best_cfg = (Config)i;
+      } else {
+        
+        double max_util = -0.0001;
+        for(uint32_t i = 0; i < (uint32_t)active_num_configs; ++i) {
+          double cur_util;
+          if(num_d_sel_vec[i] < 0.00001) {
+            cur_util = 1000000000000;
+          } else {
+            cur_util = reward_vec[i] + champsim::def::exploration_bonus * std::sqrt(std::log(d_time_steps) / num_d_sel_vec[i]);
+          }
+
+          if(cur_util > max_util) 
+          {
+            max_util = cur_util;
+            best_cfg = (Config)i;
+          }
         }
       }
     }
@@ -619,6 +627,12 @@ void naive_sampling::prefetcher_final_stats()
 
     std::cout << " " << ipc_over_time[i];
     std::cout << " " << global_opt_over_time[i];
+
+    std::cout << " [ ";
+    for(uint64_t j = 0; j < active_num_configs; j++) {
+      std::cout << j << ":" << n_over_time[i][j] << " ";
+    }
+    std::cout << "]";
 
     std::cout << std::endl;
   }
