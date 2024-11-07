@@ -10,7 +10,7 @@ fi
 # Uncomment the second line to turn on dry-run mode
 DRY_RUN=   # Full simulation
 # DRY_RUN=-N # Compile and generate collateral, but don't simulate
-#DRY_RUN=-n # Complete dry run
+# DRY_RUN=-n # Complete dry run
 
 OUTPUT_DIR=$1
 
@@ -24,13 +24,13 @@ BASE_CONFIG=champsim_config.json
 
 # The prefetchers that we want to evaluate
 PREFETCHERS=
-PREFETCHERS+=" -S no:L2C.prefetcher=no"
-# PREFETCHERS+=" -S next_line:L2C.prefetcher=next_line"
-PREFETCHERS+=" -S ip_stride:L2C.prefetcher=ip_stride"
-# PREFETCHERS+=" -S scooby:L2C.prefetcher=scooby"
-PREFETCHERS+=" -S bandit:L2C.prefetcher=bandit_power7"
-# PREFETCHERS+=" -S bandit_all_arms:L2C.prefetcher=bandit_power7,def.use_all_configs=true" # This is now default
-# PREFETCHERS+=" -S copycat:L2C.prefetcher=bandit_power7,def.d_ucb_use_copycat=true"
+# PREFETCHERS+=" -S no:L2C.prefetcher=no"
+# # PREFETCHERS+=" -S next_line:L2C.prefetcher=next_line"
+# PREFETCHERS+=" -S ip_stride:L2C.prefetcher=ip_stride"
+# # PREFETCHERS+=" -S scooby:L2C.prefetcher=scooby"
+# PREFETCHERS+=" -S bandit:L2C.prefetcher=bandit_power7"
+# # PREFETCHERS+=" -S bandit_all_arms:L2C.prefetcher=bandit_power7,def.use_all_configs=true" # This is now default
+# # PREFETCHERS+=" -S copycat:L2C.prefetcher=bandit_power7,def.d_ucb_use_copycat=true"
 
 # PREFETCHERS+=" -S grw:L2C.prefetcher=bandit_power7,def.d_ucb_use_global_reward=true"
 # PREFETCHERS+=" -S cc_grw:L2C.prefetcher=bandit_power7,def.d_ucb_use_copycat=true,def.d_ucb_use_global_reward=true"
@@ -56,6 +56,7 @@ PREFETCHERS+=" -S bandit:L2C.prefetcher=bandit_power7"
 # PREFETCHERS+=" -S naive_epsilon:L2C.prefetcher=naive_sampling,def.ns_global_buf_size=64,def.lsteps_per_gstep=20,def.e_0=0.4,def.e_l=0.4,def.ns_epsilon_greedy=true"
 # PREFETCHERS+=" -S naive_ducb:L2C.prefetcher=naive_sampling,def.ns_global_buf_size=64,def.lsteps_per_gstep=20,def.e_0=0.4,def.exploration_bonus=0.05,def.ns_epsilon_greedy=false"
 
+PREFETCHERS+=" -S naive_ducb2:L2C.prefetcher=naive_sampling,def.ns_global_buf_size=64,def.lsteps_per_gstep=20,def.ns_epsilon_greedy=false,def.ns_epsilon_arbit=false,def.ns_acc_harm=false,def.arbit_exploration_bonus=4,def.ns_arbit_gamma=0.995,def.exploration_bonus=0.1,def.d_ucb_gamma=0.995,def.naive_transition_requires_one=false,def.ns_use_harm=false"
 
 echo $PREFETCHERS
 
@@ -74,16 +75,16 @@ CONF_16CORE="-n"
 CONF_32CORE="-n"
 
 # Calibrated for a maximum of 4 cores
-# L1D_CONFIG=" -P L1D.sets=64   -P L1D.ways=8  -P L1D.mshr_size=16"
-# L2C_CONFIG=" -P L2C.sets=1024 -P L2C.ways=12 -P L2C.mshr_size=40 -P L2C.max_tag_check=3 -P L2C.max_fill=3"
-# LLC_CONFIG=" -P LLC.sets=8192 -P LLC.ways=10 -P LLC.max_tag_check=12 -P LLC.max_fill=12 -P LLC.mshr_size=120 -P LLC.rq_size=32 -P LLC.wq_size=32 -P LLC.pq_size=32 -P LLC.latency=100"
-# MEM_CONFIG=" -P physical_memory.data_rate=3200 -P physical_memory.channels=1"
+L1D_CONFIG=" -P L1D.sets=64   -P L1D.ways=8  -P L1D.mshr_size=16"
+L2C_CONFIG=" -P L2C.sets=1024 -P L2C.ways=12 -P L2C.mshr_size=40 -P L2C.max_tag_check=3 -P L2C.max_fill=3"
+LLC_CONFIG=" -P LLC.sets=8192 -P LLC.ways=10 -P LLC.max_tag_check=12 -P LLC.max_fill=12 -P LLC.mshr_size=120 -P LLC.rq_size=32 -P LLC.wq_size=32 -P LLC.pq_size=32 -P LLC.latency=100"
+MEM_CONFIG=" -P physical_memory.data_rate=2400 -P physical_memory.channels=1"
 
 # Calibrated for a maximum of 32 cores
-L1D_CONFIG=" -P L1D.sets=64    -P L1D.ways=8   -P L1D.mshr_size=16"
-L2C_CONFIG=" -P L2C.sets=1024  -P L2C.ways=12  -P L2C.mshr_size=40 -P L2C.max_tag_check=3 -P L2C.max_fill=3"
-LLC_CONFIG=" -P LLC.sets=65536 -P LLC.ways=10  -P LLC.max_tag_check=96 -P LLC.max_fill=96 -P LLC.mshr_size=120 -P LLC.rq_size=64 -P LLC.wq_size=64 -P LLC.pq_size=64 -P LLC.latency=100"
-MEM_CONFIG=" -P physical_memory.data_rate=4400 -P physical_memory.channels=8"
+# L1D_CONFIG=" -P L1D.sets=64    -P L1D.ways=8   -P L1D.mshr_size=16"
+# L2C_CONFIG=" -P L2C.sets=1024  -P L2C.ways=12  -P L2C.mshr_size=40 -P L2C.max_tag_check=3 -P L2C.max_fill=3"
+# LLC_CONFIG=" -P LLC.sets=65536 -P LLC.ways=10  -P LLC.max_tag_check=96 -P LLC.max_fill=96 -P LLC.mshr_size=120 -P LLC.rq_size=64 -P LLC.wq_size=64 -P LLC.pq_size=64 -P LLC.latency=100"
+# MEM_CONFIG=" -P physical_memory.data_rate=4400 -P physical_memory.channels=8"
 
 CONF_1CORE=" $L1D_CONFIG $L2C_CONFIG $LLC_CONFIG $MEM_CONFIG -P num_cores=1"
 CONF_2CORE=" $L1D_CONFIG $L2C_CONFIG $LLC_CONFIG $MEM_CONFIG -P num_cores=2"
@@ -103,12 +104,12 @@ WARMUP=10000000
 INSTRS=400000000
 
 # All the traces that we have
-#NAME=homo.1
-#run_sim -t tlists/everything/homogeneous_1C.tlist  $CONF_1CORE
-#NAME=homo.2
-#run_sim -t tlists/everything/homogeneous_2C.tlist  $CONF_2CORE
-#NAME=homo.4
-#run_sim -t tlists/everything/homogeneous_4C.tlist  $CONF_4CORE
+NAME=homo.1
+run_sim -t tlists/everything/homogeneous_1C.tlist  $CONF_1CORE
+NAME=homo.2
+run_sim -t tlists/everything/homogeneous_2C.tlist  $CONF_2CORE
+NAME=homo.4
+run_sim -t tlists/everything/homogeneous_4C.tlist  $CONF_4CORE
 NAME=homo.8
 run_sim -t tlists/everything/homogeneous_8C.tlist  $CONF_8CORE
 # NAME=homo.16
@@ -123,12 +124,12 @@ run_sim -t tlists/everything/homogeneous_8C.tlist  $CONF_8CORE
 WARMUP=10000000
 INSTRS=250000000
 
-# NAME=het.1
-# run_sim -t tlists/everything/sensitive_hetmix_1C.tlist  $CONF_1CORE
-#NAME=het.2
-#run_sim -t tlists/everything/sensitive_hetmix_2C.tlist  $CONF_2CORE
-#NAME=het.4
-#run_sim -t tlists/everything/sensitive_hetmix_4C.tlist  $CONF_4CORE
+NAME=het.1
+run_sim -t tlists/everything/sensitive_hetmix_1C.tlist  $CONF_1CORE
+NAME=het.2
+run_sim -t tlists/everything/sensitive_hetmix_2C.tlist  $CONF_2CORE
+NAME=het.4
+run_sim -t tlists/everything/sensitive_hetmix_4C.tlist  $CONF_4CORE
 NAME=het.8
 run_sim -t tlists/everything/sensitive_hetmix_8C.tlist  $CONF_8CORE
 # # NAME=het.16

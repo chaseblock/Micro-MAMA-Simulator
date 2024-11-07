@@ -117,3 +117,5 @@ def global_constants():
     yield boolean("ns_epsilon_arbit", True)
     yield dbl("arbit_exploration_bonus", 0.5)
     yield dbl("ns_arbit_gamma", 0.995)
+
+    yield boolean("naive_transition_requires_one", False)

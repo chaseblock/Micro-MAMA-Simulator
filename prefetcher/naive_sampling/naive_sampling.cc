@@ -31,6 +31,7 @@
 extern double average_mshr_occupancy(std::string name);
 
 std::vector<bool> naive_sampling::phase_done;
+bool naive_sampling::phase_override = false;
 bool naive_sampling::global_phase;
 uint64_t naive_sampling::last_phase_cycle;
 uint64_t naive_sampling::phase_count;
@@ -252,7 +253,17 @@ void naive_sampling::prefetcher_cycle_operate()
   // If more than half of our CPUs are done with their memory
   // accesses for this phase, then we want to move on.
   auto num_done = std::count(phase_done.begin(), phase_done.end(), true);
-  bool phase_complete = num_done > (int)(NUM_CPUS / 2);
+
+  bool phase_complete;
+  if(NUM_CPUS == 1 || champsim::def::naive_transition_requires_one) {
+    phase_complete = (num_done >= 1);
+  } else {
+    phase_complete = num_done > (int)(NUM_CPUS / 2);
+  }
+
+  if(phase_override) {
+    phase_complete = true;
+  }
 
   // These actions are really taken by the LLC, but we use CPU
   // 0 here as a stand-in.
@@ -277,6 +288,7 @@ void naive_sampling::prefetcher_cycle_operate()
       CHECKPOINT();
 
       std::fill(phase_done.begin(), phase_done.end(), false);
+      phase_override = false;
 
       // Compute the average IPC
       double ipc = 0;
@@ -504,6 +516,10 @@ void naive_sampling::update_prefetcher()
 
   if (access_counter == champsim::def::power7_explore_epoch) {
     phase_done[CPU] = true;
+  }
+
+  if (access_counter == 5 * champsim::def::power7_explore_epoch) {
+    phase_override = true;
   }
 
   // Set the degrees of our prefetchers

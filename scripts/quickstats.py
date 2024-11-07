@@ -32,12 +32,6 @@ def get_args():
     )
 
     parser.add_argument(
-        "--normalize-to-exp",
-        type=str,
-        help="Suffix of the config to normalize to",
-    )
-
-    parser.add_argument(
         "--normalize-to-exact",
         type=str,
         help="Experiment name to normalize to",
@@ -74,12 +68,33 @@ def get_args():
     )
 
     parser.add_argument(
+        "--plot-by-footprint",
+        type=str,
+        help="Sort the output (and plotted curve) by memory footprint. Expects a file containing a description of the footprint of each trace."
+    )
+
+    parser.add_argument(
         "--quiet", action="store_true", help="Don't print warning messages"
     )
 
     parser.add_argument("--plot-s-curve", type=str, help="Plot the speedup curve")
 
     return parser.parse_args()
+
+trace_footprints = None
+def get_trace_footprint(tracename):
+    if trace_footprints is None:
+        trace_footprints = {}
+
+        with open(args.plot_by_footprint, 'r') as f:
+            for line in f:
+                line = line.split(' ')
+                if len(line) != 2:
+                    continue
+
+                trace_footprints[line[0]] = int(line[1])
+
+    return trace_footprints[tracename]
 
 
 def get_workload_stats():
@@ -109,11 +124,19 @@ def get_workload_stats():
         r"(?P<time>[0-9]+),(?P<config>[0-9]+);\s\[.*\]\s(?P<ipc>[0-9\.]+)"
     )
 
+    load_stats = re.compile(
+        r"cpu[0-9]+_L2C \(cpu(?P<cpu>[0-9]+)\) TOTAL\s+"
+        r"ACCESS:\s+(?P<total>[0-9]+)\s+"
+        r"HIT:\s+(?P<hit>[0-9]+)\s+"
+        r"MISS:\s+(?P<miss>[0-9]+)"
+    )
+
     found_workloads = set()
     config_geomean_ipcs = {}
     config_amean_ipcs = {}
     config_hmean_ipcs = {}
     variances = {}
+    loads = {}
 
     num_instructions = None
     if args.match_length:
@@ -155,6 +178,7 @@ def get_workload_stats():
                 config_amean_ipcs[config_string] = {}
                 config_hmean_ipcs[config_string] = {}
                 variances[config_string] = {}
+                loads[config_string] = {}
 
             config_geomean_ipcs[config_string][workload] = 1
             config_amean_ipcs[config_string][workload] = 0
@@ -163,6 +187,8 @@ def get_workload_stats():
 
             running_ipcs = {}
             running_ipc_idx = None
+
+            loads[config_string][workload] = {}
 
             with open(f"{folder}/{filename}") as f:
 
@@ -197,6 +223,15 @@ def get_workload_stats():
                                 m["ipc"]
                             )
                             workload_cores += 1
+
+                    if m := load_stats.match(line):
+                        m = m.groupdict()
+
+                        loads[config_string][workload][int(m["cpu"])] = {
+                            "total": int(m["total"]),
+                            "hit": int(m["hit"]),
+                            "miss": int(m["miss"]),
+                        }
 
                     if m := config_regex.match(line):
                         m = m.groupdict()
@@ -280,6 +315,7 @@ def get_workload_stats():
         config_amean_ipcs,
         config_hmean_ipcs,
         variances,
+        loads,
     )
 
 
@@ -291,6 +327,7 @@ def print_s_curves(stats):
         config_amean_ipcs,
         config_hmean_ipcs,
         variances,
+        loads,
     ) = stats
 
     # ipcs_to_use = config_geomean_ipcs
@@ -313,9 +350,12 @@ def print_s_curves(stats):
                 / ipcs_to_use[args.plot_s_curve][workload]
             )
 
-    normalized_ipcs, normalized_devs = list(
-        zip(*sorted(zip(normalized_ipcs, normalized_devs)))
-    )
+    if args.plot_by_footprint:
+        pass # TODO
+    else:
+        normalized_ipcs, normalized_devs = list(
+            zip(*sorted(zip(normalized_ipcs, normalized_devs)))
+        )
 
     cap_negatives = False
 
@@ -343,15 +383,21 @@ def print_s_curves(stats):
     # )
 
     text_location = (
-        (1, amean + (max(normalized_ipcs) - min(normalized_ipcs)) / 100, "left", "baseline")
+        (
+            1,
+            amean + (max(normalized_ipcs) - min(normalized_ipcs)) / 100,
+            "left",
+            "baseline",
+        )
         if amean >= 0
         else (
             len(normalized_ipcs),
             amean - (max(normalized_ipcs) - min(normalized_ipcs)) / 100,
             "right",
-            "top"
+            "top",
         )
     )
+    plt.gca().yaxis.set_major_formatter(mtick.PercentFormatter(1.0))
 
     plt.text(
         text_location[0],
@@ -359,14 +405,31 @@ def print_s_curves(stats):
         f"average={amean*100:4.2f}%",
         rotation=0,
         horizontalalignment=text_location[2],
-        verticalalignment=text_location[3]
+        verticalalignment=text_location[3],
     )
-    plt.gca().yaxis.set_major_formatter(mtick.PercentFormatter(1.0))
 
-    # # Plot the variances
+    # # Plot the memory traffic
     # ax2 = plt.twinx()
-    # ax2.plot(normalized_devs, color="g")
-    # ax2.yaxis.set_major_formatter(mtick.PercentFormatter(1.0))
+    # ax2.plot(
+    #     [
+    #         sum(
+    #             [
+    #                 loads[args.plot_s_curve][workload][c]["miss"]
+    #                 for c in loads[args.plot_s_curve][workload]
+    #             ]
+    #         )
+    #         for workload in loads[args.plot_s_curve]
+    #     ],
+    #     color="g",
+    # )
+    # ax2.stem(
+    #     [
+    #         config_amean_ipcs[args.plot_s_curve][w]
+    #         for w in config_amean_ipcs[args.plot_s_curve]
+    #     ],
+    #     "bo",
+    #     basefmt="b",
+    # )
 
     plt.grid(True)
     plt.title(f"Speedups of {args.plot_s_curve} over {args.normalize_to_exact}")
@@ -381,7 +444,16 @@ def print_agg_results(stats):
         config_amean_ipcs,
         config_hmean_ipcs,
         variances,
+        loads,
     ) = stats
+
+    if args.normalize_to_exact and not args.match_workloads:
+        print("Cannot normalize when not matching workloads!")
+        exit(1)
+
+    # Define the averaging function
+    avg_method = (0, lambda x, y: x + y, lambda x, n: x / n)  # amean
+    # avg_method = (1, lambda x, y: x * y, lambda x, n: x ** (1 / n)) # gmean
 
     final_geomeans = {}
     final_ameans = {}
@@ -389,18 +461,47 @@ def print_agg_results(stats):
     standard_devs = {}
     # Compute the average for each configuration across workloads
     for config in config_geomean_ipcs:
-        final_geomeans[config] = 1
-        final_ameans[config] = 0
-        final_hmeans[config] = 0
-        standard_devs[config] = 0
+        final_geomeans[config] = avg_method[0]
+        final_ameans[config] = avg_method[0]
+        final_hmeans[config] = avg_method[0]
+        standard_devs[config] = avg_method[0]
+
+        exp_name = args.normalize_to_exact
 
         num_workloads = 0
         for workload in found_workloads:
             if workload in config_geomean_ipcs[config]:
-                final_geomeans[config] *= config_geomean_ipcs[config][workload]
-                final_ameans[config] += config_amean_ipcs[config][workload]
-                final_hmeans[config] += 1 / config_hmean_ipcs[config][workload]
-                standard_devs[config] += variances[config][workload] ** (1 / 2)
+
+                if args.normalize_to_exact:
+                    final_geomeans[config] = avg_method[1](
+                        final_geomeans[config],
+                        config_geomean_ipcs[config][workload]
+                        / config_geomean_ipcs[args.normalize_to_exact][workload],
+                    )
+                    final_ameans[config] = avg_method[1](
+                        final_ameans[config],
+                        config_amean_ipcs[config][workload]
+                        / config_amean_ipcs[args.normalize_to_exact][workload],
+                    )
+                    final_hmeans[config] = avg_method[1](
+                        final_hmeans[config],
+                        config_hmean_ipcs[config][workload]
+                        / config_hmean_ipcs[args.normalize_to_exact][workload],
+                    )
+                else:
+                    final_geomeans[config] = avg_method[1](
+                        final_geomeans[config], config_geomean_ipcs[config][workload]
+                    )
+                    final_ameans[config] = avg_method[1](
+                        final_ameans[config], config_amean_ipcs[config][workload]
+                    )
+                    final_hmeans[config] = avg_method[1](
+                        final_hmeans[config], config_hmean_ipcs[config][workload]
+                    )
+
+                standard_devs[config] = avg_method[1](
+                    standard_devs[config], variances[config][workload] ** (1 / 2)
+                )
                 num_workloads += 1
 
         if num_workloads == 0:
@@ -410,40 +511,10 @@ def print_agg_results(stats):
             del standard_devs[config]
             continue
 
-        final_geomeans[config] = final_geomeans[config] ** (1 / num_workloads)
-        final_ameans[config] = final_ameans[config] / num_workloads
-        final_hmeans[config] = num_workloads / final_hmeans[config]
-        standard_devs[config] = standard_devs[config] / num_workloads
-
-    raw_geomeans = final_geomeans
-    raw_ameans = final_ameans
-    raw_hmeans = final_hmeans
-
-    if args.normalize_to_exp or args.normalize_to_exact:
-        normalized_geomeans = {}
-        normalized_ameans = {}
-        normalized_hmeans = {}
-        for config in final_geomeans:
-            if args.normalize_to_exp:
-                num_hyphens_in_norm = args.normalize_to_exp.count("-")
-                exp_name = "-".join(
-                    config.split("-")[: -(num_hyphens_in_norm + 1)]
-                    + [args.normalize_to_exp]
-                )
-            elif args.normalize_to_exact:
-                exp_name = args.normalize_to_exact
-            else:
-                assert False and "ERROR!"
-
-            normalized_geomeans[config] = (
-                final_geomeans[config] / final_geomeans[exp_name]
-            )
-            normalized_ameans[config] = final_ameans[config] / final_ameans[exp_name]
-            normalized_hmeans[config] = final_hmeans[config] / final_hmeans[exp_name]
-
-        final_geomeans = normalized_geomeans
-        final_ameans = normalized_ameans
-        final_hmeans = normalized_hmeans
+        final_geomeans[config] = avg_method[2](final_geomeans[config], num_workloads)
+        final_ameans[config] = avg_method[2](final_ameans[config], num_workloads)
+        final_hmeans[config] = avg_method[2](final_hmeans[config], num_workloads)
+        standard_devs[config] = avg_method[2](standard_devs[config], num_workloads)
 
     config_name_len = max([len(c) for c in final_geomeans])
 
@@ -478,13 +549,14 @@ def print_workload_results(stats):
         config_amean_ipcs,
         config_hmean_ipcs,
         variances,
+        loads,
     ) = stats
 
     raw_geomeans = config_geomean_ipcs
     raw_ameans = config_amean_ipcs
     raw_hmeans = config_hmean_ipcs
 
-    if args.normalize_to_exp or args.normalize_to_exact:
+    if args.normalize_to_exact:
         normed_geomeans = {}
         normed_ameans = {}
         normed_hmeans = {}
@@ -498,16 +570,7 @@ def print_workload_results(stats):
                 if w not in found_workloads:
                     continue
 
-                if args.normalize_to_exp:
-                    num_hyphens_in_norm = args.normalize_to_exp.count("-")
-                    exp_name = "-".join(
-                        c.split("-")[: -(num_hyphens_in_norm + 1)]
-                        + [args.normalize_to_exp]
-                    )
-                elif args.normalize_to_exact:
-                    exp_name = args.normalize_to_exact
-                else:
-                    assert False and "ERROR!"
+                exp_name = args.normalize_to_exact
 
                 if w not in config_geomean_ipcs[exp_name]:
                     continue

@@ -106,6 +106,7 @@ private:
     Stats stats = {};
 
     static std::vector<bool> phase_done;
+    static bool phase_override;
     static bool global_phase;
     static uint64_t last_phase_cycle;
     static uint64_t phase_count;
