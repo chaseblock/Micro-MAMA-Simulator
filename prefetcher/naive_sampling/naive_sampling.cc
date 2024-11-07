@@ -46,6 +46,9 @@ bool naive_sampling::low_exploration = false;
 uint64_t naive_sampling::next_gstep = champsim::def::lsteps_per_gstep;
 std::vector<naive_sampling::Config> naive_sampling::prior_best = {};
 
+bool naive_sampling::stale_global_phase;
+std::vector<naive_sampling::Config> naive_sampling::stale_global_config;
+
 double naive_sampling::arbit_rewards[2] = {0, 0};
 double naive_sampling::arbit_n_sel[2] = {0 ,0};
 double naive_sampling::arbit_IPC_norm = 1;
@@ -196,6 +199,7 @@ void naive_sampling::prefetcher_initialize()
 
       phase_done.push_back(false);
       global_config.push_back((Config)0);
+      stale_global_config.push_back((Config)0);
     }
 
     statics_initialized = true;
@@ -206,6 +210,7 @@ void naive_sampling::prefetcher_initialize()
   stale_phase_count = 0;
   last_phase_cycle = 0;
   global_phase = false;
+  stale_global_phase = false;
 
   /* create component prefetchers */
   streamer = new Streamer(intern_);
@@ -269,20 +274,22 @@ void naive_sampling::prefetcher_cycle_operate()
   // 0 here as a stand-in.
   if(CPU == 0) {
 
-    // Update the cycle/instruction counts
-    if (!phase_complete) {
-      CHECKPOINT();
-
+    if (CPU_CYCLE(CPU) - last_phase_cycle < champsim::def::phase_latency) {
       for(size_t i = 0; i < NUM_CPUS; i++) {
         cycle_counts[i] = CPU_CYCLE(i);
         retired_counts[i] = CPU_INSTR(i);
       }
+    }
+
+    // Update the cycle/instruction counts
+    if (!phase_complete) {
+      CHECKPOINT();
 
       last_phase_cycle = CPU_CYCLE(CPU);
 
       CHECKPOINT();
 
-    } else if (CPU_CYCLE(CPU) - last_phase_cycle >= champsim::def::update_latency) {
+    } else if (CPU_CYCLE(CPU) - last_phase_cycle >= champsim::def::phase_latency + champsim::def::update_latency) {
       // Global updates
 
       CHECKPOINT();
@@ -364,6 +371,10 @@ void naive_sampling::prefetcher_cycle_operate()
       low_exploration = (best_config == prior_best);
       prior_best = best_config;
 
+      if(champsim::def::ns_stale_data) {
+        global_phase = stale_global_phase;
+      }
+
       if(phase_count >= next_gstep) {
         if(champsim::def::ns_epsilon_arbit) {
           // Use an epsilon-greedy method to determine local/global for the next timestep
@@ -377,10 +388,10 @@ void naive_sampling::prefetcher_cycle_operate()
           bool explore = ((double)std::rand() / (double)RAND_MAX) < exploration_thresh;
           if(explore) {
             // Exploration means each core chooses its own config
-            global_phase = false;
+            stale_global_phase = false;
           } else {
             // Exploitation means we take the maximum of our known configs
-            global_phase = true;
+            stale_global_phase = true;
           }
 
         } else {
@@ -421,7 +432,7 @@ void naive_sampling::prefetcher_cycle_operate()
             if(cur_util > max_util) 
             {
               max_util = cur_util;
-              global_phase = i;
+              stale_global_phase = i;
             }
           }
         }
@@ -429,8 +440,17 @@ void naive_sampling::prefetcher_cycle_operate()
         next_gstep = phase_count + champsim::def::lsteps_per_gstep;
       }
 
+      if(!champsim::def::ns_stale_data) {
+        global_phase = stale_global_phase;
+      }
+
       if(global_phase) {
         global_config = best_config;
+      }
+
+      // Account for staleness
+      if(champsim::def::ns_stale_data) {
+        std::swap(global_config, stale_global_config);
       }
 
       CHECKPOINT();

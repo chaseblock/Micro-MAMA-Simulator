@@ -1,0 +1,8 @@
+NAME=602.gcc_s-1850B
+TRACE=602.gcc_s-1850B.champsimtrace.xz 602.gcc_s-1850B.champsimtrace.xz 602.gcc_s-1850B.champsimtrace.xz 602.gcc_s-1850B.champsimtrace.xz
+
+NAME=ligra_CF.com-lj.ungraph.gcc_6.3.0_O3.drop_184750M.length_250M
+TRACE=ligra_CF.com-lj.ungraph.gcc_6.3.0_O3.drop_184750M.length_250M.champsimtrace.xz ligra_CF.com-lj.ungraph.gcc_6.3.0_O3.drop_184750M.length_250M.champsimtrace.xz ligra_CF.com-lj.ungraph.gcc_6.3.0_O3.drop_184750M.length_250M.champsimtrace.xz ligra_CF.com-lj.ungraph.gcc_6.3.0_O3.drop_184750M.length_250M.champsimtrace.xz
+
+NAME=654.roms_s-293B
+TRACE=654.roms_s-293B.champsimtrace.xz 654.roms_s-293B.champsimtrace.xz 654.roms_s-293B.champsimtrace.xz 654.roms_s-293B.champsimtrace.xz

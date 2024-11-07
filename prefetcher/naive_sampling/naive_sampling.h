@@ -117,6 +117,10 @@ private:
     static bool low_exploration;
     static std::vector<Config> prior_best;
 
+    // Used when in stale-data mode
+    static bool stale_global_phase;
+    static std::vector<Config> stale_global_config;
+
     static double arbit_rewards[2];
     static double arbit_n_sel[2];
     static double arbit_IPC_norm;
