@@ -68,33 +68,47 @@ def get_args():
     )
 
     parser.add_argument(
-        "--plot-by-footprint",
+        "--plot-footprint",
         type=str,
-        help="Sort the output (and plotted curve) by memory footprint. Expects a file containing a description of the footprint of each trace."
+        help="Sort the output (and plotted curve) by memory footprint. Expects a file containing a description of the footprint of each trace.",
     )
 
     parser.add_argument(
         "--quiet", action="store_true", help="Don't print warning messages"
     )
 
+    parser.add_argument(
+        "--plot-dev", action="store_true", help="Plot the standard deviation"
+    )
+
     parser.add_argument("--plot-s-curve", type=str, help="Plot the speedup curve")
 
     return parser.parse_args()
 
+
 trace_footprints = None
+
+
 def get_trace_footprint(tracename):
+    global trace_footprints
     if trace_footprints is None:
         trace_footprints = {}
 
-        with open(args.plot_by_footprint, 'r') as f:
+        with open(args.plot_footprint, "r") as f:
             for line in f:
-                line = line.split(' ')
+                line = line.split(" ")
                 if len(line) != 2:
                     continue
 
                 trace_footprints[line[0]] = int(line[1])
 
-    return trace_footprints[tracename]
+    if tracename in trace_footprints:
+        return trace_footprints[tracename]
+    else:
+        print(
+            f"!!!WARNING!!! trace {tracename} does not have an entry in the footprints file!"
+        )
+        return 0
 
 
 def get_workload_stats():
@@ -124,19 +138,39 @@ def get_workload_stats():
         r"(?P<time>[0-9]+),(?P<config>[0-9]+);\s\[.*\]\s(?P<ipc>[0-9\.]+)"
     )
 
-    load_stats = re.compile(
+    load_stats1 = re.compile(
+        r"cpu[0-9]+_L1D \(cpu(?P<cpu>[0-9]+)\) TOTAL\s+"
+        r"ACCESS:\s+(?P<total>[0-9]+)\s+"
+        r"HIT:\s+(?P<hit>[0-9]+)\s+"
+        r"MISS:\s+(?P<miss>[0-9]+)"
+    )
+
+    load_stats2 = re.compile(
         r"cpu[0-9]+_L2C \(cpu(?P<cpu>[0-9]+)\) TOTAL\s+"
         r"ACCESS:\s+(?P<total>[0-9]+)\s+"
         r"HIT:\s+(?P<hit>[0-9]+)\s+"
         r"MISS:\s+(?P<miss>[0-9]+)"
     )
 
+    load_stats3 = re.compile(
+        r"LLC \(cpu(?P<cpu>[0-9]+)\) TOTAL\s+"
+        r"ACCESS:\s+(?P<total>[0-9]+)\s+"
+        r"HIT:\s+(?P<hit>[0-9]+)\s+"
+        r"MISS:\s+(?P<miss>[0-9]+)"
+    )
+
+    trace_name_regex = re.compile(
+        r"thread (?P<cpu>[0-9]+) <- .*/(?P<name>.*)\.champsimtrace\.xz"
+    )
+
     found_workloads = set()
+    config_core_ipcs = {}
     config_geomean_ipcs = {}
     config_amean_ipcs = {}
     config_hmean_ipcs = {}
     variances = {}
     loads = {}
+    footprints = {}
 
     num_instructions = None
     if args.match_length:
@@ -174,12 +208,15 @@ def get_workload_stats():
             found_workloads.add(workload)
 
             if config_string not in config_geomean_ipcs:
+                config_core_ipcs[config_string] = {}
                 config_geomean_ipcs[config_string] = {}
                 config_amean_ipcs[config_string] = {}
                 config_hmean_ipcs[config_string] = {}
                 variances[config_string] = {}
                 loads[config_string] = {}
+                footprints[config_string] = {}
 
+            config_core_ipcs[config_string][workload] = {}
             config_geomean_ipcs[config_string][workload] = 1
             config_amean_ipcs[config_string][workload] = 0
             config_hmean_ipcs[config_string][workload] = 0
@@ -189,6 +226,7 @@ def get_workload_stats():
             running_ipc_idx = None
 
             loads[config_string][workload] = {}
+            footprints[config_string][workload] = {}
 
             with open(f"{folder}/{filename}") as f:
 
@@ -198,6 +236,9 @@ def get_workload_stats():
                     ):
                         m = m.groupdict()
 
+                        config_core_ipcs[config_string][workload][int(m["cpu"])] = (
+                            float(m["ipc"])
+                        )
                         config_geomean_ipcs[config_string][workload] *= float(m["ipc"])
                         config_amean_ipcs[config_string][workload] += float(m["ipc"])
                         config_hmean_ipcs[config_string][workload] += 1 / float(
@@ -213,6 +254,9 @@ def get_workload_stats():
                         instrs = (int(m["intrs"]) // multiple_of) * multiple_of
 
                         if instrs == num_instructions:
+                            config_core_ipcs[config_string][workload][int(m["cpu"])] = (
+                                float(m["ipc"])
+                            )
                             config_geomean_ipcs[config_string][workload] *= float(
                                 m["ipc"]
                             )
@@ -224,14 +268,51 @@ def get_workload_stats():
                             )
                             workload_cores += 1
 
-                    if m := load_stats.match(line):
+                    if m := load_stats1.match(line):
+                        m = m.groupdict()
+                        cpu = int(m["cpu"])
+
+                        if cpu not in loads[config_string][workload]:
+                            loads[config_string][workload][cpu] = {}
+
+                        loads[config_string][workload][cpu]["l1_total"] = int(
+                            m["total"]
+                        )
+                        loads[config_string][workload][cpu]["l1_hit"] = int(m["hit"])
+                        loads[config_string][workload][cpu]["l1_miss"] = int(m["miss"])
+
+                    if m := load_stats2.match(line):
+                        m = m.groupdict()
+                        cpu = int(m["cpu"])
+
+                        if cpu not in loads[config_string][workload]:
+                            loads[config_string][workload][cpu] = {}
+
+                        loads[config_string][workload][cpu]["l2_total"] = int(
+                            m["total"]
+                        )
+                        loads[config_string][workload][cpu]["l2_hit"] = int(m["hit"])
+                        loads[config_string][workload][cpu]["l2_miss"] = int(m["miss"])
+
+                    if m := load_stats3.match(line):
+                        m = m.groupdict()
+                        cpu = int(m["cpu"])
+
+                        if cpu not in loads[config_string][workload]:
+                            loads[config_string][workload][cpu] = {}
+
+                        loads[config_string][workload][cpu]["llc_total"] = int(
+                            m["total"]
+                        )
+                        loads[config_string][workload][cpu]["llc_hit"] = int(m["hit"])
+                        loads[config_string][workload][cpu]["llc_miss"] = int(m["miss"])
+
+                    if args.plot_footprint and (m := trace_name_regex.match(line)):
                         m = m.groupdict()
 
-                        loads[config_string][workload][int(m["cpu"])] = {
-                            "total": int(m["total"]),
-                            "hit": int(m["hit"]),
-                            "miss": int(m["miss"]),
-                        }
+                        footprints[config_string][workload][int(m["cpu"])] = (
+                            get_trace_footprint(m["name"])
+                        )
 
                     if m := config_regex.match(line):
                         m = m.groupdict()
@@ -267,17 +348,39 @@ def get_workload_stats():
                         for idx in running_ipcs
                     ]
 
+                    if args.normalize_var:
+                        corewise_vars = [
+                            corewise_vars[idx] / (corewise_avgs[idx] ** 2)
+                            for idx in running_ipcs
+                        ]
+
                     avg_variance = sum(corewise_vars) / len(corewise_vars)
 
                     variances[config_string][workload] = avg_variance
 
-                    if args.normalize_var:
-                        variances[config_string][workload] /= config_amean_ipcs[
-                            config_string
-                        ][workload]
-
                 else:
                     variances[config_string][workload] = 0
+
+                if args.plot_footprint:
+                    footprints[config_string][workload]["range"] = max(
+                        footprints[config_string][workload].values()
+                    ) - min(footprints[config_string][workload].values())
+
+                    footprints[config_string][workload]["sum"] = sum(
+                        footprints[config_string][workload].values()
+                    )
+
+                loads[config_string][workload]["sum"] = {
+                    k: sum(
+                        [
+                            loads[config_string][workload][c][k]
+                            for c in loads[config_string][workload]
+                        ]
+                    )
+                    for k in loads[config_string][workload][
+                        next(iter(loads[config_string][workload]))
+                    ]
+                }
 
             else:
                 del config_geomean_ipcs[config_string][workload]
@@ -311,11 +414,13 @@ def get_workload_stats():
 
     return (
         found_workloads,
+        config_core_ipcs,
         config_geomean_ipcs,
         config_amean_ipcs,
         config_hmean_ipcs,
         variances,
         loads,
+        footprints,
     )
 
 
@@ -323,11 +428,13 @@ def print_s_curves(stats):
 
     (
         found_workloads,
+        config_core_ipcs,
         config_geomean_ipcs,
         config_amean_ipcs,
         config_hmean_ipcs,
         variances,
         loads,
+        footprints,
     ) = stats
 
     # ipcs_to_use = config_geomean_ipcs
@@ -335,7 +442,8 @@ def print_s_curves(stats):
     # ipcs_to_use = config_hmean_ipcs
 
     normalized_ipcs = []
-    normalized_devs = []
+    devs = []
+    sorted_stats = []
     for workload in ipcs_to_use[args.plot_s_curve]:
         if workload in ipcs_to_use[args.normalize_to_exact]:
             normalized_ipcs.append(
@@ -345,17 +453,43 @@ def print_s_curves(stats):
             )
 
             # Normalize variance to IPC
-            normalized_devs.append(
-                (variances[args.plot_s_curve][workload] ** (1 / 2))
-                / ipcs_to_use[args.plot_s_curve][workload]
-            )
+            devs.append(variances[args.plot_s_curve][workload] ** (1 / 2))
 
-    if args.plot_by_footprint:
-        pass # TODO
-    else:
-        normalized_ipcs, normalized_devs = list(
-            zip(*sorted(zip(normalized_ipcs, normalized_devs)))
-        )
+            if args.plot_footprint:
+                # sorted_stats.append(
+                #     max(config_core_ipcs[args.plot_s_curve][workload].values())
+                #     / min(config_core_ipcs[args.plot_s_curve][workload].values())
+                # )
+                
+                
+                # sorted_stats.append(footprints[args.plot_s_curve][workload]["sum"])
+                sorted_stats.append(
+                    min(
+                        footprints[args.plot_s_curve][workload][c]
+                        for c in footprints[args.plot_s_curve][workload]
+                        if c != "sum"
+                    )
+                )
+                
+                # sorted_stats.append(ipcs_to_use[args.plot_s_curve][workload])
+                # sorted_stats.append(
+                #     loads[
+                #         "het.4-64-8-16-1024-12-40-3-3-8192-10-12-12-120-32-32-32-100-3200-1-4-no"
+                #     ][workload]["sum"]["llc_miss"]
+                #     / loads[
+                #         "het.4-64-8-16-1024-12-40-3-3-8192-10-12-12-120-32-32-32-100-3200-1-4-no"
+                #     ][workload]["sum"]["llc_total"]
+                # )
+            else:
+                sorted_stats.append(0)
+
+    # normalized_ipcs, devs, sorted_stats = list(
+    #     zip(*sorted(zip(normalized_ipcs, devs, sorted_stats)))
+    # )
+
+    sorted_stats, normalized_ipcs, devs = list(
+        zip(*sorted(zip(sorted_stats, normalized_ipcs, devs)))
+    )
 
     cap_negatives = False
 
@@ -391,13 +525,17 @@ def print_s_curves(stats):
         )
         if amean >= 0
         else (
-            len(normalized_ipcs),
+            len(normalized_ipcs)-1,
             amean - (max(normalized_ipcs) - min(normalized_ipcs)) / 100,
             "right",
             "top",
         )
     )
     plt.gca().yaxis.set_major_formatter(mtick.PercentFormatter(1.0))
+    plt.grid(True)
+    plt.ylabel('Speedup (%)')
+    plt.xlabel('Workload Index')
+    plt.tight_layout()
 
     plt.text(
         text_location[0],
@@ -408,31 +546,20 @@ def print_s_curves(stats):
         verticalalignment=text_location[3],
     )
 
-    # # Plot the memory traffic
-    # ax2 = plt.twinx()
-    # ax2.plot(
-    #     [
-    #         sum(
-    #             [
-    #                 loads[args.plot_s_curve][workload][c]["miss"]
-    #                 for c in loads[args.plot_s_curve][workload]
-    #             ]
-    #         )
-    #         for workload in loads[args.plot_s_curve]
-    #     ],
-    #     color="g",
-    # )
-    # ax2.stem(
-    #     [
-    #         config_amean_ipcs[args.plot_s_curve][w]
-    #         for w in config_amean_ipcs[args.plot_s_curve]
-    #     ],
-    #     "bo",
-    #     basefmt="b",
-    # )
+    # Plot the stats
+    if args.plot_footprint:
+        ax2 = plt.twinx()
+        ax2.plot(sorted_stats)
+        ax2.set_ylabel("Stat of Choice")
+    elif args.plot_dev:
+        ax2 = plt.twinx()
+        ax2.plot(devs)
+        ax2.set_ylabel("Standard Deviation")
 
-    plt.grid(True)
-    plt.title(f"Speedups of {args.plot_s_curve} over {args.normalize_to_exact}")
+    shortnames = [name.split('-')[-1] for name in [args.plot_s_curve, args.normalize_to_exact]]
+    shortnames = [name if name != 'naive_ducb2' else 'μMama' for name in shortnames]
+
+    # plt.title(f"Speedups of {shortnames[0]} over {shortnames[1]}")
     plt.savefig("s_curve.pdf")
 
 
@@ -440,11 +567,13 @@ def print_agg_results(stats):
 
     (
         found_workloads,
+        config_core_ipcs,
         config_geomean_ipcs,
         config_amean_ipcs,
         config_hmean_ipcs,
         variances,
         loads,
+        footprints,
     ) = stats
 
     if args.normalize_to_exact and not args.match_workloads:
@@ -545,11 +674,13 @@ def print_workload_results(stats):
 
     (
         found_workloads,
+        config_core_ipcs,
         config_geomean_ipcs,
         config_amean_ipcs,
         config_hmean_ipcs,
         variances,
         loads,
+        footprints,
     ) = stats
 
     raw_geomeans = config_geomean_ipcs

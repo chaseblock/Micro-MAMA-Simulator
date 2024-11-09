@@ -12,6 +12,8 @@ import re
 import itertools
 import json
 import copy
+import time
+import threading
 
 # TODO: figure out how to get this to run different configurations without having to duplicate config files for
 #       each prefetcher, etc.
@@ -111,6 +113,15 @@ def parse_arguments():
         "--nice-user",
         action="store_true",
         help="Use nice_user (low-priority) setting when using condor",
+    )
+    parser.add_argument(
+        "--ssh",
+        type=str,
+        nargs="+",
+        help="Machines to connect to over ssh in order to run experiments",
+    )
+    parser.add_argument(
+        "--nt", type=int, default=1, help="Number of threads to use per remote machine"
     )
 
     args = parser.parse_args()
@@ -395,10 +406,15 @@ def prepare_simulation_commands(
     else:
         for sim_name in test_params:
             for trace_set in trace_sets:
-                binary = f"{compile_root}/bin/champsim-{sim_name}"
-                commands[f"{sim_name}:{trace_set}"] = (
-                    f'{binary} -w {warmup} -i {instrs} {" ".join([tracedir + "/" + trace for trace in trace_sets[trace_set]])}'
-                )
+                if sim_name != "":
+                    binary = f"{compile_root}/bin/champsim-{sim_name}"
+                    commands[f"{sim_name}:{trace_set}"] = (
+                        f'{binary} -w {warmup} -i {instrs} {" ".join([tracedir + "/" + trace for trace in trace_sets[trace_set]])}'
+                    )
+                else:
+                    commands[trace_set] = (
+                        f'{compile_root}/bin/champsim -w {warmup} -i {instrs} {" ".join([tracedir + "/" + trace for trace in trace_sets[trace_set]])}'
+                    )
 
     return commands, trace_sets
 
@@ -475,19 +491,154 @@ def create_condor_jobfile(
             f.write("\n")
 
 
+def run_ssh_jobs(
+    machines: list[str],
+    nt: int,
+    commands,
+    sim_root: str,
+    trace_dir: str,
+    outputs_root: str,
+):
+    """
+    Run the provided commands on the remote machines.
+
+    Use a reverse-proxy style connection to mount local
+    folders on the remote machines so that their results
+    end up back here.
+    """
+
+    # For each machine, mount the necessary local files
+    procs = []
+    for i, m in enumerate(machines):
+
+        print("Configuring sshd on remote machine...")
+
+        # Connect once to add the machine to the known hosts file
+        subprocess.run(
+            f"ssh -o StrictHostKeyChecking=no blocked@{m} -x test".split(" ")
+        )
+
+        # Increase the number of concurrent connections that this machine will support
+        subprocess.run(
+            f"ssh blocked@{m} -x ".split(" ")
+            + [
+                "sudo sed -i -e 's/.*MaxStartups.*/MaxStartups 256/' /etc/ssh/sshd_config && "
+                "sudo sed -i -e 's/.*MaxSessions.*/MaxSessions 256/' /etc/ssh/sshd_config && "
+                "sudo systemctl restart ssh"
+            ]
+        )
+        time.sleep(0.5)
+
+        # Ensure that each machine has sshfs installed
+        print("Installing sshfs on remote machine...")
+        subprocess.run(
+            f"ssh blocked@{m} -x sudo apt update".split(" "), capture_output=True
+        )
+        subprocess.run(
+            f"ssh blocked@{m} -x sudo apt install sshfs".split(" "), capture_output=True
+        )
+
+        print(f"Mounting sim root ({sim_root}) on remote machine...")
+
+        # sftp_location = "/usr/lib/openssh/sftp-server"
+        sftp_location = "/usr/libexec/openssh/sftp-server"
+
+        # Mount the simulation root
+        i = i + 34567
+        procs.append(subprocess.Popen(f"ncat -l -p {i} -e {sftp_location}".split(" ")))
+        time.sleep(1)
+        procs.append(
+            subprocess.Popen(
+                f"ssh -t -R {i+256}:localhost:{i} blocked@{m} -x".split(" ")
+                + [
+                    f"mkdir -p sim_root; sshfs localhost:{sim_root} sim_root -o directport={i+256};"
+                ]
+            )
+        )
+
+        print(f"Mounting traces ({trace_dir}) on remote machine...")
+
+        # Mount the trace root
+        i += 1024
+        procs.append(subprocess.Popen(f"ncat -l -p {i} -e {sftp_location}".split(" ")))
+        time.sleep(1)
+        procs.append(
+            subprocess.Popen(
+                f"ssh -t -R {i+256}:localhost:{i} blocked@{m} -x".split(" ")
+                + [
+                    f"mkdir -p traces; sshfs localhost:{trace_dir} traces -o directport={i+256};"
+                ]
+            )
+        )
+
+    for trace_set in commands:
+        commands[trace_set] = (
+            commands[trace_set]
+            .replace(sim_root, "sim_root")
+            .replace(trace_dir, "traces")
+        )
+
+    outputs_root = outputs_root.replace(sim_root, "sim_root")
+
+    # Spawn a number of threads to handle each simulation, and do some amount of work-sharing
+    def run_commands(m: str):
+        while len(commands) > 0:
+            next_trace_set = next(iter(commands))
+            next_command = commands.pop(next_trace_set)
+
+            print(f"Running trace {next_trace_set} on machine {m}")
+            # print(f"  command: {next_command}")
+            # print(f"  output: {outputs_root}/{next_trace_set}.out")
+            # print(f"  error: {outputs_root}/{next_trace_set}.err")
+
+            final_command = f"ssh blocked@{m} -x".split(" ") + [
+                f"{next_command}"
+                f" > {outputs_root}/{next_trace_set}.out"
+                f" 2> {outputs_root}/{next_trace_set}.err"
+            ]
+            # print(f"  total cmd: {final_command}")
+
+            rc = subprocess.run(
+                final_command,
+                capture_output=True,
+            )
+
+    threads = []
+    for m in machines:
+        for i in range(nt):
+            #  actually spawn the threads
+            t = threading.Thread(target=run_commands, args=(m,))
+            t.start()
+            threads.append(t)
+
+            time.sleep(1)
+
+    for t in threads:
+        t.join()
+
+    for proc in procs:
+        try:
+            proc.kill()
+        except:
+            pass
+
+
 if __name__ == "__main__":
     args = parse_arguments()
 
     # Determine important paths
-    project_root = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
+    project_root = os.path.realpath(
+        os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
+    )
     sim_name = f'{args.name}-{datetime.datetime.now().strftime("%Y-%m-%d-%H%M%S")}'
     if args.sim_root is None:
         sim_root = f"{project_root}/sims/{sim_name}"
     else:
         sim_root = f"{os.path.realpath(args.sim_root)}/{sim_name}"
-    outputs_root = f"{sim_root}/outputs"
-    tracedir = f"{project_root}/traces"
-    compile_root = f"{sim_root}/build"
+    sim_root = os.path.realpath(sim_root)
+    outputs_root = os.path.realpath(f"{sim_root}/outputs")
+    tracedir = os.path.realpath(f"{project_root}/traces")
+    compile_root = os.path.realpath(f"{sim_root}/build")
 
     if not args.dry_run:
         # Make the compilation path
@@ -576,6 +727,13 @@ if __name__ == "__main__":
                 )
                 if rc.returncode != 0:
                     raise Exception("!ERROR! Could not submit condor jobs!")
+            if args.ssh:
+                print("Running simulations on remote machines!")
+
+                run_ssh_jobs(
+                    args.ssh, args.nt, commands, sim_root, tracedir, outputs_root
+                )
+
             else:
                 num_errors = 0
                 for trace_set in commands:
