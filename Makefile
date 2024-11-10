@@ -271,7 +271,8 @@ endif
 
 # Give the test executable some additional options
 $(test_main_name): override CPPFLAGS += -DCHAMPSIM_TEST_BUILD
-$(test_main_name): override CXXFLAGS += -g3 -Og
+# $(test_main_name): override CXXFLAGS += -g3 -Og
+$(test_main_name): override CXXFLAGS += -O3
 $(test_main_name): override LDLIBS += -lCatch2Main -lCatch2
 
 # Associate objects with executables

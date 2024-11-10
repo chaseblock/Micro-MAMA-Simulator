@@ -105,6 +105,14 @@ private:
 
     Stats stats = {};
 
+    struct global_context {
+        std::vector<config_record> global_rewards;
+        
+        double arbit_rewards[2];
+        double arbit_n_sel[2];
+        double arbit_IPC_norm;
+    };
+
     static std::vector<bool> phase_done;
     static bool phase_override;
     static bool global_phase;
@@ -112,18 +120,17 @@ private:
     static uint64_t phase_count;
     static uint64_t next_gstep;
     static std::vector<Config> global_config;
-    static std::vector<config_record> global_rewards;
     static bool statics_initialized;
     static bool low_exploration;
     static std::vector<Config> prior_best;
+    static std::vector<global_context> contexts;
+    static uint64_t context;
 
     // Used when in stale-data mode
     static bool stale_global_phase;
     static std::vector<Config> stale_global_config;
-
-    static double arbit_rewards[2];
-    static double arbit_n_sel[2];
-    static double arbit_IPC_norm;
+    
+    static uint64_t stale_context;
 
     std::vector<double> reward_vec;
     std::vector<double> num_d_sel_vec;
@@ -155,6 +162,7 @@ private:
     ip_stride *stride_pref;
     Streamer *streamer;
 
+    void update_context();
     void update_prefetcher();
     Config get_winner_config();
     

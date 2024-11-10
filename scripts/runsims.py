@@ -593,6 +593,7 @@ def run_ssh_jobs(
 
             final_command = f"ssh blocked@{m} -x".split(" ") + [
                 f"{next_command}"
+                f" < /dev/null"
                 f" > {outputs_root}/{next_trace_set}.out"
                 f" 2> {outputs_root}/{next_trace_set}.err"
             ]

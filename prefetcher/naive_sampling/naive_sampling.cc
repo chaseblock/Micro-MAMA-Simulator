@@ -36,7 +36,6 @@ bool naive_sampling::global_phase;
 uint64_t naive_sampling::last_phase_cycle;
 uint64_t naive_sampling::phase_count;
 std::vector<naive_sampling::Config> naive_sampling::global_config;
-std::vector<naive_sampling::config_record> naive_sampling::global_rewards;
 std::vector<uint64_t> naive_sampling::cycle_counts;
 std::vector<uint64_t> naive_sampling::retired_counts;
 std::vector<uint64_t> naive_sampling::core_insts_retired;
@@ -49,9 +48,9 @@ std::vector<naive_sampling::Config> naive_sampling::prior_best = {};
 bool naive_sampling::stale_global_phase;
 std::vector<naive_sampling::Config> naive_sampling::stale_global_config;
 
-double naive_sampling::arbit_rewards[2] = {0, 0};
-double naive_sampling::arbit_n_sel[2] = {0 ,0};
-double naive_sampling::arbit_IPC_norm = 1;
+std::vector<naive_sampling::global_context> naive_sampling::contexts;
+uint64_t naive_sampling::context = 0;
+uint64_t naive_sampling::stale_context = 0;
 
 std::string naive_sampling::get_config_string(Config cfg)
 {
@@ -171,6 +170,22 @@ uint32_t naive_sampling::get_stride_degree(Config cfg)
   }
 }
 
+/**
+ * Currently implemented as a linear division based on LLC MSHR occupancy.
+ */
+void naive_sampling::update_context()
+{
+  double memory_utilization = 0;
+  try {
+    memory_utilization = average_mshr_occupancy("LLC");
+  } catch(out_of_range& e) {
+    std::cerr << "'LLC' MSHR occupancy not found while updating context! (cycle " << CPU_CYCLE(CPU) << ")" << std::endl;
+  }
+  uint16_t idx = (uint16_t)(memory_utilization * champsim::def::umama_num_contexts);
+  stale_context = context;
+  context = idx;
+}
+
 void naive_sampling::prefetcher_initialize()
 {
   // Select allowable configs
@@ -201,6 +216,19 @@ void naive_sampling::prefetcher_initialize()
       global_config.push_back((Config)0);
       stale_global_config.push_back((Config)0);
     }
+
+    for (size_t i = 0; i < champsim::def::umama_num_contexts; i++) {
+      global_context c;
+      c.arbit_rewards[0] = 0;
+      c.arbit_rewards[1] = 0;
+      c.arbit_n_sel[0] = 0;
+      c.arbit_n_sel[1] = 0;
+      c.arbit_IPC_norm = 1;
+
+      contexts.push_back(c);
+    }
+
+    update_context();
 
     statics_initialized = true;
   }
@@ -279,6 +307,8 @@ void naive_sampling::prefetcher_cycle_operate()
         cycle_counts[i] = CPU_CYCLE(i);
         retired_counts[i] = CPU_INSTR(i);
       }
+
+      update_context();
     }
 
     // Update the cycle/instruction counts
@@ -317,10 +347,18 @@ void naive_sampling::prefetcher_cycle_operate()
 
       // Determine whether the current configuration exists in the global tracker
       bool found_entry = false;
-      for (auto& i : global_rewards) {
-        // Decay all entries
-        i.n = i.n * gamma;
-
+      auto& global_reward_update_set = champsim::def::ns_stale_data 
+                                      ? contexts[stale_context].global_rewards 
+                                      : contexts[context].global_rewards;
+      
+      // Decay all entries
+      for (auto& c : contexts) {
+        for (auto& i : c.global_rewards) {
+          i.n = i.n * gamma;
+        }
+      }
+      
+      for (auto& i : global_reward_update_set) {
         if (i.conf == global_config) {
           found_entry = true;
 
@@ -338,22 +376,22 @@ void naive_sampling::prefetcher_cycle_operate()
 
       // Insert a new entry if it does not exist
       if (!found_entry) {
-        if (global_rewards.size() < champsim::def::ns_global_buf_size) {
-          global_rewards.push_back(config_record{1, ipc, global_config});
+        if (global_reward_update_set.size() < champsim::def::ns_global_buf_size) {
+          global_reward_update_set.push_back(config_record{1, ipc, global_config});
         } else {
           size_t min_idx = 0;
-          double min_ipc = global_rewards[0].ipc;
+          double min_ipc = global_reward_update_set[0].ipc;
 
-          for (size_t i = 1; i < global_rewards.size(); i++) {
-            if (global_rewards[i].ipc < min_ipc) {
+          for (size_t i = 1; i < global_reward_update_set.size(); i++) {
+            if (global_reward_update_set[i].ipc < min_ipc) {
               min_idx = i;
-              min_ipc = global_rewards[i].ipc;
+              min_ipc = global_reward_update_set[i].ipc;
             }
           }
 
           // Replace the least useful entry with the new one
           if(min_ipc < ipc) {
-            global_rewards[min_idx] = config_record{1, ipc, global_config};
+            global_reward_update_set[min_idx] = config_record{1, ipc, global_config};
           }
         }
       }
@@ -362,7 +400,9 @@ void naive_sampling::prefetcher_cycle_operate()
 
       phase_count++;
 
-      auto best_entry = std::max_element(global_rewards.begin(), global_rewards.end(), [](auto a, auto b) {
+      auto& global_reward_set = contexts[context].global_rewards;
+
+      auto best_entry = std::max_element(global_reward_set.begin(), global_reward_set.end(), [](auto a, auto b) {
         return a.ipc < b.ipc;
       });
 
@@ -398,35 +438,54 @@ void naive_sampling::prefetcher_cycle_operate()
           // Use DUCB to determine local/global for the next timestep
 
           // Update the global value tracker with the reward from this step
-          for(auto& n : arbit_n_sel) {
-            n *= champsim::def::ns_arbit_gamma;
+          for(auto& c : contexts) {
+            for(auto& n : c.arbit_n_sel) {
+              n *= champsim::def::ns_arbit_gamma;
+            }
           }
+
+          auto& arbit_rewards_update_set = champsim::def::ns_stale_data 
+                                          ? contexts[stale_context].arbit_rewards 
+                                          : contexts[context].arbit_rewards;
+          auto& arbit_n_update_set = champsim::def::ns_stale_data 
+                                          ? contexts[stale_context].arbit_n_sel 
+                                          : contexts[context].arbit_n_sel;
+          auto& arbit_norm = champsim::def::ns_stale_data 
+                                          ? contexts[stale_context].arbit_IPC_norm 
+                                          : contexts[context].arbit_IPC_norm;
+
           if(global_phase) {
-            arbit_rewards[global_phase] = best_entry->ipc; // The value of the global arm is always the value of the best configuration in it
+            arbit_rewards_update_set[global_phase] = best_entry->ipc; // The value of the global arm is always the value of the best configuration in it
           } else {
             // The value of the local exploration is some averaged value over time
-            arbit_rewards[global_phase] = (arbit_rewards[global_phase] * arbit_n_sel[global_phase] + ipc / arbit_IPC_norm) / (arbit_n_sel[global_phase] + 1);
+            arbit_rewards_update_set[global_phase] = (
+                                                      arbit_rewards_update_set[global_phase] * arbit_n_update_set[global_phase] 
+                                                      + ipc / arbit_norm
+                                                     ) / (arbit_n_update_set[global_phase] + 1);
           }
-          arbit_n_sel[global_phase] += 1;
+          arbit_n_update_set[global_phase] += 1;
+
+          auto& arbit_reward_set = contexts[context].arbit_rewards;
+          auto& arbit_n_set = contexts[context].arbit_n_sel;
 
           // Normalize the rewards
-          if(arbit_rewards[0] > 0.00001 && arbit_rewards[1] > 0.00001) {
-            double avg_arbit_rew = (arbit_rewards[0] + arbit_rewards[1]) / 2;
-            arbit_IPC_norm *= avg_arbit_rew;
-            for(auto& v : arbit_rewards) {
+          if(arbit_reward_set[0] > 0.00001 && arbit_reward_set[1] > 0.00001) {
+            double avg_arbit_rew = (arbit_reward_set[0] + arbit_reward_set[1]) / 2;
+            arbit_norm *= avg_arbit_rew;
+            for(auto& v : arbit_reward_set) {
               v /= avg_arbit_rew;
             }
           }
 
           // Determine whether we use the top global performer or explore during the next time step
           double max_util = -0.0001;
-          double t = arbit_n_sel[0] + arbit_n_sel[1];
+          double t = arbit_n_set[0] + arbit_n_set[1];
           for(uint32_t i = 0; i < 2; ++i) {
             double cur_util;
-            if(arbit_n_sel[i] < 0.00001) {
+            if(arbit_n_set[i] < 0.00001) {
               cur_util = 1000000000000;
             } else {
-              cur_util = arbit_rewards[i] + champsim::def::arbit_exploration_bonus * std::sqrt(std::log(t) / arbit_n_sel[i]);
+              cur_util = arbit_reward_set[i] + champsim::def::arbit_exploration_bonus * std::sqrt(std::log(t) / arbit_n_set[i]);
             }
 
             if(cur_util > max_util) 

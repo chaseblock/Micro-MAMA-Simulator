@@ -20,6 +20,7 @@
 #include <cassert>
 #include <cmath>
 #include <iomanip>
+#include <iostream>
 #include <map>
 #include <numeric>
 #include <fmt/core.h>

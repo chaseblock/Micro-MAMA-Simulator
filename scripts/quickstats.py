@@ -171,6 +171,7 @@ def get_workload_stats():
     variances = {}
     loads = {}
     footprints = {}
+    set_compositions = {}
 
     num_instructions = None
     if args.match_length:
@@ -215,6 +216,7 @@ def get_workload_stats():
                 variances[config_string] = {}
                 loads[config_string] = {}
                 footprints[config_string] = {}
+                set_compositions[config_string] = {}
 
             config_core_ipcs[config_string][workload] = {}
             config_geomean_ipcs[config_string][workload] = 1
@@ -227,6 +229,8 @@ def get_workload_stats():
 
             loads[config_string][workload] = {}
             footprints[config_string][workload] = {}
+
+            set_compositions[config_string][workload] = []
 
             with open(f"{folder}/{filename}") as f:
 
@@ -307,12 +311,15 @@ def get_workload_stats():
                         loads[config_string][workload][cpu]["llc_hit"] = int(m["hit"])
                         loads[config_string][workload][cpu]["llc_miss"] = int(m["miss"])
 
-                    if args.plot_footprint and (m := trace_name_regex.match(line)):
+                    if m := trace_name_regex.match(line):
                         m = m.groupdict()
 
-                        footprints[config_string][workload][int(m["cpu"])] = (
-                            get_trace_footprint(m["name"])
-                        )
+                        set_compositions[config_string][workload].append(m["name"])
+
+                        if args.plot_footprint:
+                            footprints[config_string][workload][int(m["cpu"])] = (
+                                get_trace_footprint(m["name"])
+                            )
 
                     if m := config_regex.match(line):
                         m = m.groupdict()
@@ -421,6 +428,7 @@ def get_workload_stats():
         variances,
         loads,
         footprints,
+        set_compositions,
     )
 
 
@@ -435,6 +443,7 @@ def print_s_curves(stats):
         variances,
         loads,
         footprints,
+        set_compositions,
     ) = stats
 
     # ipcs_to_use = config_geomean_ipcs
@@ -444,6 +453,7 @@ def print_s_curves(stats):
     normalized_ipcs = []
     devs = []
     sorted_stats = []
+    workload_traces = {}
     for workload in ipcs_to_use[args.plot_s_curve]:
         if workload in ipcs_to_use[args.normalize_to_exact]:
             normalized_ipcs.append(
@@ -455,14 +465,16 @@ def print_s_curves(stats):
             # Normalize variance to IPC
             devs.append(variances[args.plot_s_curve][workload] ** (1 / 2))
 
+            workload_traces[workload] = [
+                name.replace("parsec_2.1.", "")
+                .replace(".length_250M", "")
+                .replace("ligra_", "")
+                .replace(".gcc_6.3.0_O3", "")
+                .replace("-lj.ungraph", "")
+                for name in set_compositions[args.plot_s_curve][workload]
+            ]
+
             if args.plot_footprint:
-                # sorted_stats.append(
-                #     max(config_core_ipcs[args.plot_s_curve][workload].values())
-                #     / min(config_core_ipcs[args.plot_s_curve][workload].values())
-                # )
-                
-                
-                # sorted_stats.append(footprints[args.plot_s_curve][workload]["sum"])
                 sorted_stats.append(
                     min(
                         footprints[args.plot_s_curve][workload][c]
@@ -470,22 +482,8 @@ def print_s_curves(stats):
                         if c != "sum"
                     )
                 )
-                
-                # sorted_stats.append(ipcs_to_use[args.plot_s_curve][workload])
-                # sorted_stats.append(
-                #     loads[
-                #         "het.4-64-8-16-1024-12-40-3-3-8192-10-12-12-120-32-32-32-100-3200-1-4-no"
-                #     ][workload]["sum"]["llc_miss"]
-                #     / loads[
-                #         "het.4-64-8-16-1024-12-40-3-3-8192-10-12-12-120-32-32-32-100-3200-1-4-no"
-                #     ][workload]["sum"]["llc_total"]
-                # )
             else:
                 sorted_stats.append(0)
-
-    # normalized_ipcs, devs, sorted_stats = list(
-    #     zip(*sorted(zip(normalized_ipcs, devs, sorted_stats)))
-    # )
 
     sorted_stats, normalized_ipcs, devs = list(
         zip(*sorted(zip(sorted_stats, normalized_ipcs, devs)))
@@ -506,15 +504,14 @@ def print_s_curves(stats):
     amean = amean / len(normalized_ipcs)
 
     plt.axhline(y=0, color="k")
-    # plt.axhline(y=gmean, color="r", linestyle="dashed", label="geomean")
     plt.axhline(y=amean, color="r", linestyle="dashed", label="amean")
-    plt.stem(normalized_ipcs, "ko", basefmt="k")
-    # plt.text(
-    #     1,
-    #     gmean + (max(normalized_ipcs) - min(normalized_ipcs)) / 100,
-    #     f"gmean={gmean*100:4.2f}%",
-    #     rotation=0,
-    # )
+    plt.stem(
+        [", ".join(workload_traces[k]) for k in workload_traces],
+        normalized_ipcs,
+        "ko",
+        basefmt="k",
+    )
+    plt.xticks(rotation=60, fontsize=4, ha="right")
 
     text_location = (
         (
@@ -525,7 +522,7 @@ def print_s_curves(stats):
         )
         if amean >= 0
         else (
-            len(normalized_ipcs)-1,
+            len(normalized_ipcs) - 1,
             amean - (max(normalized_ipcs) - min(normalized_ipcs)) / 100,
             "right",
             "top",
@@ -533,9 +530,11 @@ def print_s_curves(stats):
     )
     plt.gca().yaxis.set_major_formatter(mtick.PercentFormatter(1.0))
     plt.grid(True)
-    plt.ylabel('Speedup (%)')
-    plt.xlabel('Workload Index')
-    plt.tight_layout()
+    plt.ylabel("Speedup (%)")
+    plt.xlabel("Workload Index")
+    # plt.tight_layout()
+    plt.gcf().set_size_inches(18.5, 10.5)
+    plt.gcf().subplots_adjust(bottom=0.4)
 
     plt.text(
         text_location[0],
@@ -556,8 +555,10 @@ def print_s_curves(stats):
         ax2.plot(devs)
         ax2.set_ylabel("Standard Deviation")
 
-    shortnames = [name.split('-')[-1] for name in [args.plot_s_curve, args.normalize_to_exact]]
-    shortnames = [name if name != 'naive_ducb2' else 'μMama' for name in shortnames]
+    shortnames = [
+        name.split("-")[-1] for name in [args.plot_s_curve, args.normalize_to_exact]
+    ]
+    shortnames = [name if name != "naive_ducb2" else "μMama" for name in shortnames]
 
     # plt.title(f"Speedups of {shortnames[0]} over {shortnames[1]}")
     plt.savefig("s_curve.pdf")
@@ -574,6 +575,7 @@ def print_agg_results(stats):
         variances,
         loads,
         footprints,
+        set_compositions,
     ) = stats
 
     if args.normalize_to_exact and not args.match_workloads:
@@ -681,6 +683,7 @@ def print_workload_results(stats):
         variances,
         loads,
         footprints,
+        set_compositions,
     ) = stats
 
     raw_geomeans = config_geomean_ipcs
