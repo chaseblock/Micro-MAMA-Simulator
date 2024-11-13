@@ -172,7 +172,7 @@
     "def": {
         "_power7_explore_epoch": 1400,
         "power7_explore_epoch": 800,
-        "power7_default_streamer_degree": 5,
+        "power7_default_streamer_degree": 4,
         "_exploration_bonus": 0.1,
         "exploration_bonus": 0.01,
         "random_rr_prob": 0.0,

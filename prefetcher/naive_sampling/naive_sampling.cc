@@ -35,7 +35,7 @@ bool naive_sampling::phase_override = false;
 bool naive_sampling::global_phase;
 uint64_t naive_sampling::last_phase_cycle;
 uint64_t naive_sampling::phase_count;
-std::vector<naive_sampling::Config> naive_sampling::global_config;
+std::vector<uint64_t> naive_sampling::global_config;
 std::vector<uint64_t> naive_sampling::cycle_counts;
 std::vector<uint64_t> naive_sampling::retired_counts;
 std::vector<uint64_t> naive_sampling::core_insts_retired;
@@ -43,10 +43,10 @@ std::vector<uint64_t> naive_sampling::core_cycle_counts;
 bool naive_sampling::statics_initialized = false;
 bool naive_sampling::low_exploration = false;
 uint64_t naive_sampling::next_gstep = champsim::def::lsteps_per_gstep;
-std::vector<naive_sampling::Config> naive_sampling::prior_best = {};
+std::vector<uint64_t> naive_sampling::prior_best = {};
 
 bool naive_sampling::stale_global_phase;
-std::vector<naive_sampling::Config> naive_sampling::stale_global_config;
+std::vector<uint64_t> naive_sampling::stale_global_config;
 
 std::vector<naive_sampling::global_context> naive_sampling::contexts;
 uint64_t naive_sampling::context = 0;
@@ -170,6 +170,17 @@ uint32_t naive_sampling::get_stride_degree(Config cfg)
   }
 }
 
+uint32_t naive_sampling::get_demand(Config cfg)
+{
+  uint32_t total_degree = get_stride_degree(cfg) + get_streamer_degree(cfg);
+
+  if ((config == Config::Next_Line) || (config == Config::N_Deeper)) {
+    total_degree += 1;
+  }
+
+  return total_degree;
+}
+
 /**
  * Currently implemented as a linear division based on LLC MSHR occupancy.
  */
@@ -201,7 +212,7 @@ void naive_sampling::prefetcher_initialize()
     num_d_sel_vec.push_back(0.0);
   }
 
-  gamma = champsim::def::d_ucb_gamma;
+  gamma = champsim::def::ns_global_gamma;
   access_counter = 0;
   config = (Config)0;
 
@@ -335,6 +346,13 @@ void naive_sampling::prefetcher_cycle_operate()
           ipc += 1 / core_ipc;
         }
         ipc = (double)NUM_CPUS / ipc;
+      } else if(champsim::def::ns_use_gmean) {
+        ipc = 1;
+        for (size_t i = 0; i < NUM_CPUS; i++) {
+          double core_ipc = (double)(retired_counts[i] - core_insts_retired[i]) / (double)(cycle_counts[i] - core_cycle_counts[i]) + 0.01;
+          ipc *= core_ipc;
+        }
+        ipc = std::pow(ipc, 1.0 / (double)NUM_CPUS);
       } else {
         for (size_t i = 0; i < NUM_CPUS; i++) {
           double core_ipc = (double)(retired_counts[i] - core_insts_retired[i]) / (double)(cycle_counts[i] - core_cycle_counts[i]);
@@ -406,7 +424,13 @@ void naive_sampling::prefetcher_cycle_operate()
         return a.ipc < b.ipc;
       });
 
-      vector<Config> best_config = best_entry->conf;
+      vector<uint64_t> best_config;
+      if(best_entry != global_reward_set.end()) {
+        best_config = best_entry->conf;
+      } else {
+        best_config.resize(NUM_CPUS);
+        std::fill(best_config.begin(), best_config.end(), 0);
+      }
 
       low_exploration = (best_config == prior_best);
       prior_best = best_config;
@@ -454,7 +478,7 @@ void naive_sampling::prefetcher_cycle_operate()
                                           ? contexts[stale_context].arbit_IPC_norm 
                                           : contexts[context].arbit_IPC_norm;
 
-          if(global_phase) {
+          if(global_phase && !champsim::def::ns_arbit_avg_both_arms) {
             arbit_rewards_update_set[global_phase] = best_entry->ipc; // The value of the global arm is always the value of the best configuration in it
           } else {
             // The value of the local exploration is some averaged value over time
@@ -503,9 +527,7 @@ void naive_sampling::prefetcher_cycle_operate()
         global_phase = stale_global_phase;
       }
 
-      if(global_phase) {
-        global_config = best_config;
-      }
+      global_config = best_config;
 
       // Account for staleness
       if(champsim::def::ns_stale_data) {
@@ -523,7 +545,7 @@ void naive_sampling::prefetcher_cycle_operate()
 
     // Update the rewards / counts
     for(auto& n : num_d_sel_vec) {
-      n *= gamma;
+      n *= champsim::def::d_ucb_gamma;
     }
 
     reward_vec[config] = (reward_vec[config] * num_d_sel_vec[config] + local_ipc / IPC_norm) / (num_d_sel_vec[config] + 1);
@@ -557,7 +579,11 @@ void naive_sampling::prefetcher_cycle_operate()
     Config old_config = config;
     config = get_winner_config();
 
-    global_config[CPU] = config;
+    if(champsim::def::ns_tracks_resources) {
+      global_config[CPU] = get_demand(config);
+    } else {
+      global_config[CPU] = config;
+    }
 
     CHECKPOINT();
 
@@ -576,7 +602,11 @@ void naive_sampling::prefetcher_cycle_operate()
 
     vec_cfg_stats.push_back(std::pair<uint64_t, uint16_t>(CPU_CYCLE(CPU), (uint16_t)config));
     rewards_over_time.push_back(reward_vec);
-    n_over_time.push_back(num_d_sel_vec);
+    std::vector<std::vector<config_record>> global_state_log;
+    for(uint64_t c = 0; c < champsim::def::umama_num_contexts; c++) {
+      global_state_log.push_back(contexts[c].global_rewards);
+    }
+    global_rewards_time.push_back(global_state_log);
     ipc_over_time.push_back(local_ipc);
     global_opt_over_time.push_back(global_phase);
 
@@ -612,8 +642,8 @@ naive_sampling::Config naive_sampling::get_winner_config()
 {
   Config best_cfg = (Config)0;
 
-  if (global_phase) {
-    return global_config[CPU];
+  if (global_phase && !champsim::def::ns_tracks_resources) {
+    return (Config)global_config[CPU];
   } else {
     if(champsim::def::ns_epsilon_greedy) {
       // Use epsilon-greedy sampling for our local exploration
@@ -643,7 +673,7 @@ naive_sampling::Config naive_sampling::get_winner_config()
             cur_util = reward_vec[i] + champsim::def::exploration_bonus * std::sqrt(std::log(d_time_steps) / num_d_sel_vec[i]);
           }
 
-          if(cur_util > max_util) 
+          if(cur_util > max_util && (!global_phase || get_demand((Config)i) <= global_config[CPU])) 
           {
             max_util = cur_util;
             best_cfg = (Config)i;
@@ -723,11 +753,20 @@ void naive_sampling::prefetcher_final_stats()
     std::cout << " " << ipc_over_time[i];
     std::cout << " " << global_opt_over_time[i];
 
-    std::cout << " [ ";
-    for(uint64_t j = 0; j < active_num_configs; j++) {
-      std::cout << j << ":" << n_over_time[i][j] << " ";
+    std::cout << "{ ";
+    for(uint64_t c = 0; c < global_rewards_time[i].size(); c++) {
+      std::cout << "[ ";
+      for(uint64_t j = 0; j < global_rewards_time[i][c].size(); j++) {
+        std::cout << "(";
+        for(uint64_t k = 0; k < global_rewards_time[i][c][j].conf.size(); k++) {
+          std::cout << global_rewards_time[i][c][j].conf[k] << ",";
+        }
+        std::cout << "):";
+        std::cout << global_rewards_time[i][c][j].ipc << " ";
+      }
+      std::cout << "]";
     }
-    std::cout << "]";
+    std::cout << " }";
 
     std::cout << std::endl;
   }

@@ -81,6 +81,8 @@ def get_args():
         "--plot-dev", action="store_true", help="Plot the standard deviation"
     )
 
+    parser.add_argument("--log-scale", action="store_true", help="Plot in log scale")
+
     parser.add_argument("--plot-s-curve", type=str, help="Plot the speedup curve")
 
     return parser.parse_args()
@@ -333,7 +335,9 @@ def get_workload_stats():
                     else:
                         running_ipc_idx = None
 
-            if workload_cores > 0:
+            if workload_cores > 0 and (
+                workload_cores == len(set_compositions[config_string][workload])
+            ):
                 config_geomean_ipcs[config_string][workload] = config_geomean_ipcs[
                     config_string
                 ][workload] ** (1 / workload_cores)
@@ -377,17 +381,20 @@ def get_workload_stats():
                         footprints[config_string][workload].values()
                     )
 
-                loads[config_string][workload]["sum"] = {
-                    k: sum(
-                        [
-                            loads[config_string][workload][c][k]
-                            for c in loads[config_string][workload]
+                try:
+                    loads[config_string][workload]["sum"] = {
+                        k: sum(
+                            [
+                                loads[config_string][workload][c][k]
+                                for c in loads[config_string][workload]
+                            ]
+                        )
+                        for k in loads[config_string][workload][
+                            next(iter(loads[config_string][workload]))
                         ]
-                    )
-                    for k in loads[config_string][workload][
-                        next(iter(loads[config_string][workload]))
-                    ]
-                }
+                    }
+                except:
+                    pass  # TODO
 
             else:
                 del config_geomean_ipcs[config_string][workload]
@@ -447,8 +454,8 @@ def print_s_curves(stats):
     ) = stats
 
     # ipcs_to_use = config_geomean_ipcs
-    ipcs_to_use = config_amean_ipcs
-    # ipcs_to_use = config_hmean_ipcs
+    # ipcs_to_use = config_amean_ipcs
+    ipcs_to_use = config_hmean_ipcs
 
     normalized_ipcs = []
     devs = []
@@ -475,21 +482,75 @@ def print_s_curves(stats):
             ]
 
             if args.plot_footprint:
-                sorted_stats.append(
-                    min(
-                        footprints[args.plot_s_curve][workload][c]
-                        for c in footprints[args.plot_s_curve][workload]
-                        if c != "sum"
-                    )
-                )
+                # sorted_stats.append(
+                #     sum(
+                #         footprints[args.plot_s_curve][workload][c]
+                #         for c in footprints[args.plot_s_curve][workload]
+                #         if c != "sum"
+                #     )
+                # )
+
+                try:
+                    # sorted_stats.append(
+                    #     sum(
+                    #         loads[args.plot_s_curve][workload][c]['l2_miss']
+                    #         for c in loads[args.plot_s_curve][workload]
+                    #         if c != "sum"
+                    #     )
+                    # )
+
+                    # Seems to work reasonably well
+                    # stat = max(
+                    #             loads["het.4-64-8-16-1024-12-40-3-3-8192-10-12-12-120-32-32-32-100-2400-1-4-no"][workload][c]['l2_miss']
+                    #             for c in loads["het.4-64-8-16-1024-12-40-3-3-8192-10-12-12-120-32-32-32-100-2400-1-4-no"][workload]
+                    #             if c != "sum"
+                    #         ) / (100000000 / 1000)
+
+                    # if stat < 40:
+                    #     raise Exception
+
+                    stat = sum(
+                                loads["het.4-64-8-16-1024-12-40-3-3-8192-10-12-12-120-32-32-32-100-2400-1-4-no"][workload][c]['l2_miss']
+                                for c in loads["het.4-64-8-16-1024-12-40-3-3-8192-10-12-12-120-32-32-32-100-2400-1-4-no"][workload]
+                                if c != "sum"
+                            ) / (4 * 100000000 / 1000)
+                    # if stat < 12:
+                    #     raise Exception
+
+                    # stat = (1 / sum(
+                    #             1 / loads["het.4-64-8-16-1024-12-40-3-3-8192-10-12-12-120-32-32-32-100-2400-1-4-no"][workload][c]['l2_miss']
+                    #             for c in loads["het.4-64-8-16-1024-12-40-3-3-8192-10-12-12-120-32-32-32-100-2400-1-4-no"][workload]
+                    #             if c != "sum"
+                    #         )) / (4 * 100000000 / 1000)
+
+                    # if stat <= 0.001:
+                    #     raise Exception
+
+                    # stat = min(
+                    #             loads["het.4-64-8-16-1024-12-40-3-3-8192-10-12-12-120-32-32-32-100-2400-1-4-no"][workload][c]['l2_miss']
+                    #             for c in loads["het.4-64-8-16-1024-12-40-3-3-8192-10-12-12-120-32-32-32-100-2400-1-4-no"][workload]
+                    #             if c != "sum"
+                    #         ) / (100000000 / 1000)
+
+                    # if stat <= 0:
+                    #     raise Exception
+
+                    sorted_stats.append(stat)
+                except:
+                    normalized_ipcs.pop(-1)
+                    devs.pop(-1)
+                    workload_traces.pop(workload)
             else:
                 sorted_stats.append(0)
 
-    sorted_stats, normalized_ipcs, devs = list(
-        zip(*sorted(zip(sorted_stats, normalized_ipcs, devs)))
+    normalized_ipcs, devs, sorted_stats = list(
+        zip(*sorted(zip(normalized_ipcs, devs, sorted_stats)))
     )
 
     cap_negatives = False
+
+    if args.log_scale:
+        normalized_ipcs = [ipc + 1 for ipc in normalized_ipcs]
 
     # Take the means of the speedups
     gmean = 1
@@ -510,6 +571,7 @@ def print_s_curves(stats):
         normalized_ipcs,
         "ko",
         basefmt="k",
+        bottom=1 if args.log_scale else 0,
     )
     plt.xticks(rotation=60, fontsize=4, ha="right")
 
@@ -520,7 +582,7 @@ def print_s_curves(stats):
             "left",
             "baseline",
         )
-        if amean >= 0
+        if (args.log_scale and amean >= 1) or (not args.log_scale and amean >= 0)
         else (
             len(normalized_ipcs) - 1,
             amean - (max(normalized_ipcs) - min(normalized_ipcs)) / 100,
@@ -528,7 +590,10 @@ def print_s_curves(stats):
             "top",
         )
     )
-    plt.gca().yaxis.set_major_formatter(mtick.PercentFormatter(1.0))
+    if args.log_scale:
+        plt.gca().set_yscale("log")
+    else:
+        plt.gca().yaxis.set_major_formatter(mtick.PercentFormatter(1.0))
     plt.grid(True)
     plt.ylabel("Speedup (%)")
     plt.xlabel("Workload Index")
@@ -539,7 +604,7 @@ def print_s_curves(stats):
     plt.text(
         text_location[0],
         text_location[1],
-        f"average={amean*100:4.2f}%",
+        f"average={amean:5.4}" if args.log_scale else f"average={amean*100:4.2f}%",
         rotation=0,
         horizontalalignment=text_location[2],
         verticalalignment=text_location[3],
@@ -549,6 +614,7 @@ def print_s_curves(stats):
     if args.plot_footprint:
         ax2 = plt.twinx()
         ax2.plot(sorted_stats)
+        ax2.set_yscale("log")
         ax2.set_ylabel("Stat of Choice")
     elif args.plot_dev:
         ax2 = plt.twinx()

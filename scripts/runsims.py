@@ -123,6 +123,11 @@ def parse_arguments():
     parser.add_argument(
         "--nt", type=int, default=1, help="Number of threads to use per remote machine"
     )
+    parser.add_argument(
+        "--no-duplicate",
+        type=str,
+        help="Do not run any simulations that are already completed in the provided folder"
+    )
 
     args = parser.parse_args()
 
@@ -540,8 +545,9 @@ def run_ssh_jobs(
 
         print(f"Mounting sim root ({sim_root}) on remote machine...")
 
-        # sftp_location = "/usr/lib/openssh/sftp-server"
-        sftp_location = "/usr/libexec/openssh/sftp-server"
+        sftp_location = "/usr/lib/openssh/sftp-server"
+        if not os.path.isfile(sftp_location):
+            sftp_location = "/usr/libexec/openssh/sftp-server"
 
         # Mount the simulation root
         i = i + 34567
@@ -728,7 +734,8 @@ if __name__ == "__main__":
                 )
                 if rc.returncode != 0:
                     raise Exception("!ERROR! Could not submit condor jobs!")
-            if args.ssh:
+            
+            elif args.ssh:
                 print("Running simulations on remote machines!")
 
                 run_ssh_jobs(

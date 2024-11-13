@@ -114,7 +114,7 @@ public:
         Shallowest,     // Total=2
         Shallow,        // Total=3
         S_Shallowest,   // Total=4
-        Default,    /* streamer degree 5, stride disabled */ // Total=5
+        Default,    /* streamer degree 4, stride disabled */ // Total=4
         S_Shallow,      // Total=5
         Deep,           // Total=5
         Deeper,         // Total=6

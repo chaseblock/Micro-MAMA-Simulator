@@ -379,14 +379,14 @@ void bandit_power7::update_prefetcher_d_ucb()
             double local_IPC = (double)(ret_insts - ret_inst_stamp) / (double)(cpu_cycle - cycle_stamp);
             if (champsim::def::d_ucb_use_global_reward)
             {
-                running_IPC = 0;
+                running_IPC = 1;
                 for (size_t i = 0; i < NUM_CPUS; i++)
                 {
-                    running_IPC += (double)(retired_counts[i] - core_insts_retired[i]) / (double)(cycle_counts[i] - core_cycle_counts[i]);
+                    running_IPC *= (double)(retired_counts[i] - core_insts_retired[i]) / (double)(cycle_counts[i] - core_cycle_counts[i]);
                 }
-                running_IPC /= (double)NUM_CPUS;
+                running_IPC = std::pow(running_IPC, 1.0 / (double)NUM_CPUS);
 
-                running_IPC = running_IPC * champsim::def::d_ucb_global_reward_factor + local_IPC * (1 - champsim::def::d_ucb_global_reward_factor);
+                // running_IPC = running_IPC * champsim::def::d_ucb_global_reward_factor + local_IPC * (1 - champsim::def::d_ucb_global_reward_factor);
             }
             else
             {

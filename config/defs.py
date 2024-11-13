@@ -109,15 +109,19 @@ def global_constants():
     yield dbl("e_l", 0.4)
     yield boolean("ns_epsilon_greedy", True)
     yield boolean("ns_use_harm", False)
+    yield boolean("ns_use_gmean", False)
     yield boolean("ns_acc_harm", False)
     yield u64("lsteps_per_gstep", 1)
     yield boolean("norm_once", False)
     yield boolean("ns_stale_data", False)
     yield u64("phase_latency", 200)
+    yield boolean("ns_tracks_resources", False)
+    yield boolean("ns_arbit_avg_both_arms", False)
 
     # For sampling with a DUCB global controller
     yield boolean("ns_epsilon_arbit", True)
     yield dbl("arbit_exploration_bonus", 0.5)
     yield dbl("ns_arbit_gamma", 0.995)
+    yield dbl("ns_global_gamma", 0.9995)
 
     yield boolean("naive_transition_requires_one", False)

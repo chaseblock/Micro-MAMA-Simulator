@@ -36,7 +36,7 @@ public:
         Shallowest,     // Total=2
         Shallow,        // Total=3
         S_Shallowest,   // Total=4
-        Default,    /* streamer degree 5, stride disabled */ // Total=5
+        Default,    /* streamer degree 4, stride disabled */ // Total=4
         S_Shallow,      // Total=5
         Deep,           // Total=5
         Deeper,         // Total=6
@@ -100,7 +100,7 @@ private:
     struct config_record {
         double n;
         double ipc;
-        std::vector<Config> conf;
+        std::vector<uint64_t> conf;
     };
 
     Stats stats = {};
@@ -111,6 +111,8 @@ private:
         double arbit_rewards[2];
         double arbit_n_sel[2];
         double arbit_IPC_norm;
+
+        double M2;
     };
 
     static std::vector<bool> phase_done;
@@ -119,16 +121,16 @@ private:
     static uint64_t last_phase_cycle;
     static uint64_t phase_count;
     static uint64_t next_gstep;
-    static std::vector<Config> global_config;
+    static std::vector<uint64_t> global_config;
     static bool statics_initialized;
     static bool low_exploration;
-    static std::vector<Config> prior_best;
+    static std::vector<uint64_t> prior_best;
     static std::vector<global_context> contexts;
     static uint64_t context;
 
     // Used when in stale-data mode
     static bool stale_global_phase;
-    static std::vector<Config> stale_global_config;
+    static std::vector<uint64_t> stale_global_config;
     
     static uint64_t stale_context;
 
@@ -151,7 +153,8 @@ private:
     static std::vector<uint64_t> core_cycle_counts;
 
     std::vector<std::vector<double>> rewards_over_time;
-    std::vector<std::vector<double>> n_over_time;
+    // [timestep][config][entry]
+    std::vector<std::vector<std::vector<config_record>>> global_rewards_time;
     std::vector<std::pair<uint64_t,uint16_t>> vec_cfg_stats;
     std::vector<double> ipc_over_time;
     std::vector<bool> global_opt_over_time;
