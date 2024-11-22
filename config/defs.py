@@ -123,5 +123,6 @@ def global_constants():
     yield dbl("arbit_exploration_bonus", 0.5)
     yield dbl("ns_arbit_gamma", 0.995)
     yield dbl("ns_global_gamma", 0.9995)
+    yield boolean("ns_send_normalized_ipc", False)
 
     yield boolean("naive_transition_requires_one", False)

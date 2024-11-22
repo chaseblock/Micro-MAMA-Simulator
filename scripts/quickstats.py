@@ -423,7 +423,7 @@ def get_workload_stats():
         }
         found_workloads = common_workloads
 
-        print(f"{len(found_workloads)} Common workloads: {found_workloads}")
+        print(f"{len(found_workloads)} Common workloads: {list(sorted(found_workloads))}")
         print()
 
     return (

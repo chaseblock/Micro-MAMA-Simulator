@@ -512,6 +512,8 @@ def run_ssh_jobs(
     end up back here.
     """
 
+    hk = '-o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null'
+
     # For each machine, mount the necessary local files
     procs = []
     for i, m in enumerate(machines):
@@ -520,12 +522,12 @@ def run_ssh_jobs(
 
         # Connect once to add the machine to the known hosts file
         subprocess.run(
-            f"ssh -o StrictHostKeyChecking=no blocked@{m} -x test".split(" ")
+            f"ssh {hk} blocked@{m} -x test".split(" ")
         )
 
         # Increase the number of concurrent connections that this machine will support
         subprocess.run(
-            f"ssh blocked@{m} -x ".split(" ")
+            f"ssh {hk} blocked@{m} -x ".split(" ")
             + [
                 "sudo sed -i -e 's/.*MaxStartups.*/MaxStartups 256/' /etc/ssh/sshd_config && "
                 "sudo sed -i -e 's/.*MaxSessions.*/MaxSessions 256/' /etc/ssh/sshd_config && "
@@ -537,10 +539,10 @@ def run_ssh_jobs(
         # Ensure that each machine has sshfs installed
         print("Installing sshfs on remote machine...")
         subprocess.run(
-            f"ssh blocked@{m} -x sudo apt update".split(" "), capture_output=True
+            f"ssh {hk} blocked@{m} -x sudo apt update".split(" "), capture_output=True
         )
         subprocess.run(
-            f"ssh blocked@{m} -x sudo apt install sshfs".split(" "), capture_output=True
+            f"ssh {hk} blocked@{m} -x sudo apt install sshfs".split(" "), capture_output=True
         )
 
         print(f"Mounting sim root ({sim_root}) on remote machine...")
@@ -555,9 +557,9 @@ def run_ssh_jobs(
         time.sleep(1)
         procs.append(
             subprocess.Popen(
-                f"ssh -t -R {i+256}:localhost:{i} blocked@{m} -x".split(" ")
+                f"ssh {hk} -t -R {i+256}:localhost:{i} blocked@{m} -x".split(" ")
                 + [
-                    f"mkdir -p sim_root; sshfs localhost:{sim_root} sim_root -o directport={i+256};"
+                    f"mkdir -p sim_root; sshfs {hk} localhost:{sim_root} sim_root -o directport={i+256};"
                 ]
             )
         )
@@ -570,9 +572,9 @@ def run_ssh_jobs(
         time.sleep(1)
         procs.append(
             subprocess.Popen(
-                f"ssh -t -R {i+256}:localhost:{i} blocked@{m} -x".split(" ")
+                f"ssh {hk} -t -R {i+256}:localhost:{i} blocked@{m} -x".split(" ")
                 + [
-                    f"mkdir -p traces; sshfs localhost:{trace_dir} traces -o directport={i+256};"
+                    f"mkdir -p traces; sshfs {hk} localhost:{trace_dir} traces -o directport={i+256};"
                 ]
             )
         )
@@ -597,7 +599,7 @@ def run_ssh_jobs(
             # print(f"  output: {outputs_root}/{next_trace_set}.out")
             # print(f"  error: {outputs_root}/{next_trace_set}.err")
 
-            final_command = f"ssh blocked@{m} -x".split(" ") + [
+            final_command = f"ssh {hk} blocked@{m} -x".split(" ") + [
                 f"{next_command}"
                 f" < /dev/null"
                 f" > {outputs_root}/{next_trace_set}.out"
@@ -622,6 +624,8 @@ def run_ssh_jobs(
 
     for t in threads:
         t.join()
+
+    time.sleep(30)
 
     for proc in procs:
         try:

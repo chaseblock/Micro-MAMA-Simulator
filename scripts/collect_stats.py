@@ -1,0 +1,242 @@
+# The quickstats script has gotten kind of hacky,
+# so this is a more measured approach to summarizing
+# the results of various experiments. It gathers information
+# from all of the provided experiment paths and outputs
+# a .csv file containing all of that info in a more
+# machine-parsable format.
+#
+# This will only include information commonly used by all
+# prefetcher configurations. In particular, it will not
+# include the learning processes of the bandit prefetchers.
+
+import argparse
+import re
+import os
+import pandas as pd
+from random import sample
+
+trace_name_regex = re.compile(
+    r"thread (?P<cpu>[0-9]+) <- .*/(?P<name>.*)\.champsimtrace\.xz"
+)
+
+finished_stats_regex = re.compile(
+    r"Simulation finished "
+    r"CPU (?P<cpu>[0-9]+) "
+    r"instructions: (?P<intrs>[0-9]+) "
+    r"cycles: (?P<cycles>[0-9]+) "
+    r"cumulative IPC: (?P<ipc>[0-9\.]+) "
+    r"\(Simulation time: (?P<hr>[0-9]+) hr (?P<min>[0-9]+) min (?P<sec>[0-9]+) sec\)"
+)
+
+cache_stats_regex = re.compile(
+    r"(?P<cache>\S+) "
+    r"\(cpu(?P<cpu>[0-9]+)\) "
+    r"(?P<type>\S+)\s+"
+    r"ACCESS:\s+(?P<accesses>[0-9]+) "
+    r"HIT:\s+(?P<hit>[0-9]+) "
+    r"MISS:\s+(?P<miss>[0-9]+)"
+)
+
+cache_lat_regex = re.compile(
+    r"(?P<cache>\S+) "
+    r"\(cpu(?P<cpu>[0-9]+)\) "
+    r"AVERAGE MISS LATENCY: (?P<lat>[0-9\.]+) cycles"
+)
+
+prefetch_stats_regex = re.compile(
+    r"(?P<cache>\S+) "
+    r"\(cpu(?P<cpu>[0-9]+)\) "
+    r"PREFETCH "
+    r"REQUESTED:\s+(?P<reqs>[0-9]+) "
+    r"ISSUED:\s+(?P<iss>[0-9]+) "
+    r"USEFUL:\s+(?P<useful>[0-9]+) "
+    r"USELESS:\s+(?P<useless>[0-9]+) "
+    r"LATE:\s+(?P<late>[0-9]+) "
+    r"TIMELY:\s+(?P<timely>[0-9]+)"
+)
+
+
+def get_args():
+    parser = argparse.ArgumentParser()
+
+    parser.add_argument(
+        "folder",
+        nargs="+",
+        help="Folder(s) containing simulation results",
+    )
+
+    parser.add_argument("--out", "-o", type=str, help="Output file", required=True)
+
+    parser.add_argument(
+        "--gen-wlist",
+        action="store_true",
+        help="Generate a list of common workloads to use in evaluation",
+    )
+
+    parser.add_argument(
+        "--use-wlist", type=str, help="Use a workload list to select the mixes"
+    )
+
+    args = parser.parse_args()
+
+    assert not (args.gen_wlist and args.use_wlist)
+
+    return args
+
+
+def read_file(filename: str) -> dict:
+    """
+    Read from the provided file and return a dictionary of statistics
+    """
+
+    trace_names = []
+    cpu_stats = {}
+    cache_stats = {}
+    num_cpus = 0
+
+    split_filename = filename.split("/")[-1].split(":")
+    config_string = split_filename[0]
+    workload = split_filename[1].removesuffix(".out")
+
+    with open(filename, "r") as f:
+
+        roi = False
+
+        for line in f:
+
+            if "Region of Interest Statistics" in line:
+                roi = True
+            elif "PREFETCHER STATS" in line:
+                # Past this point is prefetcher-specific information
+                break
+
+            if m := trace_name_regex.match(line):
+                trace_names.append(m["name"])
+                num_cpus += 1
+            elif m := finished_stats_regex.match(line):
+                cpu_stats[int(m["cpu"])] = {
+                    "instructions": m["intrs"],
+                    "cycles": m["cycles"],
+                    "ipc": m["ipc"],
+                }
+            elif m := cache_stats_regex.match(line):
+                cache_name = m["cache"].split("_")[-1]
+                cache_stats[
+                    "cpu" + m["cpu"] + "_" + cache_name + "_" + m["type"] + "_access"
+                ] = int(m["accesses"])
+                cache_stats[
+                    "cpu" + m["cpu"] + "_" + cache_name + "_" + m["type"] + "_hit"
+                ] = int(m["hit"])
+                cache_stats[
+                    "cpu" + m["cpu"] + "_" + cache_name + "_" + m["type"] + "_miss"
+                ] = int(m["miss"])
+            elif m := cache_lat_regex.match(line):
+                cache_name = m["cache"].split("_")[-1]
+                cache_stats["cpu" + m["cpu"] + "_" + cache_name + "_lat"] = float(
+                    m["lat"]
+                )
+            elif m := prefetch_stats_regex.match(line):
+                cache_name = m["cache"].split("_")[-1]
+                cache_stats["cpu" + m["cpu"] + "_" + cache_name + "_prequest"] = int(
+                    m["reqs"]
+                )
+                cache_stats["cpu" + m["cpu"] + "_" + cache_name + "_pissue"] = int(
+                    m["iss"]
+                )
+                cache_stats["cpu" + m["cpu"] + "_" + cache_name + "_puseful"] = int(
+                    m["useful"]
+                )
+                cache_stats["cpu" + m["cpu"] + "_" + cache_name + "_puseless"] = int(
+                    m["useless"]
+                )
+                cache_stats["cpu" + m["cpu"] + "_" + cache_name + "_plate"] = int(
+                    m["late"]
+                )
+                cache_stats["cpu" + m["cpu"] + "_" + cache_name + "_ptimely"] = int(
+                    m["timely"]
+                )
+
+    if num_cpus == 0 or num_cpus != len(cpu_stats):
+        print(f"!!!WARNING!!! Incomplete file @ {filename}")
+
+    rc = {
+        "config": "-".join(config_string.split("-")[:-1]),
+        "prefetcher": config_string.split("-")[-1],
+        "name": workload,
+        "cores": num_cpus,
+    }
+
+    rc.update({f"cpu{i}_trace": trace_names[i] for i in range(len(trace_names))})
+    rc.update({f"cpu{i}_{k}": cpu_stats[i][k] for i in cpu_stats for k in cpu_stats[i]})
+    rc.update(cache_stats)
+
+    return rc
+
+
+def gather_results(dirs: list[str]) -> pd.DataFrame:
+    """
+    Gather information from all workloads in the provided folders,
+    then put them all into a dataframe object.
+    """
+
+    workload_stats = []
+
+    for folder in dirs:
+        for filename in [x for x in os.listdir(folder) if x.endswith(".out")]:
+            workload_stats.append(read_file(folder + "/" + filename))
+
+    return pd.DataFrame(workload_stats)
+
+
+if __name__ == "__main__":
+    args = get_args()
+
+    df = gather_results(args.folder)
+
+    if args.use_wlist:
+        with open(args.use_wlist, "r") as f:
+            wlist = eval(f.read())
+
+        pruned_df = pd.DataFrame()
+        for c in wlist:
+            pruned_df = pd.concat(
+                [pruned_df, df[(df["cores"] == c) & (df["name"].isin(wlist[c]))]],
+                ignore_index=True,
+            )
+
+        df = pruned_df
+
+    common_mixes = {}
+
+    core_counts = set(df["cores"])
+    for c in core_counts:
+        c_df = df[df["cores"] == c]
+        common_workloads = set(c_df["name"])
+
+        for conf in set(c_df["config"]):
+            conf_df = c_df[c_df["config"] == conf]
+
+            for p in set(conf_df["prefetcher"]):
+                common_workloads = common_workloads.intersection(
+                    set(conf_df[conf_df["prefetcher"] == p]["name"])
+                )
+
+        print(f"{c}-core workloads: {len(common_workloads)} unique workloads")
+        common_mixes[c] = list(sorted(common_workloads))
+
+    df.to_csv(args.out)
+    print(df)
+
+    if args.gen_wlist:
+        num_multicore_workloads = min(
+            len(common_mixes[c]) for c in common_mixes if c > 1
+        )
+
+        for c in common_mixes:
+            if c > 1:
+                common_mixes[c] = sample(common_mixes[c], num_multicore_workloads)
+
+        with open("wlist", "w+") as f:
+            f.write(str(common_mixes))
+
+    # print(common_mixes)

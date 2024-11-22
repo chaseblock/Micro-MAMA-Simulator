@@ -52,6 +52,8 @@ std::vector<naive_sampling::global_context> naive_sampling::contexts;
 uint64_t naive_sampling::context = 0;
 uint64_t naive_sampling::stale_context = 0;
 
+std::vector<double*> naive_sampling::IPC_norms;
+
 std::string naive_sampling::get_config_string(Config cfg)
 {
   switch (cfg) {
@@ -217,6 +219,8 @@ void naive_sampling::prefetcher_initialize()
   config = (Config)0;
 
   if(!statics_initialized) {
+    IPC_norms.resize(NUM_CPUS);
+
     for (size_t i = 0; i < NUM_CPUS; i++) {
       cycle_counts.push_back(0);
       retired_counts.push_back(0);
@@ -243,6 +247,8 @@ void naive_sampling::prefetcher_initialize()
 
     statics_initialized = true;
   }
+
+  IPC_norms[CPU] = &IPC_norm;
 
   local_rr_arm = 0;
   phase_count = 0;
@@ -342,7 +348,10 @@ void naive_sampling::prefetcher_cycle_operate()
       double ipc = 0;
       if(champsim::def::ns_use_harm) {
         for (size_t i = 0; i < NUM_CPUS; i++) {
-          double core_ipc = (double)(retired_counts[i] - core_insts_retired[i]) / (double)(cycle_counts[i] - core_cycle_counts[i]);
+          double core_ipc = (double)(retired_counts[i] - core_insts_retired[i]) / (double)(cycle_counts[i] - core_cycle_counts[i]) + 0.01;
+          if(champsim::def::ns_send_normalized_ipc) {
+            core_ipc /= *IPC_norms[CPU];
+          }
           ipc += 1 / core_ipc;
         }
         ipc = (double)NUM_CPUS / ipc;
@@ -350,12 +359,18 @@ void naive_sampling::prefetcher_cycle_operate()
         ipc = 1;
         for (size_t i = 0; i < NUM_CPUS; i++) {
           double core_ipc = (double)(retired_counts[i] - core_insts_retired[i]) / (double)(cycle_counts[i] - core_cycle_counts[i]) + 0.01;
+          if(champsim::def::ns_send_normalized_ipc) {
+            core_ipc /= *IPC_norms[CPU];
+          }
           ipc *= core_ipc;
         }
         ipc = std::pow(ipc, 1.0 / (double)NUM_CPUS);
       } else {
         for (size_t i = 0; i < NUM_CPUS; i++) {
           double core_ipc = (double)(retired_counts[i] - core_insts_retired[i]) / (double)(cycle_counts[i] - core_cycle_counts[i]);
+          if(champsim::def::ns_send_normalized_ipc) {
+            core_ipc /= *IPC_norms[CPU];
+          }
           ipc += core_ipc;
         }
         ipc /= (double)NUM_CPUS;

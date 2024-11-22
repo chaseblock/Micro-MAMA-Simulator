@@ -127,6 +127,7 @@ private:
     static std::vector<uint64_t> prior_best;
     static std::vector<global_context> contexts;
     static uint64_t context;
+    static vector<double*> IPC_norms;
 
     // Used when in stale-data mode
     static bool stale_global_phase;
