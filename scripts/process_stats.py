@@ -11,7 +11,8 @@ import matplotlib
 import matplotlib.pyplot as plt
 import matplotlib.ticker as mtick
 
-plt.rcParams["font.family"] = "Times New Roman"
+# plt.rcParams["font.family"] = "Times New Roman"
+plt.rcParams["font.family"] = "serif"
 plt.rcParams["font.size"] = 22
 
 
@@ -25,6 +26,23 @@ def get_args():
         type=str,
         help="The output location",
         required=True,
+    )
+
+    parser.add_argument(
+        "--verbose-graphs",
+        "-v",
+        action="store_true",
+        help="More verbose graphs",
+    )
+
+    parser.add_argument(
+        "--plot-all",
+        action="store_true",
+        help="Plot all prefetchers in the comparison graph",
+    )
+
+    parser.add_argument(
+        "--log-scale", action="store_true", help="Plot bars in log scale"
     )
 
     return parser.parse_args()
@@ -58,21 +76,24 @@ def compute_core_speedups(df):
             axis=1,
         )
 
-        df[f"cpu{c}_speedup_over_self"] = df.apply(
-            lambda r: (
-                r[f"cpu{c}_ipc"]
-                / (
-                    df[
-                        (df["cores"] == 1)
-                        & (df["prefetcher"] == r["prefetcher"])
-                        & (df[f"cpu0_trace"] == r[f"cpu{c}_trace"])
-                    ]["cpu0_ipc"].iloc[0]
-                )
-                if not r.isna()[f"cpu{c}_ipc"]
-                else None
-            ),
-            axis=1,
-        )
+        try:
+            df[f"cpu{c}_speedup_over_self"] = df.apply(
+                lambda r: (
+                    r[f"cpu{c}_ipc"]
+                    / (
+                        df[
+                            (df["cores"] == 1)
+                            & (df["prefetcher"] == r["prefetcher"])
+                            & (df[f"cpu0_trace"] == r[f"cpu{c}_trace"])
+                        ]["cpu0_ipc"].iloc[0]
+                    )
+                    if not r.isna()[f"cpu{c}_ipc"]
+                    else None
+                ),
+                axis=1,
+            )
+        except:
+            pass
 
         df[f"cpu{c}_pissue_over_bandit"] = df.apply(
             lambda r: (
@@ -91,22 +112,25 @@ def compute_core_speedups(df):
             axis=1,
         )
 
-        df[f"cpu{c}_pissue_over_self"] = df.apply(
-            lambda r: (
-                r[f"cpu{c}_L2C_pissue"] / (x.iloc[0])
-                if not r.isna()[f"cpu{c}_L2C_pissue"]
-                and len(
-                    x := df[
-                        (df["cores"] == 1)
-                        & (df["prefetcher"] == r["prefetcher"])
-                        & (df[f"cpu0_trace"] == r[f"cpu{c}_trace"])
-                    ][f"cpu{c}_L2C_pissue"]
-                )
-                > 0
-                else None
-            ),
-            axis=1,
-        )
+        try:
+            df[f"cpu{c}_pissue_over_self"] = df.apply(
+                lambda r: (
+                    r[f"cpu{c}_L2C_pissue"] / (x.iloc[0])
+                    if not r.isna()[f"cpu{c}_L2C_pissue"]
+                    and len(
+                        x := df[
+                            (df["cores"] == 1)
+                            & (df["prefetcher"] == r["prefetcher"])
+                            & (df[f"cpu0_trace"] == r[f"cpu{c}_trace"])
+                        ][f"cpu{c}_L2C_pissue"]
+                    )
+                    > 0
+                    else None
+                ),
+                axis=1,
+            )
+        except:
+            pass
 
         df[f"cpu{c}_pissue_over_bandit_1c"] = df.apply(
             lambda r: (
@@ -183,9 +207,9 @@ def compute_system_metrics(df):
     df["gmean_speedup_over_no"] = df.apply(
         lambda r: gmean(r[speedup_no_columns].dropna().to_list()), axis=1
     )
-    # df["amean_speedup_over_no"] = df.apply(
-    #     lambda r: amean(r[speedup_no_columns].dropna().to_list()), axis=1
-    # )
+    df["amean_speedup_over_no"] = df.apply(
+        lambda r: amean(r[speedup_no_columns].dropna().to_list()), axis=1
+    )
     df["hmean_speedup_over_no"] = df.apply(
         lambda r: hmean(r[speedup_no_columns].dropna().to_list()), axis=1
     )
@@ -194,18 +218,30 @@ def compute_system_metrics(df):
     )
 
     # Means of the speedups over this prefetcher's single-core config
-    df["gmean_speedup_over_self"] = df.apply(
-        lambda r: gmean(r[speedup_self_columns].dropna().to_list()), axis=1
-    )
-    # df["amean_speedup_over_self"] = df.apply(
-    #     lambda r: amean(r[speedup_self_columns].dropna().to_list()), axis=1
-    # )
-    df["hmean_speedup_over_self"] = df.apply(
-        lambda r: hmean(r[speedup_self_columns].dropna().to_list()), axis=1
-    )
-    df["speedup_unfairness_self"] = df.apply(
-        lambda r: unfairness(r[speedup_self_columns].dropna().to_list()), axis=1
-    )
+    try:
+        df["gmean_speedup_over_self"] = df.apply(
+            lambda r: gmean(r[speedup_self_columns].dropna().to_list()), axis=1
+        )
+    except:
+        pass
+    try:
+        df["amean_speedup_over_self"] = df.apply(
+            lambda r: amean(r[speedup_self_columns].dropna().to_list()), axis=1
+        )
+    except:
+        pass
+    try:
+        df["hmean_speedup_over_self"] = df.apply(
+            lambda r: hmean(r[speedup_self_columns].dropna().to_list()), axis=1
+        )
+    except:
+        pass
+    try:
+        df["speedup_unfairness_self"] = df.apply(
+            lambda r: unfairness(r[speedup_self_columns].dropna().to_list()), axis=1
+        )
+    except:
+        pass
 
     # Prefetcher useful / (useful + useless) ratio per core
     for i in range(len(ipc_columns)):
@@ -277,12 +313,12 @@ stats_to_plot = [
     # "gmean_ipc",
     # "amean_ipc",
     # "hmean_ipc",
-    "gmean_speedup_over_no:Gspeedup",
-    # "amean_speedup_over_no",
+    "gmean_speedup_over_no:Gmean IPC Improvement",
+    "amean_speedup_over_no",
     "hmean_speedup_over_no:Hspeedup",
     "speedup_unfairness_no:Unfairness",
     "gmean_speedup_over_self",
-    # "amean_speedup_over_self",
+    "amean_speedup_over_self",
     "hmean_speedup_over_self",
     "speedup_unfairness_self:Unfairness",
     "gmean_L2C_puseful_pct",
@@ -298,6 +334,7 @@ prefetcher_colors = {
     # "grw": "gray",
     "µmama": "black",
     "µmama-fair": "gray",
+    "naive_ducb2_ws": "green",
 }
 
 
@@ -307,18 +344,24 @@ def plot_config_stats(name, folder, df, sort_stem=False, norm_df=None):
     """
 
     for s in stats_to_plot:
-        stat = s.split(':')[0]
-        label = s.split(':')[1] if ':' in s else ''
+        stat = s.split(":")[0]
+        label = s.split(":")[1] if ":" in s else ""
 
         # Do any sorting, normalizing, etc.
-        stat_ser = df[stat]
+        try:
+            stat_ser = df.set_index("name")[stat]
+        except KeyError:
+            continue
+
         if norm_df is not None:
             stat_ser = (
                 df.set_index("name")[stat] / norm_df.set_index("name")[stat]
             ).dropna()
 
+        stat_ser = stat_ser.dropna()
+
         if sort_stem:
-            stat_ser = sorted(stat_ser)
+            stat_ser = stat_ser.sort_values()
 
         if len(stat_ser) == 0:
             print(f"Skipping {stat} for {name}!")
@@ -326,9 +369,28 @@ def plot_config_stats(name, folder, df, sort_stem=False, norm_df=None):
 
         # Main plot and lines
         plt.gcf().clf()
-        plt.stem(stat_ser, "ko", basefmt="k", bottom=1 if norm_df is not None else 0)
+        if not args.verbose_graphs:
+            plt.stem(
+                list(stat_ser),
+                "ko",
+                basefmt="k",
+                bottom=1 if norm_df is not None else 0,
+            )
+        else:
+            plt.stem(
+                list(stat_ser.index),
+                list(stat_ser),
+                "ko",
+                basefmt="k",
+                bottom=1 if norm_df is not None else 0,
+            )
+            plt.xticks(fontsize=10, rotation=45, ha="right")
+
         plt.axhline(y=1 if norm_df is not None else 0, color="k")
-        mean = gmean(stat_ser)  # geomean
+        try:
+            mean = gmean(stat_ser)  # geomean
+        except Exception as e:
+            raise e
         plt.axhline(y=mean, color="r", linestyle="dashed", label="avg")
 
         plt.gcf().set_size_inches(18.5, 4)
@@ -387,15 +449,23 @@ def plot_comparisons(
 
     df = df.rename(columns={"cores": "Active Cores"})
 
-    stat_names = [s.split(':')[0] for s in stats_to_plot]
+    stat_names = [s.split(":")[0] for s in stats_to_plot if s in df]
+    df = df.dropna(axis=1)
+    stat_names = [s for s in stat_names if s in df]
 
     prefetchers = df["prefetcher"].unique()
     means = df.groupby(["Active Cores", "prefetcher"])[stat_names].agg(gmean)
 
+    print(f"Means for {name} {folder} {norm_to_bandit}: ")
+    print(means)
+
     for s in stats_to_plot:
-        stat = s.split(':')[0]
-        label = s.split(':')[1] if ':' in s else ''
-        
+        stat = s.split(":")[0]
+        label = s.split(":")[1] if ":" in s else ""
+
+        if stat not in means:
+            continue
+
         # Gather stats for each prefetcher and core
         plt.gcf().clf()
 
@@ -405,10 +475,25 @@ def plot_comparisons(
             unstacked = unstacked.div(unstacked["bandit"], axis=0) - 1
             unstacked = unstacked.drop(columns=["bandit"])
 
-        unstacked = unstacked[[k for k in prefetcher_colors.keys() if k in unstacked]]
-        unstacked.plot.bar(rot=0, color=prefetcher_colors, edgecolor="k", zorder=3)
+        if not args.plot_all:
+            unstacked = unstacked[
+                [k for k in prefetcher_colors.keys() if k in unstacked]
+            ]
+            unstacked.plot.bar(rot=0, color=prefetcher_colors, edgecolor="k", zorder=3)
+        else:
+            unstacked.plot.bar(rot=0, edgecolor="k", zorder=3)
 
-        plt.gcf().set_size_inches(8, 6)
+        if args.log_scale:
+            plt.yscale("log")
+
+        # Plot a strong horizontal line when the ylim ranges both above and below zero
+        ylim = plt.gca().get_ylim()
+        if ylim[0] != 0 and ylim[1] != 0 and (ylim[0] * ylim[1]) < 0:
+            plt.axhline(y=0, color="k")
+            plt.gcf().set_size_inches(10, 7.5)
+        else:
+            plt.gcf().set_size_inches(8, 6)
+
         plt.grid(True, zorder=0)
 
         if norm_to_bandit:
@@ -419,6 +504,8 @@ def plot_comparisons(
 
         # plt.legend(loc="center left", bbox_to_anchor=(1.0, 0.5))
         plt.tight_layout()
+        if len(prefetchers) > 8:
+            plt.gca().get_legend().remove()
         plt.savefig(f"{folder}/{name}-{stat}.pdf")
         plt.close()
 
@@ -464,7 +551,10 @@ if __name__ == "__main__":
 
     # Plot the results for each prefetcher/core configuration
     pool = Pool()
-    pool.starmap(prefetcher_plots, [(c, p) for c in [1, 2, 4, 8] for p in df["prefetcher"].unique()])
+    pool.starmap(
+        prefetcher_plots,
+        [(c, p) for c in [1, 2, 4, 8] for p in df["prefetcher"].unique()],
+    )
 
     plot_comparisons(f"comparison", args.out, df)
     plot_comparisons(f"comparison-normed", args.out, df, norm_to_bandit=True)

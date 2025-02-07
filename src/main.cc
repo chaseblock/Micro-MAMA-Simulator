@@ -55,6 +55,10 @@ const unsigned LOG2_PAGE_SIZE = champsim::lg2(PAGE_SIZE);
 
 champsim::environment * global_environment;
 
+// Global for the perfect-heuristic experiments
+std::vector<std::string> trace_names;
+std::string onecore_results_path;
+
 int main(int argc, char** argv) // NOLINT(bugprone-exception-escape)
 {
   configured_environment gen_environment{};
@@ -74,7 +78,6 @@ int main(int argc, char** argv) // NOLINT(bugprone-exception-escape)
   long long warmup_instructions = 0;
   long long simulation_instructions = std::numeric_limits<long long>::max();
   std::string json_file_name;
-  std::vector<std::string> trace_names;
 
   auto set_heartbeat_callback = [&](auto) {
     for (O3_CPU& cpu : gen_environment.cpu_view()) {
@@ -94,6 +97,14 @@ int main(int argc, char** argv) // NOLINT(bugprone-exception-escape)
 
   auto* json_option =
       app.add_option("--json", json_file_name, "The name of the file to receive JSON output. If no name is specified, stdout will be used")->expected(0, 1);
+
+  if constexpr (champsim::def::perfect_heuristic)
+  {
+    app.add_option("--1c-results", onecore_results_path, "The path to the no-prefetcher one-core results directory, to be used for the perfect prefetcher experiments")
+          ->required()
+          ->expected(1)
+          ->check(CLI::ExistingDirectory);
+  }
 
   app.add_option("traces", trace_names, "The paths to the traces")->required()->expected(NUM_CPUS)->check(CLI::ExistingFile);
 

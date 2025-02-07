@@ -128,6 +128,10 @@ def parse_arguments():
         type=str,
         help="Do not run any simulations that are already completed in the provided folder"
     )
+    parser.add_argument(
+        "--reference-results",
+        type=str
+    )
 
     args = parser.parse_args()
 
@@ -420,6 +424,10 @@ def prepare_simulation_commands(
                     commands[trace_set] = (
                         f'{compile_root}/bin/champsim -w {warmup} -i {instrs} {" ".join([tracedir + "/" + trace for trace in trace_sets[trace_set]])}'
                     )
+    
+    if args.reference_results:
+        for k in commands:
+            commands[k] = commands[k] + " --1c-results " + args.reference_results
 
     return commands, trace_sets
 

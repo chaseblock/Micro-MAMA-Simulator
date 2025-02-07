@@ -459,6 +459,9 @@ def get_global_def_header(elements, extern=False):
             if val == 'True' or val == 'False':
                 val = val.lower()
 
+            if type == "bool":
+                assert(val == "true" or val == "false" or val == "0" or val == "1")
+
             default = val
        
         constexpr = False

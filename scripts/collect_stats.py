@@ -77,6 +77,12 @@ def get_args():
         "--use-wlist", type=str, help="Use a workload list to select the mixes"
     )
 
+    parser.add_argument(
+        "--separate-configs",
+        action="store_true",
+        help="Treat different configs as separate prefetchers",
+    )
+
     args = parser.parse_args()
 
     assert not (args.gen_wlist and args.use_wlist)
@@ -159,9 +165,14 @@ def read_file(filename: str) -> dict:
     if num_cpus == 0 or num_cpus != len(cpu_stats):
         print(f"!!!WARNING!!! Incomplete file @ {filename}")
 
+    prefetcher_name = config_string.split("-")[-1]
+    if args.separate_configs:
+        if prefetcher_name != "no" and prefetcher_name != "bandit":
+            prefetcher_name = config_string
+
     rc = {
         "config": "-".join(config_string.split("-")[:-1]),
-        "prefetcher": config_string.split("-")[-1],
+        "prefetcher": prefetcher_name,
         "name": workload,
         "cores": num_cpus,
     }

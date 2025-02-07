@@ -53,9 +53,14 @@ def global_constants():
     yield dbl("d_ucb_gamma", 0.9995)  # TODO: scan
     yield boolean("bandit_use_cc", False)
     yield u64("power7_explore_epoch", 800)  # TODO: scan
+    yield u64("explore_epoch_instructions", 0) # Minimum number of instructions that must complete
+    yield boolean("allow_phase_override", True)
     yield u32("power7_default_streamer_degree", 3)  # TODO: scan
     yield dbl("exploration_bonus", 0.01)  # TODO: scan
     yield boolean("normalize_reward_rr", True)
+    yield boolean("norm_is_max", False)
+    yield boolean("norm_is_min", False)
+    yield boolean("norm_is_ducbmin", False)
     yield boolean("use_all_configs", False)
     yield dbl("random_rr_prob", 0.0)  # TODO: scan
     yield u64("update_latency", 50)
@@ -126,3 +131,7 @@ def global_constants():
     yield boolean("ns_send_normalized_ipc", False)
 
     yield boolean("naive_transition_requires_one", False)
+
+    # For perfect heuristic analysis
+    yield boolean("perfect_heuristic", False)
+    

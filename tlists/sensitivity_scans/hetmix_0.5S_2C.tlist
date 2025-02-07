@@ -1,0 +1,225 @@
+NAME=hetmix_0
+TRACE=ligra_BC.com-lj.ungraph.gcc_6.3.0_O3.drop_11500M.length_250M.champsimtrace.xz 648.exchange2_s-72B.champsimtrace.xz
+
+NAME=hetmix_1
+TRACE=654.roms_s-523B.champsimtrace.xz 445.gobmk-36B.champsimtrace.xz
+
+NAME=hetmix_2
+TRACE=602.gcc_s-2226B.champsimtrace.xz parsec_2.1.canneal.simlarge.prebuilt.drop_5000M.length_15M.champsimtrace.xz
+
+NAME=hetmix_3
+TRACE=ligra_BFS.com-lj.ungraph.gcc_6.3.0_O3.drop_11500M.length_250M.champsimtrace.xz 444.namd-166B.champsimtrace.xz
+
+NAME=hetmix_4
+TRACE=ligra_CF.com-lj.ungraph.gcc_6.3.0_O3.drop_2500M.length_250M.champsimtrace.xz 444.namd-321B.champsimtrace.xz
+
+NAME=hetmix_5
+TRACE=ligra_Components-Shortcut.com-lj.ungraph.gcc_6.3.0_O3.drop_17000M.length_250M.champsimtrace.xz 625.x264_s-18B.champsimtrace.xz
+
+NAME=hetmix_6
+TRACE=ligra_BFS-Bitvector.com-lj.ungraph.gcc_6.3.0_O3.drop_500M.length_250M.champsimtrace.xz 605.mcf_s-472B.champsimtrace.xz
+
+NAME=hetmix_7
+TRACE=parsec_2.1.raytrace.simlarge.prebuilt.drop_25500M.length_250M.champsimtrace.xz 435.gromacs-226B.champsimtrace.xz
+
+NAME=hetmix_8
+TRACE=437.leslie3d-134B.champsimtrace.xz 649.fotonik3d_s-1B.champsimtrace.xz
+
+NAME=hetmix_9
+TRACE=ligra_BFS-Bitvector.com-lj.ungraph.gcc_6.3.0_O3.drop_18000M.length_250M.champsimtrace.xz parsec_2.1.raytrace.simlarge.prebuilt.drop_37000M.length_250M.champsimtrace.xz
+
+NAME=hetmix_10
+TRACE=459.GemsFDTD-765B.champsimtrace.xz parsec_2.1.raytrace.simlarge.prebuilt.drop_250M.length_250M.champsimtrace.xz
+
+NAME=hetmix_11
+TRACE=654.roms_s-1613B.champsimtrace.xz 444.namd-321B.champsimtrace.xz
+
+NAME=hetmix_12
+TRACE=ligra_MIS.com-lj.ungraph.gcc_6.3.0_O3.drop_750M.length_250M.champsimtrace.xz parsec_2.1.canneal.simlarge.prebuilt.drop_4750M.length_250M.champsimtrace.xz
+
+NAME=hetmix_13
+TRACE=ligra_MIS.com-lj.ungraph.gcc_6.3.0_O3.drop_3500M.length_250M.champsimtrace.xz 648.exchange2_s-1227B.champsimtrace.xz
+
+NAME=hetmix_14
+TRACE=459.GemsFDTD-1491B.champsimtrace.xz parsec_2.1.vips.simlarge.prebuilt.drop_32250M.length_250M.champsimtrace.xz
+
+NAME=hetmix_15
+TRACE=ligra_BellmanFord.com-lj.ungraph.gcc_6.3.0_O3.drop_7500M.length_250M.champsimtrace.xz 456.hmmer-88B.champsimtrace.xz
+
+NAME=hetmix_16
+TRACE=ligra_PageRankDelta.com-lj.ungraph.gcc_6.3.0_O3.drop_6000M.length_250M.champsimtrace.xz 602.gcc_s-2375B.champsimtrace.xz
+
+NAME=hetmix_17
+TRACE=ligra_Components.com-lj.ungraph.gcc_6.3.0_O3.drop_18000M.length_250M.champsimtrace.xz parsec_2.1.canneal.simlarge.prebuilt.drop_500M.length_250M.champsimtrace.xz
+
+NAME=hetmix_18
+TRACE=ligra_BFSCC.com-lj.ungraph.gcc_6.3.0_O3.drop_15500M.length_250M.champsimtrace.xz parsec_2.1.fluidanimate.simlarge.prebuilt.drop_10250M.length_250M.champsimtrace.xz
+
+NAME=hetmix_19
+TRACE=607.cactuBSSN_s-2421B.champsimtrace.xz 644.nab_s-12459B.champsimtrace.xz
+
+NAME=hetmix_20
+TRACE=ligra_BFSCC.com-lj.ungraph.gcc_6.3.0_O3.drop_750M.length_250M.champsimtrace.xz 641.leela_s-334B.champsimtrace.xz
+
+NAME=hetmix_21
+TRACE=459.GemsFDTD-1320B.champsimtrace.xz 483.xalancbmk-127B.champsimtrace.xz
+
+NAME=hetmix_22
+TRACE=602.gcc_s-1850B.champsimtrace.xz 644.nab_s-12459B.champsimtrace.xz
+
+NAME=hetmix_23
+TRACE=603.bwaves_s-2609B.champsimtrace.xz parsec_2.1.dedup.simlarge.prebuilt.drop_29000M.length_250M.champsimtrace.xz
+
+NAME=hetmix_24
+TRACE=481.wrf-1281B.champsimtrace.xz 625.x264_s-18B.champsimtrace.xz
+
+NAME=hetmix_25
+TRACE=ligra_MIS.com-lj.ungraph.gcc_6.3.0_O3.drop_5000M.length_250M.champsimtrace.xz parsec_2.1.fluidanimate.simlarge.prebuilt.drop_10250M.length_250M.champsimtrace.xz
+
+NAME=hetmix_26
+TRACE=ligra_BC.com-lj.ungraph.gcc_6.3.0_O3.drop_500M.length_250M.champsimtrace.xz 445.gobmk-17B.champsimtrace.xz
+
+NAME=hetmix_27
+TRACE=482.sphinx3-1100B.champsimtrace.xz 453.povray-252B.champsimtrace.xz
+
+NAME=hetmix_28
+TRACE=parsec_2.1.facesim.simlarge.prebuilt.drop_21500M.length_250M.champsimtrace.xz 605.mcf_s-472B.champsimtrace.xz
+
+NAME=hetmix_29
+TRACE=ligra_BC.com-lj.ungraph.gcc_6.3.0_O3.drop_11500M.length_250M.champsimtrace.xz parsec_2.1.swaptions.simlarge.prebuilt.drop_6500M.length_250M.champsimtrace.xz
+
+NAME=hetmix_30
+TRACE=470.lbm-1274B.champsimtrace.xz 464.h264ref-57B.champsimtrace.xz
+
+NAME=hetmix_31
+TRACE=parsec_2.1.streamcluster.simlarge.prebuilt.drop_6250M.length_250M.champsimtrace.xz parsec_2.1.vips.simlarge.prebuilt.drop_19250M.length_250M.champsimtrace.xz
+
+NAME=hetmix_32
+TRACE=605.mcf_s-782B.champsimtrace.xz 600.perlbench_s-570B.champsimtrace.xz
+
+NAME=hetmix_33
+TRACE=ligra_Components.com-lj.ungraph.gcc_6.3.0_O3.drop_3500M.length_250M.champsimtrace.xz 473.astar-359B.champsimtrace.xz
+
+NAME=hetmix_34
+TRACE=436.cactusADM-1804B.champsimtrace.xz 429.mcf-22B.champsimtrace.xz
+
+NAME=hetmix_35
+TRACE=602.gcc_s-734B.champsimtrace.xz 623.xalancbmk_s-325B.champsimtrace.xz
+
+NAME=hetmix_36
+TRACE=657.xz_s-56B.champsimtrace.xz parsec_2.1.vips.simlarge.prebuilt.drop_7500M.length_250M.champsimtrace.xz
+
+NAME=hetmix_37
+TRACE=ligra_Components-Shortcut.com-lj.ungraph.gcc_6.3.0_O3.drop_22000M.length_250M.champsimtrace.xz 403.gcc-48B.champsimtrace.xz
+
+NAME=hetmix_38
+TRACE=parsec_2.1.raytrace.simlarge.prebuilt.drop_23750M.length_250M.champsimtrace.xz 444.namd-321B.champsimtrace.xz
+
+NAME=hetmix_39
+TRACE=482.sphinx3-1522B.champsimtrace.xz 464.h264ref-97B.champsimtrace.xz
+
+NAME=hetmix_40
+TRACE=602.gcc_s-1850B.champsimtrace.xz 605.mcf_s-1554B.champsimtrace.xz
+
+NAME=hetmix_41
+TRACE=638.imagick_s-4128B.champsimtrace.xz 625.x264_s-18B.champsimtrace.xz
+
+NAME=hetmix_42
+TRACE=657.xz_s-56B.champsimtrace.xz parsec_2.1.swaptions.simlarge.prebuilt.drop_15000M.length_93M.champsimtrace.xz
+
+NAME=hetmix_43
+TRACE=481.wrf-455B.champsimtrace.xz 482.sphinx3-1297B.champsimtrace.xz
+
+NAME=hetmix_44
+TRACE=459.GemsFDTD-1169B.champsimtrace.xz parsec_2.1.vips.simlarge.prebuilt.drop_19250M.length_250M.champsimtrace.xz
+
+NAME=hetmix_45
+TRACE=623.xalancbmk_s-202B.champsimtrace.xz 464.h264ref-97B.champsimtrace.xz
+
+NAME=hetmix_46
+TRACE=ligra_PageRankDelta.com-lj.ungraph.gcc_6.3.0_O3.drop_1250M.length_250M.champsimtrace.xz 444.namd-33B.champsimtrace.xz
+
+NAME=hetmix_47
+TRACE=ligra_PageRankDelta.com-lj.ungraph.gcc_6.3.0_O3.drop_17000M.length_250M.champsimtrace.xz 473.astar-359B.champsimtrace.xz
+
+NAME=hetmix_48
+TRACE=638.imagick_s-4128B.champsimtrace.xz 445.gobmk-36B.champsimtrace.xz
+
+NAME=hetmix_49
+TRACE=ligra_CF.com-lj.ungraph.gcc_6.3.0_O3.drop_2500M.length_250M.champsimtrace.xz 444.namd-426B.champsimtrace.xz
+
+NAME=hetmix_50
+TRACE=437.leslie3d-232B.champsimtrace.xz parsec_2.1.vips.simlarge.prebuilt.drop_19250M.length_250M.champsimtrace.xz
+
+NAME=hetmix_51
+TRACE=ligra_BC.com-lj.ungraph.gcc_6.3.0_O3.drop_26750M.length_250M.champsimtrace.xz parsec_2.1.vips.simlarge.prebuilt.drop_32250M.length_250M.champsimtrace.xz
+
+NAME=hetmix_52
+TRACE=450.soplex-247B.champsimtrace.xz ligra_Components.com-lj.ungraph.gcc_6.3.0_O3.drop_18000M.length_250M.champsimtrace.xz
+
+NAME=hetmix_53
+TRACE=ligra_PageRank.com-lj.ungraph.gcc_6.3.0_O3.drop_500M.length_250M.champsimtrace.xz 631.deepsjeng_s-928B.champsimtrace.xz
+
+NAME=hetmix_54
+TRACE=ligra_Components.com-lj.ungraph.gcc_6.3.0_O3.drop_12500M.length_250M.champsimtrace.xz 429.mcf-217B.champsimtrace.xz
+
+NAME=hetmix_55
+TRACE=657.xz_s-56B.champsimtrace.xz 453.povray-252B.champsimtrace.xz
+
+NAME=hetmix_56
+TRACE=ligra_Components.com-lj.ungraph.gcc_6.3.0_O3.drop_23750M.length_250M.champsimtrace.xz 648.exchange2_s-1712B.champsimtrace.xz
+
+NAME=hetmix_57
+TRACE=ligra_PageRankDelta.com-lj.ungraph.gcc_6.3.0_O3.drop_17000M.length_250M.champsimtrace.xz 403.gcc-16B.champsimtrace.xz
+
+NAME=hetmix_58
+TRACE=ligra_BFS.com-lj.ungraph.gcc_6.3.0_O3.drop_11500M.length_250M.champsimtrace.xz 648.exchange2_s-1699B.champsimtrace.xz
+
+NAME=hetmix_59
+TRACE=parsec_2.1.raytrace.simlarge.prebuilt.drop_23500M.length_250M.champsimtrace.xz 401.bzip2-38B.champsimtrace.xz
+
+NAME=hetmix_60
+TRACE=parsec_2.1.facesim.simlarge.prebuilt.drop_1500M.length_250M.champsimtrace.xz 648.exchange2_s-72B.champsimtrace.xz
+
+NAME=hetmix_61
+TRACE=parsec_2.1.facesim.simlarge.prebuilt.drop_9750M.length_250M.champsimtrace.xz parsec_2.1.bodytrack.simlarge.prebuilt.drop_6750M.length_250M.champsimtrace.xz
+
+NAME=hetmix_62
+TRACE=ligra_PageRankDelta.com-lj.ungraph.gcc_6.3.0_O3.drop_1250M.length_250M.champsimtrace.xz 627.cam4_s-573B.champsimtrace.xz
+
+NAME=hetmix_63
+TRACE=ligra_BellmanFord.com-lj.ungraph.gcc_6.3.0_O3.drop_33750M.length_250M.champsimtrace.xz 464.h264ref-64B.champsimtrace.xz
+
+NAME=hetmix_64
+TRACE=437.leslie3d-232B.champsimtrace.xz 619.lbm_s-3766B.champsimtrace.xz
+
+NAME=hetmix_65
+TRACE=ligra_BFSCC.com-lj.ungraph.gcc_6.3.0_O3.drop_3500M.length_250M.champsimtrace.xz 458.sjeng-283B.champsimtrace.xz
+
+NAME=hetmix_66
+TRACE=ligra_BellmanFord.com-lj.ungraph.gcc_6.3.0_O3.drop_7500M.length_250M.champsimtrace.xz 458.sjeng-767B.champsimtrace.xz
+
+NAME=hetmix_67
+TRACE=481.wrf-1254B.champsimtrace.xz parsec_2.1.fluidanimate.simlarge.prebuilt.drop_10250M.length_250M.champsimtrace.xz
+
+NAME=hetmix_68
+TRACE=ligra_BFSCC.com-lj.ungraph.gcc_6.3.0_O3.drop_18750M.length_250M.champsimtrace.xz ligra_CF.com-lj.ungraph.gcc_6.3.0_O3.drop_184750M.length_250M.champsimtrace.xz
+
+NAME=hetmix_69
+TRACE=ligra_BC.com-lj.ungraph.gcc_6.3.0_O3.drop_5000M.length_250M.champsimtrace.xz parsec_2.1.vips.simlarge.prebuilt.drop_33250M.length_250M.champsimtrace.xz
+
+NAME=hetmix_70
+TRACE=ligra_PageRankDelta.com-lj.ungraph.gcc_6.3.0_O3.drop_11750M.length_250M.champsimtrace.xz 641.leela_s-334B.champsimtrace.xz
+
+NAME=hetmix_71
+TRACE=ligra_BFS.com-lj.ungraph.gcc_6.3.0_O3.drop_11500M.length_250M.champsimtrace.xz 464.h264ref-97B.champsimtrace.xz
+
+NAME=hetmix_72
+TRACE=437.leslie3d-149B.champsimtrace.xz parsec_2.1.canneal.simlarge.prebuilt.drop_3000M.length_250M.champsimtrace.xz
+
+NAME=hetmix_73
+TRACE=ligra_PageRankDelta.com-lj.ungraph.gcc_6.3.0_O3.drop_3500M.length_250M.champsimtrace.xz 429.mcf-22B.champsimtrace.xz
+
+NAME=hetmix_74
+TRACE=ligra_MIS.com-lj.ungraph.gcc_6.3.0_O3.drop_15750M.length_250M.champsimtrace.xz 482.sphinx3-417B.champsimtrace.xz
+

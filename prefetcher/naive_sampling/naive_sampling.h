@@ -145,6 +145,10 @@ private:
     uint64_t local_timesteps = 0;
     double IPC_norm = 1;
     uint64_t local_rr_arm;
+    uint64_t rr_count = 2; // Number of times to do a round-robin scan.
+                           // Progressively decremented.
+                           // The global supervisor will start listening when rr_count=1,
+                           //   and will be enabled when rr_count=0
 
     uint64_t access_counter;
     uint64_t stale_cycle_stamp;
