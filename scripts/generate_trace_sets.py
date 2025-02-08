@@ -35,7 +35,7 @@ num_homo_lists = len(sensitive_traces)
 ##### Begin Script #####
 
 # Reduce the number of traces
-homo_traces_to_include = sensitive_traces[-num_homo_lists:]
+homo_traces_to_include = sensitive_traces + unsensitive_traces
 
 
 # Gather a list of available traces
