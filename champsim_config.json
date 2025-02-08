@@ -61,7 +61,7 @@
         "max_fill": 2,
         "prefetch_as_load": false,
         "virtual_prefetch": false,
-        "prefetcher": "ip_stride"
+        "prefetcher": "ip_stride_l1d"
     },
     "L2C": {
         "sets": 8196,
