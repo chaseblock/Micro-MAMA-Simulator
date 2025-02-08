@@ -33,8 +33,8 @@ struct ip_stride : public champsim::modules::prefetcher {
     int degree = 0; // degree remaining
   };
 
-  constexpr static std::size_t TRACKER_SETS = 256;
-  constexpr static std::size_t TRACKER_WAYS = 4;
+  constexpr static std::size_t TRACKER_SETS = 1;
+  constexpr static std::size_t TRACKER_WAYS = 64;
   int PREFETCH_DEGREE = 3;
 
   std::optional<lookahead_entry> active_lookahead;

@@ -26,7 +26,7 @@
             "dispatch_latency": 1,
             "schedule_latency": 0,
             "execute_latency": 0,
-            "branch_predictor": "perceptron",
+            "branch_predictor": "hashed_perceptron",
             "btb": "basic_btb"
         }
     ],
@@ -47,7 +47,7 @@
         "max_fill": 2,
         "prefetch_as_load": false,
         "virtual_prefetch": true,
-        "prefetcher": "next_line"
+        "prefetcher": "no"
     },
     "L1D": {
         "sets": 64,
@@ -61,7 +61,7 @@
         "max_fill": 2,
         "prefetch_as_load": false,
         "virtual_prefetch": false,
-        "prefetcher": "no"
+        "prefetcher": "ip_stride"
     },
     "L2C": {
         "sets": 8196,
