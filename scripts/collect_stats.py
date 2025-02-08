@@ -164,6 +164,7 @@ def read_file(filename: str) -> dict:
 
     if num_cpus == 0 or num_cpus != len(cpu_stats):
         print(f"!!!WARNING!!! Incomplete file @ {filename}")
+        raise Exception
 
     prefetcher_name = config_string.split("-")[-1]
     if args.separate_configs:
@@ -194,7 +195,10 @@ def gather_results(dirs: list[str]) -> pd.DataFrame:
 
     for folder in dirs:
         for filename in [x for x in os.listdir(folder) if x.endswith(".out")]:
-            workload_stats.append(read_file(folder + "/" + filename))
+            try:
+                workload_stats.append(read_file(folder + "/" + filename))
+            except:
+                pass
 
     return pd.DataFrame(workload_stats)
 

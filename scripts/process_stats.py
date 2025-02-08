@@ -180,7 +180,10 @@ def unfairness(l):
     """
     Assumes l contains speedups
     """
-    return max(l) / min(l)
+    try:
+        return max(l) / min(l)
+    except:
+        return 1
 
 
 def compute_system_metrics(df):
@@ -204,18 +207,22 @@ def compute_system_metrics(df):
     # )
 
     # Means of the speedups over no prefetcher's single core config
-    df["gmean_speedup_over_no"] = df.apply(
-        lambda r: gmean(r[speedup_no_columns].dropna().to_list()), axis=1
-    )
-    df["amean_speedup_over_no"] = df.apply(
-        lambda r: amean(r[speedup_no_columns].dropna().to_list()), axis=1
-    )
-    df["hmean_speedup_over_no"] = df.apply(
-        lambda r: hmean(r[speedup_no_columns].dropna().to_list()), axis=1
-    )
-    df["speedup_unfairness_no"] = df.apply(
-        lambda r: unfairness(r[speedup_no_columns].dropna().to_list()), axis=1
-    )
+    try:
+        df["gmean_speedup_over_no"] = df.apply(
+            lambda r: gmean(r[speedup_no_columns].dropna().to_list()), axis=1
+        )
+        df["amean_speedup_over_no"] = df.apply(
+            lambda r: amean(r[speedup_no_columns].dropna().to_list()), axis=1
+        )
+        df["hmean_speedup_over_no"] = df.apply(
+            lambda r: hmean(r[speedup_no_columns].dropna().to_list()), axis=1
+        )
+        df["speedup_unfairness_no"] = df.apply(
+            lambda r: unfairness(r[speedup_no_columns].dropna().to_list()), axis=1
+        )
+    except:
+        print(df[speedup_no_columns])
+        raise
 
     # Means of the speedups over this prefetcher's single-core config
     try:

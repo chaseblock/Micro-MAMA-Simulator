@@ -460,6 +460,8 @@ def get_global_def_header(elements, extern=False):
                 val = val.lower()
 
             if type == "bool":
+                if not (val == "true" or val == "false" or val == "0" or val == "1"):
+                    print(val)
                 assert(val == "true" or val == "false" or val == "0" or val == "1")
 
             default = val

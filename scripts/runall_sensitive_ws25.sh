@@ -24,11 +24,11 @@ BASE_CONFIG=champsim_config.json
 
 # The prefetchers that we want to evaluate
 PREFETCHERS=
-# PREFETCHERS+=" -S no:L2C.prefetcher=no"
+PREFETCHERS+=" -S no:L2C.prefetcher=no"
 # PREFETCHERS+=" -S next_line:L2C.prefetcher=next_line"
-# PREFETCHERS+=" -S ip_stride:L2C.prefetcher=ip_stride"
+PREFETCHERS+=" -S ip_stride:L2C.prefetcher=ip_stride"
 # # PREFETCHERS+=" -S scooby:L2C.prefetcher=scooby"
-# PREFETCHERS+=" -S bandit:L2C.prefetcher=bandit_power7"
+PREFETCHERS+=" -S bandit:L2C.prefetcher=bandit_power7"
 # # PREFETCHERS+=" -S bandit_all_arms:L2C.prefetcher=bandit_power7,def.use_all_configs=true" # This is now default
 # # PREFETCHERS+=" -S copycat:L2C.prefetcher=bandit_power7,def.d_ucb_use_copycat=true"
 
@@ -71,20 +71,21 @@ PREFETCHERS+=" -S naive_ducb2_ws:"\
 "def.ns_global_gamma=0.9995,"\
 "def.umama_num_contexts=1,"\
 "def.ns_arbit_avg_both_arms=true,"\
-"def.ns_send_normalized_ipc=true"
-#"def.ns_acc_harm=false,"\
-#"def.ns_arbit_gamma=0.995,"\
-#"def.arbit_exploration_bonus=0.1,"\
-#"def.norm_is_max=false"
+"def.ns_send_normalized_ipc=true,"\
+"def.ns_acc_harm=true,"\
+"def.ns_arbit_gamma=0.995,"\
+"def.arbit_exploration_bonus=0.1,"\
+"def.norm_is_max=false,"\
+"def.explore_epoch_instructions=50"
 echo $PREFETCHERS
 
 PARAM_SCAN=""
-PARAM_SCAN+=" -P def.norm_is_max=false"
-PARAM_SCAN+=" -P def.norm_is_min=false"
-PARAM_SCAN+=" -P def.norm_is_ducbmin=true"
-PARAM_SCAN+=" -P def.ns_acc_harm=true"
-PARAM_SCAN+=" -P def.ns_arbit_gamma=0.995,0.985"
-PARAM_SCAN+=" -P def.arbit_exploration_bonus=0.2,0.05"
+# PARAM_SCAN+=" -P def.norm_is_max=false"
+# PARAM_SCAN+=" -P def.norm_is_min=false"
+# PARAM_SCAN+=" -P def.norm_is_ducbmin=true"
+# PARAM_SCAN+=" -P def.ns_acc_harm=true"
+# PARAM_SCAN+=" -P def.ns_arbit_gamma=0.995,0.985"
+# PARAM_SCAN+=" -P def.arbit_exploration_bonus=0.2,0.05"
 
 # This will be called later as a macro
 # Append additional argument to the call
@@ -128,9 +129,9 @@ INSTRS=250000000
 
 #### Run all of the heterogeneous workloads ####
 NAME=het.4
-run_sim -t tlists/high_1c_bandit_speedup/sensitive_hetmix_4C.tlist  $CONF_4CORE
-#NAME=het.8
-#run_sim -t tlists/high_1c_bandit_speedup/sensitive_hetmix_8C.tlist  $CONF_8CORE
+run_sim -t tlists/sensitivity_scans/hetmix_0.25S_4C.tlist  $CONF_4CORE
+NAME=het.8
+run_sim -t tlists/sensitivity_scans/hetmix_0.25S_8C.tlist  $CONF_8CORE
 
 # These will be issued separately, but the commands are generated here to be copied from the output
 
@@ -144,7 +145,7 @@ NAME=homo.1
 # SSH_MACHINE_LIST+=" node6.blocked-230672.bandits0.emulab.net"
 # SSH_MACHINE_LIST+=" node7.blocked-230672.bandits0.emulab.net"
 # run_sim_ssh -t tlists/high_1c_bandit_speedup/homogeneous_1C.tlist  $CONF_1CORE -n
-#run_sim -t tlists/high_1c_bandit_speedup/homogeneous_1C.tlist  $CONF_1CORE
+# run_sim -t tlists/high_1c_bandit_speedup/homogeneous_1C.tlist  $CONF_1CORE
 
 NAME=het.2
 # SSH_MACHINE_LIST="node0.blocked-230673.bandits0.emulab.net"
@@ -160,4 +161,4 @@ NAME=het.2
 # SSH_MACHINE_LIST+=" node10.blocked-230673.bandits0.emulab.net"
 # SSH_MACHINE_LIST+=" node11.blocked-230673.bandits0.emulab.net"
 # run_sim_ssh -t tlists/high_1c_bandit_speedup/sensitive_hetmix_2C.tlist  $CONF_2CORE -n
-#run_sim -t tlists/high_1c_bandit_speedup/sensitive_hetmix_2C.tlist  $CONF_2CORE
+run_sim -t tlists/sensitivity_scans/hetmix_0.25S_2C.tlist  $CONF_2CORE
