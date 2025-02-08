@@ -84,14 +84,14 @@ echo $PREFETCHERS
 # This will be called later as a macro
 # Append additional argument to the call
 run_sim() {
-        scripts/runsims.py -d $OUTPUT_DIR -w $WARMUP -i $INSTRS --name $NAME --config $BASE_CONFIG --condor $NICE_USER $PREFETCHERS $DRY_RUN "$@" --reference-results `realpath sims/final-experiments-2400-1/homo.1-2024-11-13-165709/outputs`
+        python3 scripts/runsims.py -d $OUTPUT_DIR -w $WARMUP -i $INSTRS --name $NAME --config $BASE_CONFIG --condor $NICE_USER $PREFETCHERS $DRY_RUN "$@" --reference-results `realpath sims/final-experiments-2400-1/homo.1-2024-11-13-165709/outputs`
 }
 
 # Run a batch of jobs on some machines that are connected via ssh
 SSH_NUM_THREADS=32
 SSH_MACHINE_LIST= # Must override
 run_sim_ssh() {
-        scripts/runsims.py -d $OUTPUT_DIR -w $WARMUP -i $INSTRS --name $NAME --config $BASE_CONFIG $PREFETCHERS --nt $SSH_NUM_THREADS $DRY_RUN "$@" --ssh $SSH_MACHINE_LIST --reference-results `realpath sims/final-experiments-2400-1/homo.1-2024-11-13-165709/outputs`
+        python3 scripts/runsims.py -d $OUTPUT_DIR -w $WARMUP -i $INSTRS --name $NAME --config $BASE_CONFIG $PREFETCHERS --nt $SSH_NUM_THREADS $DRY_RUN "$@" --ssh $SSH_MACHINE_LIST --reference-results `realpath sims/final-experiments-2400-1/homo.1-2024-11-13-165709/outputs`
 }
 
 # Default value turns the simulation off

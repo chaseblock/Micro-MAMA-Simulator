@@ -16,7 +16,7 @@ OUTPUT_DIR=$1
 
 # Uncomment the second line to enable nice-user mode for condor
 NICE_USER=
-NICE_USER=--nice-user # Take a low-priority slot on the condor cluster
+#NICE_USER=--nice-user # Take a low-priority slot on the condor cluster
 
 # Basic things like what to name the experiments, etc.
 NAME=exp
@@ -31,6 +31,7 @@ PREFETCHERS+=" -S ip_stride:L2C.prefetcher=ip_stride"
 PREFETCHERS+=" -S bandit:L2C.prefetcher=bandit_power7"
 # # PREFETCHERS+=" -S bandit_all_arms:L2C.prefetcher=bandit_power7,def.use_all_configs=true" # This is now default
 # # PREFETCHERS+=" -S copycat:L2C.prefetcher=bandit_power7,def.d_ucb_use_copycat=true"
+PREFETCHERS+=" -S bingo:L2C.prefetcher=bingo"
 
 # PREFETCHERS+=" -S grw:L2C.prefetcher=bandit_power7,def.d_ucb_use_global_reward=true"
 # PREFETCHERS+=" -S cc_grw:L2C.prefetcher=bandit_power7,def.d_ucb_use_copycat=true,def.d_ucb_use_global_reward=true"
@@ -92,14 +93,14 @@ PARAM_SCAN=""
 # This will be called later as a macro
 # Append additional argument to the call
 run_sim() {
-        scripts/runsims.py -d $OUTPUT_DIR -w $WARMUP -i $INSTRS --name $NAME --config $BASE_CONFIG --condor $NICE_USER $PREFETCHERS $PARAM_SCAN $DRY_RUN "$@"
+        python scripts/runsims.py -d $OUTPUT_DIR -w $WARMUP -i $INSTRS --name $NAME --config $BASE_CONFIG --condor $NICE_USER $PREFETCHERS $PARAM_SCAN $DRY_RUN "$@"
 }
 
 # Run a batch of jobs on some machines that are connected via ssh
 SSH_NUM_THREADS=32
 SSH_MACHINE_LIST= # Must override
 run_sim_ssh() {
-        scripts/runsims.py -d $OUTPUT_DIR -w $WARMUP -i $INSTRS --name $NAME --config $BASE_CONFIG $PREFETCHERS $PARAM_SCAN --nt $SSH_NUM_THREADS $DRY_RUN "$@" --ssh $SSH_MACHINE_LIST
+        python scripts/runsims.py -d $OUTPUT_DIR -w $WARMUP -i $INSTRS --name $NAME --config $BASE_CONFIG $PREFETCHERS $PARAM_SCAN --nt $SSH_NUM_THREADS $DRY_RUN "$@" --ssh $SSH_MACHINE_LIST
 }
 
 # Default value turns the simulation off

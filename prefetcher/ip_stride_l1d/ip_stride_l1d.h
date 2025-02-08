@@ -1,5 +1,5 @@
-#ifndef IP_STRIDE_H
-#define IP_STRIDE_H
+#ifndef IP_STRIDE_L1D_H
+#define IP_STRIDE_L1D_H
 
 #include <cstdint>
 #include <optional>

@@ -1,5 +1,3 @@
-#!/usr/bin/python3.11
-
 # Launch simulation jobs, given a particular configuration file and a list of traces.
 
 import os
@@ -14,6 +12,7 @@ import json
 import copy
 import time
 import threading
+import socket
 
 # TODO: figure out how to get this to run different configurations without having to duplicate config files for
 #       each prefetcher, etc.
@@ -739,11 +738,17 @@ if __name__ == "__main__":
         else:
             os.chdir(sim_root)
             if args.condor:
-                rc = subprocess.run(
-                    "condor_submit -name iacoma200-sched -pool iacoma200-sched jobfile.submit".split(
-                        " "
+                hostname = socket.gethostname()
+
+                if 'iacoma' in hostname:
+                    rc = subprocess.run(
+                        "condor_submit -name iacoma200-sched -pool iacoma200-sched jobfile.submit".split(
+                            " "
+                        )
                     )
-                )
+                else:
+                    rc = subprocess.run("condor_submit jobfile.submit".split(" "))
+
                 if rc.returncode != 0:
                     raise Exception("!ERROR! Could not submit condor jobs!")
             
