@@ -5,6 +5,7 @@
 
 if [ "$#" -ne 1 ]; then
         echo "Illegal number of parameters. Must specify output directory."
+	exit 1
 fi
 
 # Uncomment the second line to turn on dry-run mode
@@ -129,9 +130,9 @@ INSTRS=250000000
 # All the traces that we have
 
 #### Run all of the heterogeneous workloads ####
-NAME=het.8
-run_sim -t tlists/sensitivity_scans/hetmix_0S_8C.tlist  $CONF_8CORE
-NAME=het.4
-run_sim -t tlists/sensitivity_scans/hetmix_0S_4C.tlist  $CONF_4CORE
+#NAME=het.8
+#run_sim -t tlists/sensitivity_scans/hetmix_0S_8C.tlist  $CONF_8CORE
+#NAME=het.4
+#run_sim -t tlists/sensitivity_scans/hetmix_0S_4C.tlist  $CONF_4CORE
 NAME=het.2
 run_sim -t tlists/sensitivity_scans/hetmix_0S_2C.tlist  $CONF_2CORE
