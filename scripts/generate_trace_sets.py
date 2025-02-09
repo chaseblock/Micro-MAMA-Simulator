@@ -13,8 +13,8 @@ core_counts = [1, 2, 4, 8, 16, 32]
 sensitivity_ratios = [0, 0.25, 0.5, 0.75, 1]
 
 # List of traces to use
-sensitive_trace_file = "sensitive_traces_again"
-unsensitive_trace_file = "unsensitive_uniq"
+sensitive_trace_file = "sensitive"
+unsensitive_trace_file = "unsensitive"
 
 with open(sensitive_trace_file, "r") as f:
     sensitive_traces = [line.rstrip() for line in f]
