@@ -27,10 +27,11 @@ PREFETCHERS=
 PREFETCHERS+=" -S no:L2C.prefetcher=no"
 # PREFETCHERS+=" -S next_line:L2C.prefetcher=next_line"
 PREFETCHERS+=" -S ip_stride:L2C.prefetcher=ip_stride"
-# # PREFETCHERS+=" -S scooby:L2C.prefetcher=scooby"
+PREFETCHERS+=" -S scooby:L2C.prefetcher=scooby"
 PREFETCHERS+=" -S bandit:L2C.prefetcher=bandit_power7"
 # # PREFETCHERS+=" -S bandit_all_arms:L2C.prefetcher=bandit_power7,def.use_all_configs=true" # This is now default
 # # PREFETCHERS+=" -S copycat:L2C.prefetcher=bandit_power7,def.d_ucb_use_copycat=true"
+PREFETCHERS+=" -S bingo:L2C.prefetcher=bingo"
 
 # PREFETCHERS+=" -S grw:L2C.prefetcher=bandit_power7,def.d_ucb_use_global_reward=true"
 # PREFETCHERS+=" -S cc_grw:L2C.prefetcher=bandit_power7,def.d_ucb_use_copycat=true,def.d_ucb_use_global_reward=true"
@@ -90,14 +91,14 @@ PARAM_SCAN=""
 # This will be called later as a macro
 # Append additional argument to the call
 run_sim() {
-        scripts/runsims.py -d $OUTPUT_DIR -w $WARMUP -i $INSTRS --name $NAME --config $BASE_CONFIG --condor $NICE_USER $PREFETCHERS $PARAM_SCAN $DRY_RUN "$@"
+        python scripts/runsims.py -d $OUTPUT_DIR -w $WARMUP -i $INSTRS --name $NAME --config $BASE_CONFIG --condor $NICE_USER $PREFETCHERS $PARAM_SCAN $DRY_RUN "$@"
 }
 
 # Run a batch of jobs on some machines that are connected via ssh
 SSH_NUM_THREADS=32
 SSH_MACHINE_LIST= # Must override
 run_sim_ssh() {
-        scripts/runsims.py -d $OUTPUT_DIR -w $WARMUP -i $INSTRS --name $NAME --config $BASE_CONFIG $PREFETCHERS $PARAM_SCAN --nt $SSH_NUM_THREADS $DRY_RUN "$@" --ssh $SSH_MACHINE_LIST
+        python scripts/runsims.py -d $OUTPUT_DIR -w $WARMUP -i $INSTRS --name $NAME --config $BASE_CONFIG $PREFETCHERS $PARAM_SCAN --nt $SSH_NUM_THREADS $DRY_RUN "$@" --ssh $SSH_MACHINE_LIST
 }
 
 # Default value turns the simulation off
@@ -128,37 +129,9 @@ INSTRS=250000000
 # All the traces that we have
 
 #### Run all of the heterogeneous workloads ####
-NAME=het.4
-run_sim -t tlists/sensitivity_scans/hetmix_0.25S_4C.tlist  $CONF_4CORE
 NAME=het.8
 run_sim -t tlists/sensitivity_scans/hetmix_0.25S_8C.tlist  $CONF_8CORE
-
-# These will be issued separately, but the commands are generated here to be copied from the output
-
-NAME=homo.1
-# SSH_MACHINE_LIST="node0.blocked-230672.bandits0.emulab.net"
-# SSH_MACHINE_LIST+=" node1.blocked-230672.bandits0.emulab.net"
-# SSH_MACHINE_LIST+=" node2.blocked-230672.bandits0.emulab.net"
-# SSH_MACHINE_LIST+=" node3.blocked-230672.bandits0.emulab.net"
-# SSH_MACHINE_LIST+=" node4.blocked-230672.bandits0.emulab.net"
-# SSH_MACHINE_LIST+=" node5.blocked-230672.bandits0.emulab.net"
-# SSH_MACHINE_LIST+=" node6.blocked-230672.bandits0.emulab.net"
-# SSH_MACHINE_LIST+=" node7.blocked-230672.bandits0.emulab.net"
-# run_sim_ssh -t tlists/high_1c_bandit_speedup/homogeneous_1C.tlist  $CONF_1CORE -n
-# run_sim -t tlists/high_1c_bandit_speedup/homogeneous_1C.tlist  $CONF_1CORE
-
+NAME=het.4
+run_sim -t tlists/sensitivity_scans/hetmix_0.25S_4C.tlist  $CONF_4CORE
 NAME=het.2
-# SSH_MACHINE_LIST="node0.blocked-230673.bandits0.emulab.net"
-# SSH_MACHINE_LIST+=" node1.blocked-230673.bandits0.emulab.net"
-# SSH_MACHINE_LIST+=" node2.blocked-230673.bandits0.emulab.net"
-# SSH_MACHINE_LIST+=" node3.blocked-230673.bandits0.emulab.net"
-# SSH_MACHINE_LIST+=" node4.blocked-230673.bandits0.emulab.net"
-# SSH_MACHINE_LIST+=" node5.blocked-230673.bandits0.emulab.net"
-# SSH_MACHINE_LIST+=" node6.blocked-230673.bandits0.emulab.net"
-# SSH_MACHINE_LIST+=" node7.blocked-230673.bandits0.emulab.net"
-# SSH_MACHINE_LIST+=" node8.blocked-230673.bandits0.emulab.net"
-# SSH_MACHINE_LIST+=" node9.blocked-230673.bandits0.emulab.net"
-# SSH_MACHINE_LIST+=" node10.blocked-230673.bandits0.emulab.net"
-# SSH_MACHINE_LIST+=" node11.blocked-230673.bandits0.emulab.net"
-# run_sim_ssh -t tlists/high_1c_bandit_speedup/sensitive_hetmix_2C.tlist  $CONF_2CORE -n
 run_sim -t tlists/sensitivity_scans/hetmix_0.25S_2C.tlist  $CONF_2CORE
