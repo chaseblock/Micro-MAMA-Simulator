@@ -31,4 +31,7 @@ absolute.options
 
 tags
 scripts/bandit_env/
+scripts/bandits_env/
 processed_data
+sims/
+traces/

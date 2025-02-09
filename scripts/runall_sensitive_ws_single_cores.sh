@@ -24,14 +24,14 @@ BASE_CONFIG=champsim_config.json
 
 # The prefetchers that we want to evaluate
 PREFETCHERS=
-PREFETCHERS+=" -S no:L2C.prefetcher=no"
+#PREFETCHERS+=" -S no:L2C.prefetcher=no"
 # PREFETCHERS+=" -S next_line:L2C.prefetcher=next_line"
-PREFETCHERS+=" -S ip_stride:L2C.prefetcher=ip_stride"
-# # PREFETCHERS+=" -S scooby:L2C.prefetcher=scooby"
-PREFETCHERS+=" -S bandit:L2C.prefetcher=bandit_power7"
+#PREFETCHERS+=" -S ip_stride:L2C.prefetcher=ip_stride"
+PREFETCHERS+=" -S scooby:L2C.prefetcher=scooby"
+#PREFETCHERS+=" -S bandit:L2C.prefetcher=bandit_power7"
 # # PREFETCHERS+=" -S bandit_all_arms:L2C.prefetcher=bandit_power7,def.use_all_configs=true" # This is now default
 # # PREFETCHERS+=" -S copycat:L2C.prefetcher=bandit_power7,def.d_ucb_use_copycat=true"
-PREFETCHERS+=" -S bingo:L2C.prefetcher=bingo"
+#PREFETCHERS+=" -S bingo:L2C.prefetcher=bingo"
 
 # PREFETCHERS+=" -S grw:L2C.prefetcher=bandit_power7,def.d_ucb_use_global_reward=true"
 # PREFETCHERS+=" -S cc_grw:L2C.prefetcher=bandit_power7,def.d_ucb_use_copycat=true,def.d_ucb_use_global_reward=true"
