@@ -341,6 +341,8 @@ prefetcher_colors = {
     # "grw": "gray",
     "µmama": "black",
     "µmama-fair": "gray",
+    "bingo": "blue",
+    "scooby": "red",
     "naive_ducb2_ws": "green",
 }
 

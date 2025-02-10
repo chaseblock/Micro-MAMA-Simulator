@@ -135,4 +135,14 @@ INSTRS=250000000
 #NAME=het.4
 #run_sim -t tlists/sensitivity_scans/hetmix_1S_4C.tlist  $CONF_4CORE
 NAME=het.2
-run_sim -t tlists/sensitivity_scans/hetmix_1S_2C.tlist  $CONF_2CORE
+SSH_MACHINE_LIST="node0.blocked-241201.bandits0.emulab.net "
+SSH_MACHINE_LIST+="node1.blocked-241201.bandits0.emulab.net "
+SSH_MACHINE_LIST+="node2.blocked-241201.bandits0.emulab.net "
+SSH_MACHINE_LIST+="node3.blocked-241201.bandits0.emulab.net "
+SSH_MACHINE_LIST+="node4.blocked-241201.bandits0.emulab.net "
+SSH_MACHINE_LIST+="node5.blocked-241201.bandits0.emulab.net "
+SSH_MACHINE_LIST+="node6.blocked-241201.bandits0.emulab.net "
+SSH_MACHINE_LIST+="node7.blocked-241201.bandits0.emulab.net "
+SSH_MACHINE_LIST+="node8.blocked-241201.bandits0.emulab.net "
+SSH_MACHINE_LIST+="node9.blocked-241201.bandits0.emulab.net "
+run_sim_ssh -t tlists/sensitivity_scans/hetmix_1S_2C.tlist $CONF_2CORE -n
