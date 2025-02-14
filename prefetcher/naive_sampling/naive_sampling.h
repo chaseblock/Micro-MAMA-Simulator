@@ -128,6 +128,7 @@ private:
     static std::vector<global_context> contexts;
     static uint64_t context;
     static vector<double*> IPC_norms;
+    static vector<uint64_t> non_reuse_counters;
 
     // Used when in stale-data mode
     static bool stale_global_phase;

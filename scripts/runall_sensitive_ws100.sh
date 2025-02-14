@@ -25,15 +25,15 @@ BASE_CONFIG=champsim_config.json
 
 # The prefetchers that we want to evaluate
 PREFETCHERS=
-PREFETCHERS+=" -S no:L2C.prefetcher=no"
-# PREFETCHERS+=" -S next_line:L2C.prefetcher=next_line"
-PREFETCHERS+=" -S ip_stride:L2C.prefetcher=ip_stride"
-PREFETCHERS+=" -S scooby:L2C.prefetcher=scooby"
-PREFETCHERS+=" -S bandit:L2C.prefetcher=bandit_power7"
-# # PREFETCHERS+=" -S bandit_all_arms:L2C.prefetcher=bandit_power7,def.use_all_configs=true" # This is now default
-# # PREFETCHERS+=" -S copycat:L2C.prefetcher=bandit_power7,def.d_ucb_use_copycat=true"
-PREFETCHERS+=" -S bingo:L2C.prefetcher=bingo"
-
+#PREFETCHERS+=" -S no:L2C.prefetcher=no"
+## PREFETCHERS+=" -S next_line:L2C.prefetcher=next_line"
+#PREFETCHERS+=" -S ip_stride:L2C.prefetcher=ip_stride"
+#PREFETCHERS+=" -S scooby:L2C.prefetcher=scooby"
+#PREFETCHERS+=" -S bandit:L2C.prefetcher=bandit_power7"
+## # PREFETCHERS+=" -S bandit_all_arms:L2C.prefetcher=bandit_power7,def.use_all_configs=true" # This is now default
+## # PREFETCHERS+=" -S copycat:L2C.prefetcher=bandit_power7,def.d_ucb_use_copycat=true"
+#PREFETCHERS+=" -S bingo:L2C.prefetcher=bingo"
+#
 # PREFETCHERS+=" -S grw:L2C.prefetcher=bandit_power7,def.d_ucb_use_global_reward=true"
 # PREFETCHERS+=" -S cc_grw:L2C.prefetcher=bandit_power7,def.d_ucb_use_copycat=true,def.d_ucb_use_global_reward=true"
 
@@ -77,7 +77,7 @@ PREFETCHERS+=" -S naive_ducb2_ws:"\
 "def.ns_acc_harm=true,"\
 "def.ns_arbit_gamma=0.995,"\
 "def.arbit_exploration_bonus=0.1,"\
-"def.norm_is_max=false,"\
+"def.norm_is_max=true,"\
 "def.explore_epoch_instructions=50"
 echo $PREFETCHERS
 
@@ -130,8 +130,8 @@ INSTRS=250000000
 # All the traces that we have
 
 #### Run all of the heterogeneous workloads ####
-NAME=het.8
-run_sim -t tlists/sensitivity_scans/hetmix_1S_8C.tlist  $CONF_8CORE
+#NAME=het.8
+#run_sim -t tlists/sensitivity_scans/hetmix_1S_8C.tlist  $CONF_8CORE
 NAME=het.4
 run_sim -t tlists/sensitivity_scans/hetmix_1S_4C.tlist  $CONF_4CORE
 #NAME=het.2

@@ -91,6 +91,7 @@ uint64_t naive_sampling::context = 0;
 uint64_t naive_sampling::stale_context = 0;
 
 std::vector<double*> naive_sampling::IPC_norms(NUM_CPUS, nullptr);
+std::vector<uint64_t> naive_sampling::non_reuse_counters;
 
 std::string naive_sampling::get_config_string(Config cfg)
 {
@@ -325,6 +326,7 @@ void naive_sampling::prefetcher_initialize()
       phase_done.push_back(false);
       global_config.push_back((Config)0);
       stale_global_config.push_back((Config)0);
+      non_reuse_counters.push_back(0);
     }
 
     for (size_t i = 0; i < champsim::def::umama_num_contexts; i++) {
@@ -372,6 +374,14 @@ uint32_t naive_sampling::prefetcher_cache_operate(champsim::address addr, champs
 
   if (intern_->warmup) {
     return 0; // Don't do anything during the warmup phase
+  }
+
+  if (!cache_hit || useful_prefetch)
+  {
+    // This is the first time (recently) that this line is being accessed,
+    // so log this as something that would have been a cache miss without
+    // a prefetcher.
+    non_reuse_counters[CPU]++;
   }
 
   stats.called++;
@@ -468,6 +478,23 @@ void naive_sampling::prefetcher_cycle_operate()
           ipc *= core_ipc;
         }
         ipc = std::pow(ipc, 1.0 / (double)NUM_CPUS);
+      } else if(champsim::def::ns_access_scaling) {
+        uint64_t total_accesses = 0;
+	for (size_t i = 0; i < NUM_CPUS; i++) {
+          total_accesses += non_reuse_counters[i];
+	}
+	
+	// Same as arithmetic mean, but with extra weighting factor
+        for (size_t i = 0; i < NUM_CPUS; i++) {
+          double core_ipc = (double)(retired_counts[i] - core_insts_retired[i]) / (double)(cycle_counts[i] - core_cycle_counts[i]);
+          if(champsim::def::ns_send_normalized_ipc) {
+            core_ipc /= *IPC_norms[i];
+          }
+	  core_ipc = core_ipc * (1.0 - ((double) non_reuse_counters[i] / (double) total_accesses));
+          ipc += core_ipc;
+        }
+
+	ipc /= (double)NUM_CPUS;
       } else {
         for (size_t i = 0; i < NUM_CPUS; i++) {
           double core_ipc = (double)(retired_counts[i] - core_insts_retired[i]) / (double)(cycle_counts[i] - core_cycle_counts[i]);
@@ -770,6 +797,7 @@ void naive_sampling::prefetcher_cycle_operate()
     }
 
     access_counter = 0;
+    non_reuse_counters[CPU] = 0;
 
     core_cycle_counts[CPU] = cycle_counts[CPU];
     core_insts_retired[CPU] = retired_counts[CPU];

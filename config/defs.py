@@ -115,6 +115,7 @@ def global_constants():
     yield boolean("ns_epsilon_greedy", True)
     yield boolean("ns_use_harm", False)
     yield boolean("ns_use_gmean", False)
+    yield boolean("ns_access_scaling", False)
     yield boolean("ns_acc_harm", False)
     yield u64("lsteps_per_gstep", 1)
     yield boolean("norm_once", False)
