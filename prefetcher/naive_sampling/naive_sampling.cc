@@ -479,9 +479,9 @@ void naive_sampling::prefetcher_cycle_operate()
         }
         ipc = std::pow(ipc, 1.0 / (double)NUM_CPUS);
       } else if(champsim::def::ns_access_scaling) {
-        uint64_t total_accesses = 0;
+        double total_rate = 0;
 	for (size_t i = 0; i < NUM_CPUS; i++) {
-          total_accesses += non_reuse_counters[i];
+          total_rate += (double) non_reuse_counters[i] / (double) CPU_INSTR(CPU);
 	}
 	
 	// Same as arithmetic mean, but with extra weighting factor
@@ -490,7 +490,8 @@ void naive_sampling::prefetcher_cycle_operate()
           if(champsim::def::ns_send_normalized_ipc) {
             core_ipc /= *IPC_norms[i];
           }
-	  core_ipc = core_ipc * (1.0 - ((double) non_reuse_counters[i] / (double) total_accesses));
+	  double rate = (double) non_reuse_counters[i] / (double) CPU_INSTR(CPU);
+	  core_ipc = core_ipc * (1.0 - (rate / (double) total_rate));
           ipc += core_ipc;
         }
 
