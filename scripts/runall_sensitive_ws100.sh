@@ -17,7 +17,7 @@ OUTPUT_DIR=$1
 
 # Uncomment the second line to enable nice-user mode for condor
 NICE_USER=
-#NICE_USER=--nice-user # Take a low-priority slot on the condor cluster
+NICE_USER=--nice-user # Take a low-priority slot on the condor cluster
 
 # Basic things like what to name the experiments, etc.
 NAME=exp
@@ -29,7 +29,7 @@ PREFETCHERS=
 ## PREFETCHERS+=" -S next_line:L2C.prefetcher=next_line"
 #PREFETCHERS+=" -S ip_stride:L2C.prefetcher=ip_stride"
 #PREFETCHERS+=" -S scooby:L2C.prefetcher=scooby"
-PREFETCHERS+=" -S bandit:L2C.prefetcher=bandit_power7,def.explore_epoch_instructions=50"
+#PREFETCHERS+=" -S bandit:L2C.prefetcher=bandit_power7,def.explore_epoch_instructions=50"
 ## # PREFETCHERS+=" -S bandit_all_arms:L2C.prefetcher=bandit_power7,def.use_all_configs=true" # This is now default
 ## # PREFETCHERS+=" -S copycat:L2C.prefetcher=bandit_power7,def.d_ucb_use_copycat=true"
 #PREFETCHERS+=" -S bingo:L2C.prefetcher=bingo"
@@ -57,28 +57,28 @@ PREFETCHERS+=" -S bandit:L2C.prefetcher=bandit_power7,def.explore_epoch_instruct
 # PREFETCHERS+=" -S naive_epsilon:L2C.prefetcher=naive_sampling,def.ns_global_buf_size=64,def.lsteps_per_gstep=20,def.e_0=0.4,def.e_l=0.4,def.ns_epsilon_greedy=true"
 # PREFETCHERS+=" -S naive_ducb:L2C.prefetcher=naive_sampling,def.ns_global_buf_size=64,def.lsteps_per_gstep=20,def.e_0=0.4,def.exploration_bonus=0.05,def.ns_epsilon_greedy=false"
 
-#PREFETCHERS+=" -S naive_ducb2_ws:"\
-#"L2C.prefetcher=naive_sampling,"\
-#"def.ns_global_buf_size=24,"\
-#"def.lsteps_per_gstep=5,"\
-#"def.ns_epsilon_greedy=false,"\
-#"def.ns_epsilon_arbit=false,"\
-#"def.exploration_bonus=0.02,"\
-#"def.d_ucb_gamma=0.995,"\
-#"def.naive_transition_requires_one=false,"\
-#"def.ns_use_harm=false,"\
-#"def.ns_stale_data=true,"\
-#"def.ns_use_gmean=false,"\
-#"def.phase_latency=200,"\
-#"def.ns_global_gamma=0.9995,"\
-#"def.umama_num_contexts=1,"\
-#"def.ns_arbit_avg_both_arms=true,"\
-#"def.ns_send_normalized_ipc=true,"\
-#"def.ns_acc_harm=true,"\
-#"def.ns_arbit_gamma=0.995,"\
-#"def.arbit_exploration_bonus=0.1,"\
-#"def.norm_is_max=true,"\
-#"def.explore_epoch_instructions=50"
+PREFETCHERS+=" -S naive_ducb2_ws:"\
+"L2C.prefetcher=naive_sampling,"\
+"def.ns_global_buf_size=24,"\
+"def.lsteps_per_gstep=5,"\
+"def.ns_epsilon_greedy=false,"\
+"def.ns_epsilon_arbit=false,"\
+"def.exploration_bonus=0.01,"\
+"def.d_ucb_gamma=0.995,"\
+"def.naive_transition_requires_one=false,"\
+"def.ns_use_harm=false,"\
+"def.ns_stale_data=true,"\
+"def.ns_use_gmean=false,"\
+"def.phase_latency=200,"\
+"def.ns_global_gamma=0.9995,"\
+"def.umama_num_contexts=1,"\
+"def.ns_arbit_avg_both_arms=true,"\
+"def.ns_send_normalized_ipc=true,"\
+"def.ns_acc_harm=true,"\
+"def.ns_arbit_gamma=0.995,"\
+"def.arbit_exploration_bonus=0.1,"\
+"def.norm_is_max=true,"\
+"def.explore_epoch_instructions=50"
 echo $PREFETCHERS
 
 PARAM_SCAN=""
