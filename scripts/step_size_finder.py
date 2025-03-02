@@ -2,11 +2,14 @@
 
 import sys
 import re
+import gzip
 
 config_regex = re.compile(
     r"(?P<time>[0-9]+),(?P<config>[0-9]+)(;\s\[.*\]\s(?P<ipc>[0-9\.]+))?"
 )
 
+avg_step = 0
+n = 0
 smallest_step = None
 smallest_step_filename = None
 
@@ -17,7 +20,7 @@ for filename in sys.argv[1:]:
     found_steps = False
     num_steps = 0
 
-    with open(filename) as f:
+    with gzip.open(filename, 'rt') as f:
         for line in f:
             if m := config_regex.match(line):
                 found_steps = True
@@ -41,4 +44,10 @@ for filename in sys.argv[1:]:
         smallest_step = (last_timestep - first_timestep) / num_steps
         smallest_step_filename = filename
 
+    avg_step += (last_timestep - first_timestep) / num_steps
+    n += 1
+
+avg_step /= n
+
 print(f"Smallest average step size was {smallest_step} cycles (from {smallest_step_filename})")
+print(f"Average step size was {avg_step} cycles")

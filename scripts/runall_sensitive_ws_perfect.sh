@@ -24,37 +24,6 @@ BASE_CONFIG=champsim_config.json
 
 # The prefetchers that we want to evaluate
 PREFETCHERS=
-# PREFETCHERS+=" -S no:L2C.prefetcher=no"
-# PREFETCHERS+=" -S next_line:L2C.prefetcher=next_line"
-# PREFETCHERS+=" -S ip_stride:L2C.prefetcher=ip_stride"
-# # PREFETCHERS+=" -S scooby:L2C.prefetcher=scooby"
-# PREFETCHERS+=" -S bandit:L2C.prefetcher=bandit_power7"
-# # PREFETCHERS+=" -S bandit_all_arms:L2C.prefetcher=bandit_power7,def.use_all_configs=true" # This is now default
-# # PREFETCHERS+=" -S copycat:L2C.prefetcher=bandit_power7,def.d_ucb_use_copycat=true"
-
-# PREFETCHERS+=" -S grw:L2C.prefetcher=bandit_power7,def.d_ucb_use_global_reward=true"
-# PREFETCHERS+=" -S cc_grw:L2C.prefetcher=bandit_power7,def.d_ucb_use_copycat=true,def.d_ucb_use_global_reward=true"
-
-# PREFETCHERS+=" -S umama_variance:L2C.prefetcher=umama,def.umama_variance=true,def.exploration_bonus=0.18"
-# PREFETCHERS+=" -S umama_context:L2C.prefetcher=umama,def.umama_num_contexts=4"
-# PREFETCHERS+=" -S umama_cap:L2C.prefetcher=umama,def.umama_cap_global_loss=true,def.umama_global_loss_frac=0.95"
-# PREFETCHERS+=" -S umama_grw:L2C.prefetcher=umama,def.umama_num_contexts=4,def.umama_variance=true,exploration_bonus=0.1,def.d_ucb_use_global_reward=true"
-# PREFETCHERS+=" -S umama_vartext:L2C.prefetcher=umama,def.umama_variance=true,def.exploration_bonus=0.18,def.umama_num_contexts=4"
-# PREFETCHERS+=" -S umama_concap:L2C.prefetcher=umama,def.umama_num_contexts=4,def.umama_cap_global_loss=true,def.umama_global_loss_frac=0.95"
-# PREFETCHERS+=" -S umama_capvar:L2C.prefetcher=umama,def.umama_cap_global_loss=true,def.umama_global_loss_frac=0.95,def.umama_variance=true,exploration_bonus=0.1"
-# PREFETCHERS+=" -S umama_all:L2C.prefetcher=umama,def.umama_variance=true,def.exploration_bonus=0.18,def.umama_num_contexts=4,def.umama_cap_global_loss=true,def.umama_global_loss_frac=0.95"
-# PREFETCHERS+=" -S two_level:L2C.prefetcher=pareto_umama,def.umama_variance=true,def.exploration_bonus=0.18,def.umama_num_contexts=1,def.pareto_exploration_period=40,def.pareto_exploitation_period=1000"
-# PREFETCHERS+=" -S tl_context:L2C.prefetcher=pareto_umama,def.umama_variance=true,def.exploration_bonus=0.18,def.umama_num_contexts=4,def.pareto_exploration_period=40,def.pareto_exploitation_period=1000"
-# PREFETCHERS+=" -S prior_ex:L2C.prefetcher=bandit_power7,def.d_ucb_priority_exploration=true"
-# PREFETCHERS+=" -S one_explorer:L2C.prefetcher=bandit_power7,def.d_ucb_limit_explorers=1"
-# PREFETCHERS+=" -S two_explorers:L2C.prefetcher=bandit_power7,def.d_ucb_limit_explorers=2"
-# PREFETCHERS+=" -S hysteresis_0.05:L2C.prefetcher=bandit_power7,def.d_ucb_hysteresis=0.05" # TODO: would it be better to just decrease the exploration bonus?
-# PREFETCHERS+=" -S marden:L2C.prefetcher=marden,def.marden_epsilon=0.1,def.marden_decay=0.999,def.power7_explore_epoch=1000"
-# PREFETCHERS+=" -S jiang:L2C.prefetcher=jiang,def.jiang_thresh=0.1"
-# PREFETCHERS+=" -S unreasonably_perfect:L2C.prefetcher=no,L2C.unrealistic_perfection=true"
-# PREFETCHERS+=" -S naive_epsilon:L2C.prefetcher=naive_sampling,def.ns_global_buf_size=64,def.lsteps_per_gstep=20,def.e_0=0.4,def.e_l=0.4,def.ns_epsilon_greedy=true"
-# PREFETCHERS+=" -S naive_ducb:L2C.prefetcher=naive_sampling,def.ns_global_buf_size=64,def.lsteps_per_gstep=20,def.e_0=0.4,def.exploration_bonus=0.05,def.ns_epsilon_greedy=false"
-
 PREFETCHERS+=" -S naive_ducb2_ws:"\
 "L2C.prefetcher=naive_sampling,"\
 "def.ns_global_buf_size=24,"\
@@ -63,7 +32,7 @@ PREFETCHERS+=" -S naive_ducb2_ws:"\
 "def.ns_epsilon_arbit=false,"\
 "def.ns_acc_harm=true,"\
 "def.ns_arbit_gamma=0.995,"\
-"def.exploration_bonus=0.02,"\
+"def.exploration_bonus=0.01,"\
 "def.d_ucb_gamma=0.995,"\
 "def.naive_transition_requires_one=false,"\
 "def.ns_use_harm=false,"\
@@ -77,21 +46,20 @@ PREFETCHERS+=" -S naive_ducb2_ws:"\
 "def.ns_send_normalized_ipc=true,"\
 "def.norm_is_max=false,"\
 "def.perfect_heuristic=true,"\
-"def.allow_phase_override=true,"\
-"def.explore_epoch_instructions=400"
+"def.explore_epoch_instructions=50"
 echo $PREFETCHERS
 
 # This will be called later as a macro
 # Append additional argument to the call
 run_sim() {
-        python3 scripts/runsims.py -d $OUTPUT_DIR -w $WARMUP -i $INSTRS --name $NAME --config $BASE_CONFIG --condor $NICE_USER $PREFETCHERS $DRY_RUN "$@" --reference-results `realpath sims/final-experiments-2400-1/homo.1-2024-11-13-165709/outputs`
+        python3 scripts/runsims.py -d $OUTPUT_DIR -w $WARMUP -i $INSTRS --name $NAME --config $BASE_CONFIG --condor $NICE_USER $PREFETCHERS $DRY_RUN "$@" --reference-results `realpath sims/single_core_basics/homo.1-2025-02-08-162605/outputs`
 }
 
 # Run a batch of jobs on some machines that are connected via ssh
 SSH_NUM_THREADS=32
 SSH_MACHINE_LIST= # Must override
 run_sim_ssh() {
-        python3 scripts/runsims.py -d $OUTPUT_DIR -w $WARMUP -i $INSTRS --name $NAME --config $BASE_CONFIG $PREFETCHERS --nt $SSH_NUM_THREADS $DRY_RUN "$@" --ssh $SSH_MACHINE_LIST --reference-results `realpath sims/final-experiments-2400-1/homo.1-2024-11-13-165709/outputs`
+        python3 scripts/runsims.py -d $OUTPUT_DIR -w $WARMUP -i $INSTRS --name $NAME --config $BASE_CONFIG $PREFETCHERS --nt $SSH_NUM_THREADS $DRY_RUN "$@" --ssh $SSH_MACHINE_LIST --reference-results `realpath sims/single_core_basics/homo.1-2025-02-08-162605/outputs`
 }
 
 # Default value turns the simulation off
@@ -123,36 +91,36 @@ INSTRS=250000000
 
 #### Run all of the heterogeneous workloads ####
 NAME=het.4
-run_sim -t tlists/high_1c_bandit_speedup/sensitive_hetmix_4C.tlist  $CONF_4CORE
-NAME=het.8
-run_sim -t tlists/high_1c_bandit_speedup/sensitive_hetmix_8C.tlist  $CONF_8CORE
+run_sim -t tlists/sensitivity_scans/hetmix_1S_4C.tlist  $CONF_4CORE
+#NAME=het.8
+#run_sim -t tlists/high_1c_bandit_speedup/sensitive_hetmix_8C.tlist  $CONF_8CORE
 
 # These will be issued separately, but the commands are generated here to be copied from the output
 
-NAME=homo.1
-# SSH_MACHINE_LIST="node0.blocked-230672.bandits0.emulab.net"
-# SSH_MACHINE_LIST+=" node1.blocked-230672.bandits0.emulab.net"
-# SSH_MACHINE_LIST+=" node2.blocked-230672.bandits0.emulab.net"
-# SSH_MACHINE_LIST+=" node3.blocked-230672.bandits0.emulab.net"
-# SSH_MACHINE_LIST+=" node4.blocked-230672.bandits0.emulab.net"
-# SSH_MACHINE_LIST+=" node5.blocked-230672.bandits0.emulab.net"
-# SSH_MACHINE_LIST+=" node6.blocked-230672.bandits0.emulab.net"
-# SSH_MACHINE_LIST+=" node7.blocked-230672.bandits0.emulab.net"
-# run_sim_ssh -t tlists/high_1c_bandit_speedup/homogeneous_1C.tlist  $CONF_1CORE -n
-run_sim -t tlists/high_1c_bandit_speedup/homogeneous_1C.tlist  $CONF_1CORE
-
-NAME=het.2
-# SSH_MACHINE_LIST="node0.blocked-230673.bandits0.emulab.net"
-# SSH_MACHINE_LIST+=" node1.blocked-230673.bandits0.emulab.net"
-# SSH_MACHINE_LIST+=" node2.blocked-230673.bandits0.emulab.net"
-# SSH_MACHINE_LIST+=" node3.blocked-230673.bandits0.emulab.net"
-# SSH_MACHINE_LIST+=" node4.blocked-230673.bandits0.emulab.net"
-# SSH_MACHINE_LIST+=" node5.blocked-230673.bandits0.emulab.net"
-# SSH_MACHINE_LIST+=" node6.blocked-230673.bandits0.emulab.net"
-# SSH_MACHINE_LIST+=" node7.blocked-230673.bandits0.emulab.net"
-# SSH_MACHINE_LIST+=" node8.blocked-230673.bandits0.emulab.net"
-# SSH_MACHINE_LIST+=" node9.blocked-230673.bandits0.emulab.net"
-# SSH_MACHINE_LIST+=" node10.blocked-230673.bandits0.emulab.net"
-# SSH_MACHINE_LIST+=" node11.blocked-230673.bandits0.emulab.net"
-# run_sim_ssh -t tlists/high_1c_bandit_speedup/sensitive_hetmix_2C.tlist  $CONF_2CORE -n
-run_sim -t tlists/high_1c_bandit_speedup/sensitive_hetmix_2C.tlist  $CONF_2CORE
+#NAME=homo.1
+## SSH_MACHINE_LIST="node0.blocked-230672.bandits0.emulab.net"
+## SSH_MACHINE_LIST+=" node1.blocked-230672.bandits0.emulab.net"
+## SSH_MACHINE_LIST+=" node2.blocked-230672.bandits0.emulab.net"
+## SSH_MACHINE_LIST+=" node3.blocked-230672.bandits0.emulab.net"
+## SSH_MACHINE_LIST+=" node4.blocked-230672.bandits0.emulab.net"
+## SSH_MACHINE_LIST+=" node5.blocked-230672.bandits0.emulab.net"
+## SSH_MACHINE_LIST+=" node6.blocked-230672.bandits0.emulab.net"
+## SSH_MACHINE_LIST+=" node7.blocked-230672.bandits0.emulab.net"
+## run_sim_ssh -t tlists/high_1c_bandit_speedup/homogeneous_1C.tlist  $CONF_1CORE -n
+#run_sim -t tlists/high_1c_bandit_speedup/homogeneous_1C.tlist  $CONF_1CORE
+#
+#NAME=het.2
+## SSH_MACHINE_LIST="node0.blocked-230673.bandits0.emulab.net"
+## SSH_MACHINE_LIST+=" node1.blocked-230673.bandits0.emulab.net"
+## SSH_MACHINE_LIST+=" node2.blocked-230673.bandits0.emulab.net"
+## SSH_MACHINE_LIST+=" node3.blocked-230673.bandits0.emulab.net"
+## SSH_MACHINE_LIST+=" node4.blocked-230673.bandits0.emulab.net"
+## SSH_MACHINE_LIST+=" node5.blocked-230673.bandits0.emulab.net"
+## SSH_MACHINE_LIST+=" node6.blocked-230673.bandits0.emulab.net"
+## SSH_MACHINE_LIST+=" node7.blocked-230673.bandits0.emulab.net"
+## SSH_MACHINE_LIST+=" node8.blocked-230673.bandits0.emulab.net"
+## SSH_MACHINE_LIST+=" node9.blocked-230673.bandits0.emulab.net"
+## SSH_MACHINE_LIST+=" node10.blocked-230673.bandits0.emulab.net"
+## SSH_MACHINE_LIST+=" node11.blocked-230673.bandits0.emulab.net"
+## run_sim_ssh -t tlists/high_1c_bandit_speedup/sensitive_hetmix_2C.tlist  $CONF_2CORE -n
+#run_sim -t tlists/high_1c_bandit_speedup/sensitive_hetmix_2C.tlist  $CONF_2CORE

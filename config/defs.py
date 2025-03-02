@@ -38,7 +38,7 @@ def global_constants():
     u32 = decl_varn("uint32_t")
     u64 = decl_varn("uint64_t")
 
-    flt = decl_varn("float")
+    flt = lambda name, default: decl_var(name, "float", str(default) + "f")
     dbl = decl_varn("double")
 
     boolean = decl_varn("bool")
@@ -134,4 +134,8 @@ def global_constants():
 
     # For perfect heuristic analysis
     yield boolean("perfect_heuristic", False)
+
+    # For bingo parameter scan
+    yield flt("bingo_l2c_thresh", 0.8)
+    yield flt("bingo_llc_thresh", 0.05)
     

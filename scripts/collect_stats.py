@@ -14,6 +14,7 @@ import re
 import os
 import pandas as pd
 from random import sample
+import gzip
 
 trace_name_regex = re.compile(
     r"thread (?P<cpu>[0-9]+) <- .*/(?P<name>.*)\.champsimtrace\.xz"
@@ -85,10 +86,15 @@ def get_args():
 
     args = parser.parse_args()
 
-    assert not (args.gen_wlist and args.use_wlist)
+    # assert not (args.gen_wlist and args.use_wlist)
 
     return args
 
+def open_file(filename: str):
+    if filename.endswith(".gz"):
+        return gzip.open(filename, "rt")
+    else:
+        return open(filename, "r")
 
 def read_file(filename: str) -> dict:
     """
@@ -102,9 +108,9 @@ def read_file(filename: str) -> dict:
 
     split_filename = filename.split("/")[-1].split(":")
     config_string = split_filename[0]
-    workload = split_filename[1].removesuffix(".out")
+    workload = split_filename[1].removesuffix(".gz").removesuffix(".out")
 
-    with open(filename, "r") as f:
+    with open_file(filename) as f:
 
         roi = False
 
@@ -194,7 +200,7 @@ def gather_results(dirs: list[str]) -> pd.DataFrame:
     workload_stats = []
 
     for folder in dirs:
-        for filename in [x for x in os.listdir(folder) if x.endswith(".out")]:
+        for filename in [x for x in os.listdir(folder) if (x.endswith(".out") or x.endswith(".out.gz"))]:
             try:
                 workload_stats.append(read_file(folder + "/" + filename))
             except:
