@@ -93,6 +93,7 @@ uint64_t naive_sampling::stale_context = 0;
 
 std::vector<double*> naive_sampling::IPC_norms(NUM_CPUS, nullptr);
 std::vector<uint64_t> naive_sampling::non_reuse_counters;
+std::vector<uint64_t> naive_sampling::access_counter;
 
 static double global_reward;
 

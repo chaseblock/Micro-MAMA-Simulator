@@ -11,7 +11,7 @@ fi
 # Uncomment the second line to turn on dry-run mode
 DRY_RUN=   # Full simulation
 # DRY_RUN=-N # Compile and generate collateral, but don't simulate
-DRY_RUN=-n # Complete dry run
+# DRY_RUN=-n # Complete dry run
 
 OUTPUT_DIR=$1
 
