@@ -34,7 +34,7 @@ PREFETCHERS=
 ## # PREFETCHERS+=" -S copycat:L2C.prefetcher=bandit_power7,def.d_ucb_use_copycat=true"
 #PREFETCHERS+=" -S bingo:L2C.prefetcher=bingo"
 #
-# PREFETCHERS+=" -S grw:L2C.prefetcher=bandit_power7,def.d_ucb_use_global_reward=true"
+#PREFETCHERS+=" -S grw:L2C.prefetcher=bandit_power7,def.d_ucb_use_global_reward=true,def.explore_epoch_instructions=50"
 # PREFETCHERS+=" -S cc_grw:L2C.prefetcher=bandit_power7,def.d_ucb_use_copycat=true,def.d_ucb_use_global_reward=true"
 
 # PREFETCHERS+=" -S umama_variance:L2C.prefetcher=umama,def.umama_variance=true,def.exploration_bonus=0.18"

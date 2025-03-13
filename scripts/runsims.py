@@ -131,6 +131,11 @@ def parse_arguments():
         "--reference-results",
         type=str
     )
+    parser.add_argument(
+        "--max-traces",
+        type=int,
+        default=1000000,
+    )
 
     args = parser.parse_args()
 
@@ -392,6 +397,10 @@ def prepare_simulation_commands(
         print(f'Cannot find the trace file at "{tracefile}"')
         raise
 
+    if args.max_traces < len(trace_sets):
+        print(f"Found {len(trace_sets)}, but only using the first {args.max_traces}")
+        trace_sets = {k: trace_sets[k] for k in list(trace_sets)[:args.max_traces]}
+
     print(f"Found {len(trace_sets)} trace sets to simulate")
     print(f"Found {len(test_params)} configurations to compile")
     print(f"Total of {len(trace_sets) * len(test_params)} unqiue simulations to run")
@@ -459,7 +468,7 @@ def create_condor_jobfile(
     with open(f"{sim_root}/jobfile.submit", "w+") as f:
         # Hard-code common options
         f.write("Universe = vanilla\n")
-        f.write(f'Requirements = (Arch == "X86_64") && {excluded_machines}\n')
+        #f.write(f'Requirements = (Arch == "X86_64") && {excluded_machines}\n')
         f.write(
             f"Request_memory = ifthenelse(MemoryUsage =!= undefined, MAX({{MemoryUsage * 2, {initial_memory_mb}}}), {initial_memory_mb})\n"
         )
