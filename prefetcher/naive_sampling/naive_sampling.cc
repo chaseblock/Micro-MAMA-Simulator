@@ -69,6 +69,7 @@ constexpr int RANDOM_PERMS[32][17] = {
 extern double average_mshr_occupancy(std::string name);
 
 std::vector<bool> naive_sampling::phase_done;
+std::vector<bool> naive_sampling::use_global_reward;
 bool naive_sampling::phase_override = false;
 bool naive_sampling::global_phase;
 uint64_t naive_sampling::last_phase_cycle;
@@ -92,6 +93,8 @@ uint64_t naive_sampling::stale_context = 0;
 
 std::vector<double*> naive_sampling::IPC_norms(NUM_CPUS, nullptr);
 std::vector<uint64_t> naive_sampling::non_reuse_counters;
+
+static double global_reward;
 
 std::string naive_sampling::get_config_string(Config cfg)
 {
@@ -311,7 +314,6 @@ void naive_sampling::prefetcher_initialize()
   }
 
   gamma = champsim::def::ns_global_gamma;
-  access_counter = 0;
   config = (Config)0;
 
   if(!statics_initialized) {
@@ -327,6 +329,8 @@ void naive_sampling::prefetcher_initialize()
       global_config.push_back((Config)0);
       stale_global_config.push_back((Config)0);
       non_reuse_counters.push_back(0);
+      access_counter.push_back(0);
+      use_global_reward.push_back(false);
     }
 
     for (size_t i = 0; i < champsim::def::umama_num_contexts; i++) {
@@ -480,21 +484,40 @@ void naive_sampling::prefetcher_cycle_operate()
         ipc = std::pow(ipc, 1.0 / (double)NUM_CPUS);
       } else if(champsim::def::ns_access_scaling) {
         uint64_t total_accesses = 0;
-	for (size_t i = 0; i < NUM_CPUS; i++) {
+        for (size_t i = 0; i < NUM_CPUS; i++) {
           total_accesses += non_reuse_counters[i];
-	}
+        }
 	
-	// Same as arithmetic mean, but with extra weighting factor
+        // Same as arithmetic mean, but with extra weighting factor
+        double total_weight = 0;
         for (size_t i = 0; i < NUM_CPUS; i++) {
           double core_ipc = (double)(retired_counts[i] - core_insts_retired[i]) / (double)(cycle_counts[i] - core_cycle_counts[i]);
           if(champsim::def::ns_send_normalized_ipc) {
             core_ipc /= *IPC_norms[i];
           }
-	  core_ipc = core_ipc * (1.0 - ((double) non_reuse_counters[i] / (double) total_accesses));
+          
+          double weight = 1.0 - ((double) non_reuse_counters[i] / (double) total_accesses);
+
+          if(champsim::def::ns_access_scaling_type == 2)
+          {
+            // In this variant, we add the miss ratio to the weight, prioritizing cores with a higher
+            // miss ratio.
+            weight = 1.5 * weight + ((double) non_reuse_counters[i] / (double) access_counter[i]);
+          }
+
+          total_weight += weight;
+          core_ipc = core_ipc * weight;
           ipc += core_ipc;
+
+          // If the weight is below a certain point, enable global reward for a given core
+          if(weight < champsim::def::conditional_global_threshold) {
+            use_global_reward[i] = true;
+          } else {
+            use_global_reward[i] = false;
+          }
         }
 
-	ipc /= (double)NUM_CPUS;
+        ipc /= total_weight;
       } else {
         for (size_t i = 0; i < NUM_CPUS; i++) {
           double core_ipc = (double)(retired_counts[i] - core_insts_retired[i]) / (double)(cycle_counts[i] - core_cycle_counts[i]);
@@ -504,6 +527,11 @@ void naive_sampling::prefetcher_cycle_operate()
           ipc += core_ipc;
         }
         ipc /= (double)NUM_CPUS;
+      }
+
+      if constexpr (champsim::def::d_ucb_use_global_reward || champsim::def::conditional_global_reward)
+      {
+        global_reward = ipc;
       }
 
       CHECKPOINT();
@@ -705,6 +733,13 @@ void naive_sampling::prefetcher_cycle_operate()
   // Update local IPC tracker when phase changes
   if(phase_count > stale_phase_count) {
     double local_ipc = (double)(retired_counts[CPU] - core_insts_retired[CPU]) / (double)(cycle_counts[CPU] - core_cycle_counts[CPU]);
+    if constexpr (champsim::def::d_ucb_use_global_reward) {
+      local_ipc = global_reward;
+    } else if constexpr (champsim::def::conditional_global_reward) {
+      if(use_global_reward[CPU]) {
+        local_ipc = global_reward;
+      }
+    }
     assert(!std::isnan(local_ipc));
 
     // Update the rewards / counts
@@ -796,7 +831,7 @@ void naive_sampling::prefetcher_cycle_operate()
       NO_EXPLORE();
     }
 
-    access_counter = 0;
+    access_counter[CPU] = 0;
     non_reuse_counters[CPU] = 0;
 
     core_cycle_counts[CPU] = cycle_counts[CPU];
@@ -825,16 +860,16 @@ void naive_sampling::prefetcher_cycle_operate()
 
 void naive_sampling::update_prefetcher()
 {
-  access_counter++;
+  access_counter[CPU]++;
 
   if (champsim::def::explore_epoch_instructions <= retired_counts[CPU] - core_insts_retired[CPU])
   {
-    if (access_counter == champsim::def::power7_explore_epoch) {
+    if (access_counter[CPU] == champsim::def::power7_explore_epoch) {
       phase_done[CPU] = true;
     }
 
     if (champsim::def::allow_phase_override) {
-      if (access_counter == 5 * champsim::def::power7_explore_epoch) {
+      if (access_counter[CPU] == 5 * champsim::def::power7_explore_epoch) {
         phase_override = true;
       }
     }

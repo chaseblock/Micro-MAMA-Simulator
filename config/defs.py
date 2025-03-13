@@ -116,6 +116,7 @@ def global_constants():
     yield boolean("ns_use_harm", False)
     yield boolean("ns_use_gmean", False)
     yield boolean("ns_access_scaling", False)
+    yield u32("ns_access_scaling_type", 1)
     yield boolean("ns_acc_harm", False)
     yield u64("lsteps_per_gstep", 1)
     yield boolean("norm_once", False)
@@ -135,4 +136,8 @@ def global_constants():
 
     # For perfect heuristic analysis
     yield boolean("perfect_heuristic", False)
+
+    # Conditionally enable the global reward based on the access scaling
+    yield boolean("conditional_global_reward", False)
+    yield dbl("conditional_global_threshold", 0.5)
     

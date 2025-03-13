@@ -129,6 +129,8 @@ private:
     static uint64_t context;
     static vector<double*> IPC_norms;
     static vector<uint64_t> non_reuse_counters;
+    static vector<uint64_t> access_counter;
+    static std::vector<bool> use_global_reward;
 
     // Used when in stale-data mode
     static bool stale_global_phase;
@@ -151,7 +153,6 @@ private:
                            // The global supervisor will start listening when rr_count=1,
                            //   and will be enabled when rr_count=0
 
-    uint64_t access_counter;
     uint64_t stale_cycle_stamp;
     uint64_t stale_phase_count;
 

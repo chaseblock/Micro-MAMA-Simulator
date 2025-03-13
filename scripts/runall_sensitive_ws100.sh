@@ -11,7 +11,7 @@ fi
 # Uncomment the second line to turn on dry-run mode
 DRY_RUN=   # Full simulation
 # DRY_RUN=-N # Compile and generate collateral, but don't simulate
-# DRY_RUN=-n # Complete dry run
+DRY_RUN=-n # Complete dry run
 
 OUTPUT_DIR=$1
 
@@ -78,16 +78,15 @@ PREFETCHERS+=" -S naive_ducb2_ws:"\
 "def.ns_arbit_gamma=0.995,"\
 "def.arbit_exploration_bonus=0.1,"\
 "def.norm_is_max=true,"\
-"def.explore_epoch_instructions=50"
+"def.explore_epoch_instructions=50,"\
+"def.ns_access_scaling=true,"\
+"def.conditional_global_threshold=0.65"
+
 echo $PREFETCHERS
 
 PARAM_SCAN=""
-# PARAM_SCAN+=" -P def.norm_is_max=false"
-# PARAM_SCAN+=" -P def.norm_is_min=false"
-# PARAM_SCAN+=" -P def.norm_is_ducbmin=true"
-# PARAM_SCAN+=" -P def.ns_acc_harm=true"
-# PARAM_SCAN+=" -P def.ns_arbit_gamma=0.995,0.985"
-# PARAM_SCAN+=" -P def.arbit_exploration_bonus=0.2,0.05"
+PARAM_SCAN+=" -P def.conditional_global_reward=false,true"
+PARAM_SCAN+=" -P def.ns_access_scaling_type=1,2"
 
 # This will be called later as a macro
 # Append additional argument to the call
