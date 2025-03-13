@@ -38,7 +38,7 @@ def get_args():
     parser.add_argument(
         "--full-config",
         action="store_true",
-        help="Use the full config name instead of just the prefetcher name"
+        help="Use the full config name instead of just the prefetcher name",
     )
 
     parser.add_argument(
@@ -206,9 +206,9 @@ def compute_system_metrics(df):
     # df["gmean_ipc"] = df.apply(
     #     lambda r: gmean(r[ipc_columns].dropna().to_list()), axis=1
     # )
-    # df["amean_ipc"] = df.apply(
-    #     lambda r: amean(r[ipc_columns].dropna().to_list()), axis=1
-    # )
+    df["amean_ipc"] = df.apply(
+        lambda r: amean(r[ipc_columns].dropna().to_list()), axis=1
+    )
     # df["hmean_ipc"] = df.apply(
     #     lambda r: hmean(r[ipc_columns].dropna().to_list()), axis=1
     # )
@@ -319,7 +319,9 @@ def get_core_common_workloads(df, cores):
     # Select the rows with this number of cores
     df = df[df["cores"] == cores]
     if args.full_config:
-        df["full_config"] = df["config"].astype(str) + "-" + df["prefetcher"].astype(str)
+        df["full_config"] = (
+            df["config"].astype(str) + "-" + df["prefetcher"].astype(str)
+        )
         df = df[
             df.groupby("name")["full_config"].transform("nunique")
             == df["full_config"].nunique()
@@ -331,6 +333,9 @@ def get_core_common_workloads(df, cores):
             == df["prefetcher"].nunique()
         ]
 
+    # Print the number of common workloads
+    print(f"Common workloads for {cores} cores: {len(set(df['name']))}")
+
     return df
 
 
@@ -338,14 +343,14 @@ stats_to_plot = [
     # "gmean_ipc",
     # "amean_ipc",
     # "hmean_ipc",
-    "gmean_speedup_over_no:Gmean IPC Improvement",
+    # "gmean_speedup_over_no:Gmean IPC Improvement",
     "amean_speedup_over_no",
     "hmean_speedup_over_no:Hspeedup",
     "speedup_unfairness_no:Unfairness",
-    "gmean_speedup_over_self",
-    "amean_speedup_over_self",
-    "hmean_speedup_over_self",
-    "speedup_unfairness_self:Unfairness",
+    # "gmean_speedup_over_self",
+    # "amean_speedup_over_self",
+    # "hmean_speedup_over_self",
+    # "speedup_unfairness_self:Unfairness",
     "gmean_L2C_puseful_pct",
     # "amean_L2C_pissue_over_self",
     "amean_L2C_pissue_over_bandit:# Prefetches\nNormalized to Bandit",
@@ -476,20 +481,42 @@ def plot_comparisons(
 
     df = df.rename(columns={"cores": "Active Cores"})
 
-    stat_names = [s.split(":")[0] for s in stats_to_plot if s in df]
+    stat_names = [name for s in stats_to_plot if (name := s.split(":")[0]) in df]
     df = df.dropna(axis=1)
     stat_names = [s for s in stat_names if s in df]
 
     prefetchers = df["prefetcher"].unique()
 
+    try:
+        print(df[df["config"] == "het.4-0.7-0.2-64-8-16-1024-12-40-3-3-8192-10-12-12-120-32-32-32-100-2400-1-18-18-18-38-4"])
+    except:
+        pass
+
     if args.full_config:
-        means = df.groupby(["Active Cores", "prefetcher", "config"])[stat_names].agg(gmean)
+        means = df.groupby(["Active Cores", "prefetcher", "config"])[stat_names].agg(
+            gmean
+        )
+
+        hmeans = df.groupby(["Active Cores", "prefetcher", "config"])[stat_names].agg(
+            hmean
+        )
+
+        ameans = df.groupby(["Active Cores", "prefetcher", "config"])[stat_names].agg(
+            amean
+        )
     else:
         means = df.groupby(["Active Cores", "prefetcher"])[stat_names].agg(gmean)
+        hmeans = df.groupby(["Active Cores", "prefetcher"])[stat_names].agg(hmean)
+        ameans = df.groupby(["Active Cores", "prefetcher"])[stat_names].agg(amean)
+
+    means = means.join(hmeans, rsuffix="_hmean", lsuffix="_gmean")
+    means = means.join(ameans, rsuffix="_amean")
 
     print(f"Means for {name} {folder} {norm_to_bandit}: ")
-    with pd.option_context('display.max_rows', 100, 'display.max_colwidth', None):  # more options can be specified also
-            print(means)
+    with pd.option_context(
+        "display.max_rows", 100, "display.max_colwidth", None
+    ):  # more options can be specified also
+        print(means)
 
     if args.full_config:
         return

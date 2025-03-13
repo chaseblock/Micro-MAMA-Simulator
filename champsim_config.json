@@ -170,6 +170,9 @@
         "minor_fault_penalty": 200
     },
     "def": {
+        "scooby_reward_correct_timely": 15,
+        "scooby_reward_correct_untimely": 9,
+        "scooby_reward_incorrect": -12,
         "_power7_explore_epoch": 1400,
         "power7_explore_epoch": 800,
         "power7_default_streamer_degree": 4,

@@ -136,6 +136,17 @@ def global_constants():
     yield boolean("perfect_heuristic", False)
 
     # For bingo parameter scan
-    yield flt("bingo_l2c_thresh", 0.8)
-    yield flt("bingo_llc_thresh", 0.05)
+    yield flt("bingo_l2c_thresh", 0.7)
+    yield flt("bingo_llc_thresh", 0.2)
     
+    yield flt("scooby_alpha", 0.006508802942367162)
+    yield flt("scooby_gamma", 0.556300959940946)
+    yield flt("scooby_epsilon", 0.0018228444309622588)
+
+    yield i32("scooby_reward_correct_timely", 20)
+    yield i32("scooby_reward_correct_untimely", 12)
+    yield i32("scooby_reward_incorrect", -8)
+    yield i32("scooby_reward_none", -4)
+    yield i32("scooby_reward_out_of_bounds", -12)
+    yield i32("scooby_reward_hbw_none", -2)
+    yield i32("scooby_reward_hbw_incorrect", 14)
