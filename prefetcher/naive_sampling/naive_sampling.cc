@@ -464,7 +464,7 @@ void naive_sampling::prefetcher_cycle_operate()
 
       // Compute the average IPC
       double ipc = 0;
-      if(champsim::def::ns_use_harm) {
+      if constexpr (champsim::def::ns_use_harm) {
         for (size_t i = 0; i < NUM_CPUS; i++) {
           double core_ipc = (double)(retired_counts[i] - core_insts_retired[i]) / (double)(cycle_counts[i] - core_cycle_counts[i]) + 0.01;
           if(champsim::def::ns_send_normalized_ipc) {
@@ -473,7 +473,7 @@ void naive_sampling::prefetcher_cycle_operate()
           ipc += 1 / core_ipc;
         }
         ipc = (double)NUM_CPUS / ipc;
-      } else if(champsim::def::ns_use_gmean) {
+      } else if constexpr (champsim::def::ns_use_gmean) {
         ipc = 1;
         for (size_t i = 0; i < NUM_CPUS; i++) {
           double core_ipc = (double)(retired_counts[i] - core_insts_retired[i]) / (double)(cycle_counts[i] - core_cycle_counts[i]) + 0.01;
@@ -483,12 +483,12 @@ void naive_sampling::prefetcher_cycle_operate()
           ipc *= core_ipc;
         }
         ipc = std::pow(ipc, 1.0 / (double)NUM_CPUS);
-      } else if(champsim::def::ns_access_scaling) {
+      } else if constexpr (champsim::def::ns_access_scaling) {
         double total_accesses = 0;
         for (size_t i = 0; i < NUM_CPUS; i++) {
           double count = non_reuse_counters[i];
           
-          if(champsim::def::ns_access_rate_scaling) {
+          if constexpr (champsim::def::ns_access_rate_scaling) {
             count /= (double)(retired_counts[i] - core_insts_retired[i]);
           }
 
@@ -504,7 +504,7 @@ void naive_sampling::prefetcher_cycle_operate()
           }
           
           double weight;
-          if(champsim::def::ns_access_rate_scaling) {
+          if constexpr (champsim::def::ns_access_rate_scaling) {
             // Compare the misses/instr to the other cores
             double rate = ((double) non_reuse_counters[i] / (double)(retired_counts[i] - core_insts_retired[i]));
             weight = 1.0 - rate / total_accesses;
@@ -513,7 +513,7 @@ void naive_sampling::prefetcher_cycle_operate()
             weight = 1.0 - ((double) non_reuse_counters[i] / total_accesses);
           }
 
-          if(champsim::def::ns_access_scaling_type == 2)
+          if constexpr (champsim::def::ns_access_scaling_type == 2)
           {
             // In this variant, we add the miss ratio to the weight, prioritizing cores with a higher
             // miss ratio.
