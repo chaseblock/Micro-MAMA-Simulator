@@ -484,9 +484,15 @@ void naive_sampling::prefetcher_cycle_operate()
         }
         ipc = std::pow(ipc, 1.0 / (double)NUM_CPUS);
       } else if(champsim::def::ns_access_scaling) {
-        uint64_t total_accesses = 0;
+        double total_accesses = 0;
         for (size_t i = 0; i < NUM_CPUS; i++) {
-          total_accesses += non_reuse_counters[i];
+          double count = non_reuse_counters[i];
+          
+          if(champsim::def::ns_access_rate_scaling) {
+            count /= (double)(retired_counts[i] - core_insts_retired[i]);
+          }
+
+          total_accesses += count;
         }
 	
         // Same as arithmetic mean, but with extra weighting factor
@@ -497,7 +503,15 @@ void naive_sampling::prefetcher_cycle_operate()
             core_ipc /= *IPC_norms[i];
           }
           
-          double weight = 1.0 - ((double) non_reuse_counters[i] / (double) total_accesses);
+          double weight;
+          if(champsim::def::ns_access_rate_scaling) {
+            // Compare the misses/instr to the other cores
+            double rate = ((double) non_reuse_counters[i] / (double)(retired_counts[i] - core_insts_retired[i]));
+            weight = 1.0 - rate / total_accesses;
+          } else {
+            // Compare the misses/time to the other cores
+            weight = 1.0 - ((double) non_reuse_counters[i] / total_accesses);
+          }
 
           if(champsim::def::ns_access_scaling_type == 2)
           {
