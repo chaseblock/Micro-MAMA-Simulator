@@ -122,6 +122,7 @@ def global_constants():
     yield u64("lsteps_per_gstep", 1)
     yield boolean("norm_once", False)
     yield boolean("ns_stale_data", False)
+    yield boolean("ns_local_stale_data", False)
     yield u64("phase_latency", 200)
     yield boolean("ns_tracks_resources", False)
     yield boolean("ns_arbit_avg_both_arms", False)

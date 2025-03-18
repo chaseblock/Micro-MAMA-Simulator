@@ -546,7 +546,11 @@ void naive_sampling::prefetcher_cycle_operate()
 
       if constexpr (champsim::def::d_ucb_use_global_reward || champsim::def::conditional_global_reward)
       {
-        global_reward = ipc;
+        auto& arbit_norm = champsim::def::ns_stale_data
+                          ? contexts[stale_context].arbit_IPC_norm
+                          : contexts[context].arbit_IPC_norm;
+
+        global_reward = ipc / arbit_norm;
       }
 
       CHECKPOINT();
@@ -639,8 +643,8 @@ void naive_sampling::prefetcher_cycle_operate()
         auto& arbit_n_update_set = champsim::def::ns_stale_data 
                                         ? contexts[stale_context].arbit_n_sel 
                                         : contexts[context].arbit_n_sel;
-        auto& arbit_norm = champsim::def::ns_stale_data 
-                                        ? contexts[stale_context].arbit_IPC_norm 
+        auto& arbit_norm = champsim::def::ns_stale_data
+                                        ? contexts[stale_context].arbit_IPC_norm
                                         : contexts[context].arbit_IPC_norm;
 
         if(global_phase && !champsim::def::ns_arbit_avg_both_arms) {
@@ -712,10 +716,6 @@ void naive_sampling::prefetcher_cycle_operate()
               }
             }
 
-            // std::cout << "    local_exploration: n=" << arbit_n_set[0] << "; val=" << arbit_reward_set[0] << std::endl;
-            // std::cout << "    global_exploitation: n=" << arbit_n_set[1] << "; val=" << arbit_reward_set[1] << std::endl;
-            // std::cout << "    stale_global_phase=" << stale_global_phase << std::endl;
-
             // Discount the entries
             for(auto& c : contexts) {
               for(auto& n : c.arbit_n_sel) {
@@ -762,8 +762,18 @@ void naive_sampling::prefetcher_cycle_operate()
       n *= champsim::def::d_ucb_gamma;
     }
 
-    reward_vec[config] = (reward_vec[config] * num_d_sel_vec[config] + local_ipc / IPC_norm) / (num_d_sel_vec[config] + 1);
-    num_d_sel_vec[config] += 1.0;
+    double ipc_update = local_ipc;
+    if constexpr (champsim::def::ns_local_stale_data) {
+      ipc_update = stale_ipc_update;
+    }
+
+    if (ipc_update > 0) {
+      reward_vec[config] = (reward_vec[config] * num_d_sel_vec[config] + ipc_update / IPC_norm) / (num_d_sel_vec[config] + 1);
+      num_d_sel_vec[config] += 1.0;
+    }
+
+    // Store the IPC update for the next round
+    stale_ipc_update = local_ipc;
 
     d_time_steps = 0;
     for(auto& n : num_d_sel_vec) {

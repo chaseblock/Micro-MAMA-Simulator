@@ -137,6 +137,7 @@ private:
     static std::vector<uint64_t> stale_global_config;
     
     static uint64_t stale_context;
+    static double stale_ipc_update = -1;
 
     std::vector<double> reward_vec;
     std::vector<double> num_d_sel_vec;
