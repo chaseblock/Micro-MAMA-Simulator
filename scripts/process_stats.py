@@ -203,15 +203,9 @@ def compute_system_metrics(df):
     speedup_self_columns = [col for col in df.columns if "_speedup_over_self" in col]
 
     # Means of the raw IPCs
-    # df["gmean_ipc"] = df.apply(
-    #     lambda r: gmean(r[ipc_columns].dropna().to_list()), axis=1
-    # )
     df["amean_ipc"] = df.apply(
         lambda r: amean(r[ipc_columns].dropna().to_list()), axis=1
     )
-    # df["hmean_ipc"] = df.apply(
-    #     lambda r: hmean(r[ipc_columns].dropna().to_list()), axis=1
-    # )
 
     # Means of the speedups over no prefetcher's single core config
     try:
@@ -278,15 +272,6 @@ def compute_system_metrics(df):
         axis=1,
     )
 
-    # df["amean_L2C_pissue_over_self"] = df.apply(
-    #     lambda r: amean(
-    #         r[[f"cpu{i}_pissue_over_self" for i in range(len(ipc_columns))]]
-    #         .dropna()
-    #         .to_list()
-    #     ),
-    #     axis=1,
-    # )
-
     try:
         df["amean_L2C_pissue_over_bandit"] = df.apply(
             lambda r: amean(
@@ -340,9 +325,7 @@ def get_core_common_workloads(df, cores):
 
 
 stats_to_plot = [
-    # "gmean_ipc",
     # "amean_ipc",
-    # "hmean_ipc",
     # "gmean_speedup_over_no:Gmean IPC Improvement",
     "amean_speedup_over_no",
     "hmean_speedup_over_no:Hspeedup",
@@ -487,11 +470,6 @@ def plot_comparisons(
 
     prefetchers = df["prefetcher"].unique()
 
-    try:
-        print(df[df["config"] == "het.4-0.7-0.2-64-8-16-1024-12-40-3-3-8192-10-12-12-120-32-32-32-100-2400-1-18-18-18-38-4"])
-    except:
-        pass
-
     if args.full_config:
         means = df.groupby(["Active Cores", "prefetcher", "config"])[stat_names].agg(
             gmean
@@ -519,6 +497,7 @@ def plot_comparisons(
         print(means)
 
     if args.full_config:
+        # means.index = [means.index.get_level_values(0), means.index.map("{0[1]}-{0[2]}".format)]
         return
 
     for s in stats_to_plot:
@@ -599,7 +578,6 @@ if __name__ == "__main__":
     df = df_common
 
     def prefetcher_plots(c, p):
-        return
         config_df = df[(df["prefetcher"] == p) & (df["cores"] == c)]
 
         plot_config_stats(f"{p}-{c}C", args.out, config_df)

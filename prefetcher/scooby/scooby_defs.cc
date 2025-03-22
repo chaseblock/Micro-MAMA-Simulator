@@ -35,7 +35,7 @@ namespace knob
     uint32_t scooby_state_hash_type = 11;
     bool scooby_access_debug = false;
     bool scooby_print_access_debug = false;
-    bool scooby_enable_state_action_stats = true;
+    bool scooby_enable_state_action_stats = false;
     bool scooby_enable_reward_tracker_hit = false;
     int32_t scooby_reward_tracker_hit = -2;
     uint32_t scooby_pref_degree = 1;
