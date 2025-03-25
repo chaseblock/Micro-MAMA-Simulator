@@ -95,7 +95,7 @@ std::vector<double*> naive_sampling::IPC_norms(NUM_CPUS, nullptr);
 std::vector<uint64_t> naive_sampling::non_reuse_counters;
 std::vector<uint64_t> naive_sampling::access_counter;
 
-static double global_reward;
+static double global_reward = 0;
 
 std::string naive_sampling::get_config_string(Config cfg)
 {
@@ -763,17 +763,21 @@ void naive_sampling::prefetcher_cycle_operate()
     }
 
     double ipc_update = local_ipc;
+    Config config_to_update = config;
     if constexpr (champsim::def::ns_local_stale_data) {
       ipc_update = stale_ipc_update;
+      config_to_update = stale_config;
     }
 
     if (ipc_update > 0) {
-      reward_vec[config] = (reward_vec[config] * num_d_sel_vec[config] + ipc_update / IPC_norm) / (num_d_sel_vec[config] + 1);
-      num_d_sel_vec[config] += 1.0;
+      reward_vec[config_to_update] = (reward_vec[config_to_update] * num_d_sel_vec[config_to_update] + ipc_update / IPC_norm) 
+	      				/ (num_d_sel_vec[config_to_update] + 1);
+      num_d_sel_vec[config_to_update] += 1.0;
     }
 
     // Store the IPC update for the next round
     stale_ipc_update = local_ipc;
+    stale_config = config;
 
     d_time_steps = 0;
     for(auto& n : num_d_sel_vec) {
@@ -785,7 +789,7 @@ void naive_sampling::prefetcher_cycle_operate()
     // Normalize every once and a while if running UCB algorithm
     if(!champsim::def::ns_epsilon_greedy && (local_timesteps == active_num_configs || !champsim::def::norm_once)) {
       if(local_timesteps % active_num_configs == 0) {
-        double norm_factor;
+        double norm_factor = 0;
 
         if constexpr (champsim::def::norm_is_max) {
           norm_factor = 0;

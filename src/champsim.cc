@@ -105,7 +105,7 @@ phase_stats do_phase(const phase_info& phase, environment& env, std::vector<trac
     global_clock.tick(time_quantum);
 
     auto cpu_view = env.cpu_view();
-    std::random_shuffle(cpu_view.begin(), cpu_view.end());
+    //std::random_shuffle(cpu_view.begin(), cpu_view.end());
 
     auto progress = do_cycle(env, traces, trace_index, global_clock);
 
