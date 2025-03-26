@@ -11,7 +11,7 @@ fi
 # Uncomment the second line to turn on dry-run mode
 DRY_RUN=   # Full simulation
 # DRY_RUN=-N # Compile and generate collateral, but don't simulate
-# DRY_RUN=-n # Complete dry run
+#DRY_RUN=-n # Complete dry run
 
 OUTPUT_DIR=$1
 
@@ -59,7 +59,6 @@ PREFETCHERS=
 
 PREFETCHERS+=" -S naive_ducb2_ws:"\
 "L2C.prefetcher=naive_sampling,"\
-"def.ns_global_buf_size=24,"\
 "def.lsteps_per_gstep=5,"\
 "def.ns_epsilon_greedy=false,"\
 "def.ns_epsilon_arbit=false,"\
@@ -70,23 +69,29 @@ PREFETCHERS+=" -S naive_ducb2_ws:"\
 "def.ns_stale_data=true,"\
 "def.ns_use_gmean=false,"\
 "def.phase_latency=200,"\
-"def.ns_global_gamma=0.9995,"\
 "def.umama_num_contexts=1,"\
 "def.ns_arbit_avg_both_arms=true,"\
 "def.ns_send_normalized_ipc=true,"\
 "def.ns_acc_harm=true,"\
-"def.ns_arbit_gamma=0.995,"\
-"def.arbit_exploration_bonus=0.1,"\
-"def.norm_is_max=true,"\
 "def.explore_epoch_instructions=50,"\
 "def.ns_access_scaling=true,"\
-"def.conditional_global_threshold=0.65"
+"def.conditional_global_threshold=0.65,"\
+"def.ns_local_stale_data=true"
 
 echo $PREFETCHERS
 
 PARAM_SCAN=""
-PARAM_SCAN+=" -P def.conditional_global_reward=false,true"
-PARAM_SCAN+=" -P def.ns_access_scaling_type=1,2"
+PARAM_SCAN+=" -P def.ns_access_rate_scaling=true"
+PARAM_SCAN+=" -P def.conditional_global_reward=true"
+PARAM_SCAN+=" -P def.ns_access_scaling_type=1"
+
+PARAM_SCAN+=" -P def.ns_global_buf_size=8,16,24,32,40,48,56,64"
+#PARAM_SCAN+=" -P def.exploration_bonus=0.005,0.01,0.02,0.05"
+#PARAM_SCAN+=" -P def.d_ucb_gamma=0.99,0.995,0.999"
+PARAM_SCAN+=" -P def.ns_global_gamma=0.9995"
+PARAM_SCAN+=" -P def.ns_arbit_gamma=0.99"
+PARAM_SCAN+=" -P def.arbit_exploration_bonus=0.15"
+PARAM_SCAN+=" -P def.norm_is_max=false"
 
 # This will be called later as a macro
 # Append additional argument to the call
