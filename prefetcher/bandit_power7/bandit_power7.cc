@@ -335,9 +335,7 @@ void bandit_power7::update_prefetcher_d_ucb()
     {
         // We're operating independently
 
-        if (access_counter == champsim::def::power7_explore_epoch || 
-			(access_counter > champsim::def::power7_explore_epoch && 
-			 (ret_insts - ret_inst_stamp) <= champsim::def::explore_epoch_instructions))
+        if (access_counter == champsim::def::power7_explore_epoch)
         {
             stale_cycle_stamp = cpu_cycle;
             stale_ret_inst_stamp = ret_insts;
@@ -353,7 +351,9 @@ void bandit_power7::update_prefetcher_d_ucb()
                     retired_counts.push_back(CPU_INSTR(i));
                 }
             }
-        } else if (access_counter >= champsim::def::power7_explore_epoch)
+        }
+
+        if (access_counter >= champsim::def::power7_explore_epoch)
         {
 
             if (cpu_cycle - stale_cycle_stamp >= champsim::def::update_latency)
