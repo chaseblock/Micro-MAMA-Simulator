@@ -57,28 +57,28 @@ PREFETCHERS+=" -S bingo:L2C.prefetcher=bingo"
 # PREFETCHERS+=" -S naive_epsilon:L2C.prefetcher=naive_sampling,def.ns_global_buf_size=64,def.lsteps_per_gstep=20,def.e_0=0.4,def.e_l=0.4,def.ns_epsilon_greedy=true"
 # PREFETCHERS+=" -S naive_ducb:L2C.prefetcher=naive_sampling,def.ns_global_buf_size=64,def.lsteps_per_gstep=20,def.e_0=0.4,def.exploration_bonus=0.05,def.ns_epsilon_greedy=false"
 
-PREFETCHERS+=" -S naive_ducb2_ws:"\
-"L2C.prefetcher=naive_sampling,"\
-"def.ns_global_buf_size=24,"\
-"def.lsteps_per_gstep=5,"\
-"def.ns_epsilon_greedy=false,"\
-"def.ns_epsilon_arbit=false,"\
-"def.exploration_bonus=0.02,"\
-"def.d_ucb_gamma=0.995,"\
-"def.naive_transition_requires_one=false,"\
-"def.ns_use_harm=false,"\
-"def.ns_stale_data=true,"\
-"def.ns_use_gmean=false,"\
-"def.phase_latency=200,"\
-"def.ns_global_gamma=0.9995,"\
-"def.umama_num_contexts=1,"\
-"def.ns_arbit_avg_both_arms=true,"\
-"def.ns_send_normalized_ipc=true,"\
-"def.ns_acc_harm=true,"\
-"def.ns_arbit_gamma=0.995,"\
-"def.arbit_exploration_bonus=0.1,"\
-"def.norm_is_max=false,"\
-"def.explore_epoch_instructions=50"
+#PREFETCHERS+=" -S naive_ducb2_ws:"\
+#"L2C.prefetcher=naive_sampling,"\
+#"def.ns_global_buf_size=24,"\
+#"def.lsteps_per_gstep=5,"\
+#"def.ns_epsilon_greedy=false,"\
+#"def.ns_epsilon_arbit=false,"\
+#"def.exploration_bonus=0.02,"\
+#"def.d_ucb_gamma=0.995,"\
+#"def.naive_transition_requires_one=false,"\
+#"def.ns_use_harm=false,"\
+#"def.ns_stale_data=true,"\
+#"def.ns_use_gmean=false,"\
+#"def.phase_latency=200,"\
+#"def.ns_global_gamma=0.9995,"\
+#"def.umama_num_contexts=1,"\
+#"def.ns_arbit_avg_both_arms=true,"\
+#"def.ns_send_normalized_ipc=true,"\
+#"def.ns_acc_harm=true,"\
+#"def.ns_arbit_gamma=0.995,"\
+#"def.arbit_exploration_bonus=0.1,"\
+#"def.norm_is_max=false,"\
+#"def.explore_epoch_instructions=50"
 echo $PREFETCHERS
 
 PARAM_SCAN=""
@@ -96,7 +96,7 @@ run_sim() {
 }
 
 # Run a batch of jobs on some machines that are connected via ssh
-SSH_NUM_THREADS=32
+SSH_NUM_THREADS=20
 SSH_MACHINE_LIST= # Must override
 run_sim_ssh() {
         python scripts/runsims.py -d $OUTPUT_DIR -w $WARMUP -i $INSTRS --name $NAME --config $BASE_CONFIG $PREFETCHERS $PARAM_SCAN --nt $SSH_NUM_THREADS $DRY_RUN "$@" --ssh $SSH_MACHINE_LIST
@@ -130,30 +130,10 @@ INSTRS=250000000
 # All the traces that we have
 
 #### Run all of the heterogeneous workloads ####
-#NAME=het.8
-#run_sim -t tlists/sensitivity_scans/hetmix_1S_8C.tlist  $CONF_8CORE
+NAME=het.8
+run_sim -t tlists/sensitivity_scans/hetmix_1S_8C.tlist  $CONF_8CORE
 #NAME=het.4
-#run_sim -t tlists/sensitivity_scans/hetmix_1S_4C.tlist  $CONF_4CORE
-NAME=het.2
+#run_sim_ssh -t tlists/sensitivity_scans/hetmix_1S_4C.tlist  $CONF_4CORE
+#NAME=het.2
 #run_sim -t tlists/sensitivity_scans/hetmix_1S_2C.tlist  $CONF_2CORE
-SSH_MACHINE_LIST="node0.blocked-241194.bandits0.emulab.net "
-SSH_MACHINE_LIST+="node1.blocked-241194.bandits0.emulab.net "
-SSH_MACHINE_LIST+="node2.blocked-241194.bandits0.emulab.net "
-SSH_MACHINE_LIST+="node3.blocked-241194.bandits0.emulab.net "
-SSH_MACHINE_LIST+="node4.blocked-241194.bandits0.emulab.net "
-SSH_MACHINE_LIST+="node5.blocked-241194.bandits0.emulab.net "
-SSH_MACHINE_LIST+="node6.blocked-241194.bandits0.emulab.net "
-SSH_MACHINE_LIST+="node7.blocked-241194.bandits0.emulab.net "
-SSH_MACHINE_LIST+="node8.blocked-241194.bandits0.emulab.net "
-SSH_MACHINE_LIST+="node9.blocked-241194.bandits0.emulab.net "
-SSH_MACHINE_LIST+="node10.blocked-241194.bandits0.emulab.net "
-SSH_MACHINE_LIST+="node11.blocked-241194.bandits0.emulab.net "
-SSH_MACHINE_LIST+="node12.blocked-241194.bandits0.emulab.net "
-SSH_MACHINE_LIST+="node13.blocked-241194.bandits0.emulab.net "
-SSH_MACHINE_LIST+="node14.blocked-241194.bandits0.emulab.net "
-SSH_MACHINE_LIST+="node15.blocked-241194.bandits0.emulab.net "
-SSH_MACHINE_LIST+="node16.blocked-241194.bandits0.emulab.net "
-SSH_MACHINE_LIST+="node17.blocked-241194.bandits0.emulab.net "
-SSH_MACHINE_LIST+="node18.blocked-241194.bandits0.emulab.net "
-SSH_MACHINE_LIST+="node19.blocked-241194.bandits0.emulab.net "
-run_sim_ssh -t tlists/sensitivity_scans/hetmix_1S_2C.tlist $CONF_2CORE -n
+#run_sim_ssh -t tlists/sensitivity_scans/hetmix_1S_2C.tlist $CONF_2CORE -n

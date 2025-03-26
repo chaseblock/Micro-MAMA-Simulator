@@ -959,14 +959,6 @@ void scooby::track_in_st(uint64_t page, uint32_t pred_offset, int32_t pref_offse
     }
 }
 
-//void scooby::update_bw(uint8_t bw)
-//{
-//    assert(bw < DRAM_BW_LEVELS);
-//    bw_level = bw;
-//    stats.bandwidth.epochs++;
-//    stats.bandwidth.histogram[bw_level]++;
-//}
-
 void scooby::update_ipc(uint8_t ipc)
 {
     assert(ipc < SCOOBY_MAX_IPC_LEVEL);
@@ -974,14 +966,6 @@ void scooby::update_ipc(uint8_t ipc)
     stats.ipc.epochs++;
     stats.ipc.histogram[ipc]++;
 }
-
-//void scooby::update_acc(uint32_t acc)
-//{
-//    assert(acc < CACHE_ACC_LEVELS);
-//    acc_level = acc;
-//    stats.cache_acc.epochs++;
-//    stats.cache_acc.histogram[acc]++;
-//}
 
 bool scooby::is_high_bw()
 {

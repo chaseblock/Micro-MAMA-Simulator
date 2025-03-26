@@ -278,15 +278,6 @@ def compute_system_metrics(df):
         axis=1,
     )
 
-    # df["amean_L2C_pissue_over_self"] = df.apply(
-    #     lambda r: amean(
-    #         r[[f"cpu{i}_pissue_over_self" for i in range(len(ipc_columns))]]
-    #         .dropna()
-    #         .to_list()
-    #     ),
-    #     axis=1,
-    # )
-
     try:
         df["amean_L2C_pissue_over_bandit"] = df.apply(
             lambda r: amean(
@@ -340,7 +331,6 @@ def get_core_common_workloads(df, cores):
 
 
 stats_to_plot = [
-    # "gmean_ipc",
     # "amean_ipc",
     # "hmean_ipc",
     # "gmean_speedup_over_no:Gmean IPC Improvement",
@@ -514,6 +504,7 @@ def plot_comparisons(
         print(means)
 
     if args.full_config:
+        # means.index = [means.index.get_level_values(0), means.index.map("{0[1]}-{0[2]}".format)]
         return
 
     for s in stats_to_plot:

@@ -203,7 +203,9 @@ def gather_results(dirs: list[str]) -> pd.DataFrame:
         for filename in [x for x in os.listdir(folder) if (x.endswith(".out") or x.endswith(".out.gz"))]:
             try:
                 workload_stats.append(read_file(folder + "/" + filename))
-            except:
+            except Exception as e:
+                print(f"Skipping file {filename}. Error below:")
+                print(e)
                 pass
 
     return pd.DataFrame(workload_stats)

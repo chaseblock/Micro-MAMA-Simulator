@@ -38,7 +38,7 @@ def global_constants():
     u32 = decl_varn("uint32_t")
     u64 = decl_varn("uint64_t")
 
-    flt = decl_varn("float")
+    flt = lambda name, default: decl_var(name, "float", str(default) + "f")
     dbl = decl_varn("double")
 
     boolean = decl_varn("bool")
@@ -143,3 +143,19 @@ def global_constants():
     yield boolean("conditional_global_reward", False)
     yield dbl("conditional_global_threshold", 0.5)
     
+    # For bingo parameter scan
+    yield flt("bingo_l2c_thresh", 0.7)
+    yield flt("bingo_llc_thresh", 0.2)
+    
+    yield flt("scooby_alpha", 0.006508802942367162)
+    yield flt("scooby_gamma", 0.556300959940946)
+    yield flt("scooby_epsilon", 0.0018228444309622588)
+
+    yield i32("scooby_reward_correct_timely", 20)
+    yield i32("scooby_reward_correct_untimely", 12)
+    yield i32("scooby_reward_incorrect", -8)
+    yield i32("scooby_reward_none", -4)
+    yield i32("scooby_reward_out_of_bounds", -12)
+    yield i32("scooby_reward_hbw_none", -2)
+    yield i32("scooby_reward_hbw_incorrect", 14)
+

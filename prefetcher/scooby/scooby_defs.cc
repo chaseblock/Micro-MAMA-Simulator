@@ -1,14 +1,15 @@
 #include <cstdint>
 #include <string>
 #include <vector>
+#include "champsim.h"
 
 using namespace std;
 
 namespace knob
 {
-    float scooby_alpha = 0.006508802942367162f;
-    float scooby_gamma = 0.556300959940946f;
-    float scooby_epsilon = 0.0018228444309622588f;
+    float scooby_alpha = champsim::def::scooby_alpha; //0.006508802942367162f
+    float scooby_gamma = champsim::def::scooby_gamma; //0.556300959940946f
+    float scooby_epsilon = champsim::def::scooby_epsilon; //0.0018228444309622588f
     uint32_t scooby_max_states = 1024;
     uint32_t scooby_max_actions = 64;
     uint32_t scooby_state_num_bits = 10;
@@ -21,20 +22,20 @@ namespace knob
     uint32_t scooby_max_pcs = 5;
     uint32_t scooby_max_offsets = 5;
     uint32_t scooby_max_deltas = 5;
-    int32_t scooby_reward_correct_timely = 20;
-    int32_t scooby_reward_correct_untimely = 12;
-    int32_t scooby_reward_incorrect = -8;
-    int32_t scooby_reward_none = -4;
+    int32_t scooby_reward_correct_timely = champsim::def::scooby_reward_correct_timely; //20
+    int32_t scooby_reward_correct_untimely = champsim::def::scooby_reward_correct_untimely; //12
+    int32_t scooby_reward_incorrect = champsim::def::scooby_reward_incorrect; //-8
+    int32_t scooby_reward_none = champsim::def::scooby_reward_none; // -4
     bool scooby_brain_zero_init = false;
     bool scooby_enable_reward_all = false;
     bool scooby_enable_track_multiple = false;
     bool scooby_enable_reward_out_of_bounds = true;
-    int32_t scooby_reward_out_of_bounds = -12;
+    int32_t scooby_reward_out_of_bounds = champsim::def::scooby_reward_out_of_bounds; // -12
     uint32_t scooby_state_type = 1;
     uint32_t scooby_state_hash_type = 11;
     bool scooby_access_debug = false;
     bool scooby_print_access_debug = false;
-    bool scooby_enable_state_action_stats = true;
+    bool scooby_enable_state_action_stats = false;
     bool scooby_enable_reward_tracker_hit = false;
     int32_t scooby_reward_tracker_hit = -2;
     uint32_t scooby_pref_degree = 1;
@@ -47,11 +48,11 @@ namespace knob
     vector<int32_t> scooby_dyn_degrees_type2 = {1,2,4,6};
     uint32_t scooby_action_tracker_size = 2;
     bool scooby_enable_hbw_reward = true;
-    int32_t scooby_reward_hbw_none = -2;
-    int32_t scooby_reward_hbw_incorrect = -14;
-    int32_t scooby_reward_hbw_correct_untimely = 12;
-    int32_t scooby_reward_hbw_correct_timely = 20;
-    int32_t scooby_reward_hbw_out_of_bounds = -12;
+    int32_t scooby_reward_hbw_none = champsim::def::scooby_reward_hbw_none; //-2
+    int32_t scooby_reward_hbw_incorrect = champsim::def::scooby_reward_hbw_incorrect; //-14
+    int32_t scooby_reward_hbw_correct_untimely = champsim::def::scooby_reward_correct_untimely; //12
+    int32_t scooby_reward_hbw_correct_timely = champsim::def::scooby_reward_correct_timely; // 20
+    int32_t scooby_reward_hbw_out_of_bounds = champsim::def::scooby_reward_out_of_bounds; //-12
     int32_t scooby_reward_hbw_tracker_hit = -2;
     vector<int32_t> scooby_last_pref_offset_conf_thresholds_hbw = {1,3,8};
     vector<int32_t> scooby_dyn_degrees_type2_hbw = {1,2,4,6};

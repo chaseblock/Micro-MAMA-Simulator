@@ -46,21 +46,20 @@ PREFETCHERS+=" -S naive_ducb2_ws:"\
 "def.ns_send_normalized_ipc=true,"\
 "def.norm_is_max=false,"\
 "def.perfect_heuristic=true,"\
-"def.explore_epoch_instructions=50,"\
-"def.d_ucb_use_global_reward=true"
+"def.explore_epoch_instructions=50"
 echo $PREFETCHERS
 
 # This will be called later as a macro
 # Append additional argument to the call
 run_sim() {
-        python3 scripts/runsims.py -d $OUTPUT_DIR -w $WARMUP -i $INSTRS --name $NAME --config $BASE_CONFIG --condor $NICE_USER $PREFETCHERS $DRY_RUN "$@" --reference-results `realpath ../ChampSim-develop/sims/single_core_basics/homo.1-2025-02-08-162605/outputs`
+        python3 scripts/runsims.py -d $OUTPUT_DIR -w $WARMUP -i $INSTRS --name $NAME --config $BASE_CONFIG --condor $NICE_USER $PREFETCHERS $DRY_RUN "$@" --reference-results `realpath sims/single_core_basics/homo.1-2025-02-08-162605/outputs`
 }
 
 # Run a batch of jobs on some machines that are connected via ssh
 SSH_NUM_THREADS=32
 SSH_MACHINE_LIST= # Must override
 run_sim_ssh() {
-        python3 scripts/runsims.py -d $OUTPUT_DIR -w $WARMUP -i $INSTRS --name $NAME --config $BASE_CONFIG $PREFETCHERS --nt $SSH_NUM_THREADS $DRY_RUN "$@" --ssh $SSH_MACHINE_LIST --reference-results `realpath ../ChampSim-develop/sims/single_core_basics/homo.1-2025-02-08-162605/outputs`
+        python3 scripts/runsims.py -d $OUTPUT_DIR -w $WARMUP -i $INSTRS --name $NAME --config $BASE_CONFIG $PREFETCHERS --nt $SSH_NUM_THREADS $DRY_RUN "$@" --ssh $SSH_MACHINE_LIST --reference-results `realpath sims/single_core_basics/homo.1-2025-02-08-162605/outputs`
 }
 
 # Default value turns the simulation off
