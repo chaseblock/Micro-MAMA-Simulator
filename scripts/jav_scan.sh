@@ -11,7 +11,7 @@ fi
 # Uncomment the second line to turn on dry-run mode
 DRY_RUN=   # Full simulation
 # DRY_RUN=-N # Compile and generate collateral, but don't simulate
-# DRY_RUN=-n # Complete dry run
+#DRY_RUN=-n # Complete dry run
 
 OUTPUT_DIR=$1
 
@@ -25,16 +25,16 @@ BASE_CONFIG=champsim_config.json
 
 # The prefetchers that we want to evaluate
 PREFETCHERS=
-PREFETCHERS+=" -S no:L2C.prefetcher=no"
-# PREFETCHERS+=" -S next_line:L2C.prefetcher=next_line"
-PREFETCHERS+=" -S ip_stride:L2C.prefetcher=ip_stride"
-PREFETCHERS+=" -S scooby:L2C.prefetcher=scooby"
-PREFETCHERS+=" -S bandit:L2C.prefetcher=bandit_power7"
-# # PREFETCHERS+=" -S bandit_all_arms:L2C.prefetcher=bandit_power7,def.use_all_configs=true" # This is now default
-# # PREFETCHERS+=" -S copycat:L2C.prefetcher=bandit_power7,def.d_ucb_use_copycat=true"
-PREFETCHERS+=" -S bingo:L2C.prefetcher=bingo"
-
-# PREFETCHERS+=" -S grw:L2C.prefetcher=bandit_power7,def.d_ucb_use_global_reward=true"
+#PREFETCHERS+=" -S no:L2C.prefetcher=no"
+## PREFETCHERS+=" -S next_line:L2C.prefetcher=next_line"
+#PREFETCHERS+=" -S ip_stride:L2C.prefetcher=ip_stride"
+#PREFETCHERS+=" -S scooby:L2C.prefetcher=scooby"
+#PREFETCHERS+=" -S bandit:L2C.prefetcher=bandit_power7,def.explore_epoch_instructions=50"
+## # PREFETCHERS+=" -S bandit_all_arms:L2C.prefetcher=bandit_power7,def.use_all_configs=true" # This is now default
+## # PREFETCHERS+=" -S copycat:L2C.prefetcher=bandit_power7,def.d_ucb_use_copycat=true"
+#PREFETCHERS+=" -S bingo:L2C.prefetcher=bingo"
+#
+#PREFETCHERS+=" -S grw:L2C.prefetcher=bandit_power7,def.d_ucb_use_global_reward=true,def.explore_epoch_instructions=50"
 # PREFETCHERS+=" -S cc_grw:L2C.prefetcher=bandit_power7,def.d_ucb_use_copycat=true,def.d_ucb_use_global_reward=true"
 
 # PREFETCHERS+=" -S umama_variance:L2C.prefetcher=umama,def.umama_variance=true,def.exploration_bonus=0.18"
@@ -59,35 +59,39 @@ PREFETCHERS+=" -S bingo:L2C.prefetcher=bingo"
 
 PREFETCHERS+=" -S naive_ducb2_ws:"\
 "L2C.prefetcher=naive_sampling,"\
-"def.ns_global_buf_size=24,"\
 "def.lsteps_per_gstep=5,"\
 "def.ns_epsilon_greedy=false,"\
 "def.ns_epsilon_arbit=false,"\
-"def.exploration_bonus=0.02,"\
+"def.exploration_bonus=0.01,"\
 "def.d_ucb_gamma=0.995,"\
 "def.naive_transition_requires_one=false,"\
 "def.ns_use_harm=false,"\
 "def.ns_stale_data=true,"\
 "def.ns_use_gmean=false,"\
 "def.phase_latency=200,"\
-"def.ns_global_gamma=0.9995,"\
 "def.umama_num_contexts=1,"\
 "def.ns_arbit_avg_both_arms=true,"\
 "def.ns_send_normalized_ipc=true,"\
 "def.ns_acc_harm=true,"\
-"def.ns_arbit_gamma=0.995,"\
-"def.arbit_exploration_bonus=0.1,"\
-"def.norm_is_max=false,"\
-"def.explore_epoch_instructions=50"
+"def.explore_epoch_instructions=50,"\
+"def.ns_access_scaling=true,"\
+"def.conditional_global_threshold=0.65,"\
+"def.ns_local_stale_data=true"
+
 echo $PREFETCHERS
 
 PARAM_SCAN=""
-# PARAM_SCAN+=" -P def.norm_is_max=false"
-# PARAM_SCAN+=" -P def.norm_is_min=false"
-# PARAM_SCAN+=" -P def.norm_is_ducbmin=true"
-# PARAM_SCAN+=" -P def.ns_acc_harm=true"
-# PARAM_SCAN+=" -P def.ns_arbit_gamma=0.995,0.985"
-# PARAM_SCAN+=" -P def.arbit_exploration_bonus=0.2,0.05"
+PARAM_SCAN+=" -P def.ns_access_rate_scaling=true"
+PARAM_SCAN+=" -P def.conditional_global_reward=true"
+PARAM_SCAN+=" -P def.ns_access_scaling_type=1"
+
+PARAM_SCAN+=" -P def.ns_global_buf_size=8,16,24,32,40,48,56,64"
+#PARAM_SCAN+=" -P def.exploration_bonus=0.005,0.01,0.02,0.05"
+#PARAM_SCAN+=" -P def.d_ucb_gamma=0.99,0.995,0.999"
+PARAM_SCAN+=" -P def.ns_global_gamma=0.9995"
+PARAM_SCAN+=" -P def.ns_arbit_gamma=0.99"
+PARAM_SCAN+=" -P def.arbit_exploration_bonus=0.15"
+PARAM_SCAN+=" -P def.norm_is_max=false"
 
 # This will be called later as a macro
 # Append additional argument to the call
@@ -130,8 +134,8 @@ INSTRS=250000000
 # All the traces that we have
 
 #### Run all of the heterogeneous workloads ####
-NAME=het.8
-run_sim -t tlists/sensitivity_scans/hetmix_1S_8C.tlist  $CONF_8CORE
+#NAME=het.8
+#run_sim -t tlists/sensitivity_scans/hetmix_1S_8C.tlist  $CONF_8CORE
 NAME=het.4
 run_sim -t tlists/sensitivity_scans/hetmix_1S_4C.tlist  $CONF_4CORE
 #NAME=het.2

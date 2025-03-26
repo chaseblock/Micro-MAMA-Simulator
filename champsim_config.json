@@ -194,6 +194,7 @@
         "d_ucb_priority_exploration": false,
         "marden_epsilon": 0.1,
         "marden_decay": 0.999,
-        "optimize_away_checks": true
+        "optimize_away_checks": true,
+	"ns_access_scaling": true
     }
 }

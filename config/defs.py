@@ -115,10 +115,14 @@ def global_constants():
     yield boolean("ns_epsilon_greedy", True)
     yield boolean("ns_use_harm", False)
     yield boolean("ns_use_gmean", False)
+    yield boolean("ns_access_scaling", False)
+    yield u32("ns_access_scaling_type", 1)
+    yield boolean("ns_access_rate_scaling", False)
     yield boolean("ns_acc_harm", False)
     yield u64("lsteps_per_gstep", 1)
     yield boolean("norm_once", False)
     yield boolean("ns_stale_data", False)
+    yield boolean("ns_local_stale_data", False)
     yield u64("phase_latency", 200)
     yield boolean("ns_tracks_resources", False)
     yield boolean("ns_arbit_avg_both_arms", False)
@@ -135,6 +139,10 @@ def global_constants():
     # For perfect heuristic analysis
     yield boolean("perfect_heuristic", False)
 
+    # Conditionally enable the global reward based on the access scaling
+    yield boolean("conditional_global_reward", False)
+    yield dbl("conditional_global_threshold", 0.5)
+    
     # For bingo parameter scan
     yield flt("bingo_l2c_thresh", 0.7)
     yield flt("bingo_llc_thresh", 0.2)
@@ -150,3 +158,4 @@ def global_constants():
     yield i32("scooby_reward_out_of_bounds", -12)
     yield i32("scooby_reward_hbw_none", -2)
     yield i32("scooby_reward_hbw_incorrect", 14)
+

@@ -203,9 +203,15 @@ def compute_system_metrics(df):
     speedup_self_columns = [col for col in df.columns if "_speedup_over_self" in col]
 
     # Means of the raw IPCs
+    # df["gmean_ipc"] = df.apply(
+    #     lambda r: gmean(r[ipc_columns].dropna().to_list()), axis=1
+    # )
     df["amean_ipc"] = df.apply(
         lambda r: amean(r[ipc_columns].dropna().to_list()), axis=1
     )
+    # df["hmean_ipc"] = df.apply(
+    #     lambda r: hmean(r[ipc_columns].dropna().to_list()), axis=1
+    # )
 
     # Means of the speedups over no prefetcher's single core config
     try:
@@ -326,6 +332,7 @@ def get_core_common_workloads(df, cores):
 
 stats_to_plot = [
     # "amean_ipc",
+    # "hmean_ipc",
     # "gmean_speedup_over_no:Gmean IPC Improvement",
     "amean_speedup_over_no",
     "hmean_speedup_over_no:Hspeedup",
@@ -578,6 +585,7 @@ if __name__ == "__main__":
     df = df_common
 
     def prefetcher_plots(c, p):
+        return
         config_df = df[(df["prefetcher"] == p) & (df["cores"] == c)]
 
         plot_config_stats(f"{p}-{c}C", args.out, config_df)

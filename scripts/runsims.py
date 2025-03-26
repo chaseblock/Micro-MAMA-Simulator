@@ -468,7 +468,7 @@ def create_condor_jobfile(
     with open(f"{sim_root}/jobfile.submit", "w+") as f:
         # Hard-code common options
         f.write("Universe = vanilla\n")
-        f.write(f'Requirements = (Arch == "X86_64") && {excluded_machines}\n')
+        #f.write(f'Requirements = (Arch == "X86_64") && {excluded_machines}\n')
         f.write(
             f"Request_memory = ifthenelse(MemoryUsage =!= undefined, MAX({{MemoryUsage * 2, {initial_memory_mb}}}), {initial_memory_mb})\n"
         )
