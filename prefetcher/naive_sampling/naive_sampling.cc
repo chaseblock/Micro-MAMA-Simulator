@@ -730,6 +730,11 @@ void naive_sampling::prefetcher_cycle_operate()
         next_gstep = phase_count + champsim::def::lsteps_per_gstep;
       }
 
+      if(champsim::def::ns_no_global_phase) {
+        stale_global_phase = false;
+        global_phase = false;
+      }
+
       if(!champsim::def::ns_stale_data) {
         global_phase = stale_global_phase;
       }
