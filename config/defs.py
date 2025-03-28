@@ -134,6 +134,8 @@ def global_constants():
     yield dbl("ns_global_gamma", 0.9995)
     yield boolean("ns_send_normalized_ipc", False)
 
+    yield boolean("ns_no_global_phase", False)
+
     yield boolean("naive_transition_requires_one", False)
 
     # For perfect heuristic analysis
