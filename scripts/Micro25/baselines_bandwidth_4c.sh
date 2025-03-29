@@ -37,7 +37,7 @@ PARAM_SCAN=""
 # This will be called later as a macro
 # Append additional argument to the call
 run_sim() {
-        python scripts/runsims.py -d $OUTPUT_DIR -w $WARMUP -i $INSTRS --name $NAME --config $BASE_CONFIG $PREFETCHERS $PARAM_SCAN $DRY_RUN --nt 150 "$@"
+        python scripts/runsims.py -d $OUTPUT_DIR -w $WARMUP -i $INSTRS --name $NAME --config $BASE_CONFIG $PREFETCHERS $PARAM_SCAN $DRY_RUN --condor $NICE_USER "$@"
 }
 
 # Run a batch of jobs on some machines that are connected via ssh
