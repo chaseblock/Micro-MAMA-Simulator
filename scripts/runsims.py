@@ -77,6 +77,11 @@ def parse_arguments():
         help="Use HTCondor to run the simulations instead of running serially",
     )
     parser.add_argument(
+        "--slurm",
+        action="store_true",
+        help="Use Slurm to run the simulations instead of running serially",
+    )
+    parser.add_argument(
         "--no-exec",
         "-N",
         action="store_true",
@@ -767,6 +772,46 @@ if __name__ == "__main__":
                 run_ssh_jobs(
                     args.ssh, args.nt, commands, sim_root, tracedir, outputs_root
                 )
+
+            elif args.slurm:
+
+                # TODO: a lot of this is hard-coded right now. Need to
+                #       fix this later.
+                slurm_args = [
+                    #"--nodes=1",
+                    "--mem=2g",
+                    "--tasks=1",
+                    "--ntasks-per-node=1",
+                    "--cpus-per-task=1",
+                    "--partition=cpu",
+                    #"--job-name=champ",
+                    "--time=8:00:00",
+                    "--constraint=\"scratch\"",
+                    f"--account={os.getenv('SLURM_ACCOUNT')}",
+                ]
+
+                num_errors = 0
+                script_location = f"{sim_root}/launchjobs.sh"
+                with open(script_location, "w+") as f:
+                    for trace_set in commands:
+                        slurm_command = (
+                                ["sbatch"] + slurm_args 
+                                + [f"--wrap=\"{commands[trace_set]}\""]
+                                + [f"--output={outputs_root}/{trace_set}.out"]
+                                + [f"--error={outputs_root}/{trace_set}.err"])
+
+                        f.write(' '.join(slurm_command) + '\n')
+
+                rc = subprocess.run(f"bash {script_location}".split(" "))
+
+                if rc.returncode != 0:
+                    num_errors += 1
+
+                if num_errors > 0:
+                    raise Exception(
+                        f"!ERROR! Encountered {num_errors} when running simulations!"
+                    )
+                    
 
             else:
                 num_errors = 0
