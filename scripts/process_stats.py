@@ -471,7 +471,7 @@ def plot_comparisons(
 
     df = df.rename(columns={"cores": "Active Cores"})
 
-    stat_names = [name for s in stats_to_plot if (name := s.split(":")[0]) in df]
+    stat_names = [sname for s in stats_to_plot if (sname := s.split(":")[0]) in df]
     df = df.dropna(axis=1)
     stat_names = [s for s in stat_names if s in df]
 
@@ -502,6 +502,8 @@ def plot_comparisons(
         "display.max_rows", 100, "display.max_colwidth", None
     ):  # more options can be specified also
         print(means)
+    with open(f"{args.out}/means_{name}_{norm_to_bandit}.stats", "w+") as stat_f:
+        means.to_string(stat_f)
 
     if args.full_config:
         # means.index = [means.index.get_level_values(0), means.index.map("{0[1]}-{0[2]}".format)]

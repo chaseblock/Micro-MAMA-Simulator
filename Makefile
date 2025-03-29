@@ -17,8 +17,8 @@ override REPLACEMENT_ROOT += $(addsuffix /replacement,$(MODULE_ROOT))
 # vcpkg integration
 TRIPLET_DIR = $(patsubst %/,%,$(firstword $(filter-out $(ROOT_DIR)/vcpkg_installed/vcpkg/, $(wildcard $(ROOT_DIR)/vcpkg_installed/*/))))
 # -fprofile-generate=/home/coblock2/pgo-data/pgo
-override CPPFLAGS += -I$(OBJ_ROOT) -Ofast
-override LDFLAGS  += -L$(TRIPLET_DIR)/lib -L$(TRIPLET_DIR)/lib/manual-link -Ofast -flto
+override CPPFLAGS += -I$(OBJ_ROOT) -O3
+override LDFLAGS  += -L$(TRIPLET_DIR)/lib -L$(TRIPLET_DIR)/lib/manual-link -O3 -flto
 #override CPPFLAGS += -I$(OBJ_ROOT) -O3
 #override LDFLAGS  += -L$(TRIPLET_DIR)/lib -L$(TRIPLET_DIR)/lib/manual-link -O3
 override LDLIBS   += -llzma -lz -lbz2 -lfmt

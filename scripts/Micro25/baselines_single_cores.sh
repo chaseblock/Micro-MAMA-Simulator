@@ -10,7 +10,7 @@ fi
 # Uncomment the second line to turn on dry-run mode
 DRY_RUN=   # Full simulation
 # DRY_RUN=-N # Compile and generate collateral, but don't simulate
-DRY_RUN=-n # Complete dry run
+# DRY_RUN=-n # Complete dry run
 
 OUTPUT_DIR=$1
 
@@ -62,8 +62,6 @@ WARMUP=1000000
 INSTRS=250000000
 
 # All the traces that we have
-
-# These will be issued separately, but the commands are generated here to be copied from the output
 
 NAME=homo.1.2400_1
 MEM_CONFIG=" -P physical_memory.data_rate=2400 -P physical_memory.channels=1 -P physical_memory.tRP=18 -P physical_memory.tRCD=18 -P physical_memory.tCAS=18 -P physical_memory.tRAS=38"

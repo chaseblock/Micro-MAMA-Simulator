@@ -251,15 +251,19 @@ if __name__ == "__main__":
     print(df)
 
     if args.gen_wlist:
-        num_multicore_workloads = min(
-            len(common_mixes[c]) for c in common_mixes if c > 1
-        )
+        try:
+            num_multicore_workloads = min(
+                len(common_mixes[c]) for c in common_mixes if c > 1
+            )
 
-        for c in common_mixes:
-            if c > 1:
-                common_mixes[c] = sample(common_mixes[c], num_multicore_workloads)
+            for c in common_mixes:
+                if c > 1:
+                    common_mixes[c] = sample(common_mixes[c], num_multicore_workloads)
 
-        with open("wlist", "w+") as f:
-            f.write(str(common_mixes))
+            with open("wlist", "w+") as f:
+                f.write(str(common_mixes))
+
+        except ValueError:
+            pass
 
     # print(common_mixes)

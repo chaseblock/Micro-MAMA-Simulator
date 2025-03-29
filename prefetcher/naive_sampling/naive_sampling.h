@@ -168,6 +168,7 @@ private:
     std::vector<std::pair<uint64_t,uint16_t>> vec_cfg_stats;
     std::vector<double> ipc_over_time;
     std::vector<bool> global_opt_over_time;
+    std::vector<double> global_reward_over_time;
 
     static std::vector<uint64_t> cycle_counts;
     static std::vector<uint64_t> retired_counts;
@@ -178,6 +179,9 @@ private:
     void update_context();
     void update_prefetcher();
     Config get_winner_config();
+
+    bool should_enable_global_reward();
+    bool should_enable_global_coordination();
     
     void invoke_prefetcher_next_line(champsim::address address);
 };

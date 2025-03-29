@@ -116,6 +116,7 @@ def global_constants():
     yield boolean("ns_use_harm", False)
     yield boolean("ns_use_gmean", False)
     yield boolean("ns_access_scaling", False)
+    yield boolean("ns_access_scaling_harm", False)
     yield u32("ns_access_scaling_type", 1)
     yield boolean("ns_access_rate_scaling", False)
     yield boolean("ns_acc_harm", False)
@@ -145,6 +146,12 @@ def global_constants():
     yield boolean("conditional_global_reward", False)
     yield dbl("conditional_global_threshold", 0.5)
     
+    yield boolean("ns_bandwidth_conditional_grw", False)
+    yield dbl("ns_bandwidth_conditional_grw_threshold", 1.0)
+
+    yield boolean("ns_bw_conditional_coordination", False)
+    yield dbl("ns_bw_conditional_coordination_threshold", 1.0)
+
     # For bingo parameter scan
     yield flt("bingo_l2c_thresh", 0.7)
     yield flt("bingo_llc_thresh", 0.2)

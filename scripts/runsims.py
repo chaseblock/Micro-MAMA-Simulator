@@ -13,10 +13,7 @@ import copy
 import time
 import threading
 import socket
-
-# TODO: figure out how to get this to run different configurations without having to duplicate config files for
-#       each prefetcher, etc.
-
+import multiprocessing
 
 def setup_logging(logfile):
     """
@@ -144,6 +141,13 @@ def parse_arguments():
 
 import itertools
 
+def find_existing_experiments(folder):
+    return [
+            f.removesuffix(".out")
+            for f in os.listdir(folder)
+            if f.endswith(".out")
+            ]
+    
 
 def product_dict(**kwargs):
     keys = kwargs.keys()
@@ -370,7 +374,7 @@ def compile_simulation(project_root, compile_root):
 
 
 def prepare_simulation_commands(
-    compile_root, tracefile, tracedir, warmup, instrs, test_params
+    compile_root, tracefile, tracedir, warmup, instrs, test_params, excluded_tsets=[]
 ):
     """
     Prepare a list of commands that are needed to run the simulations
@@ -433,6 +437,10 @@ def prepare_simulation_commands(
                         f'{compile_root}/bin/champsim -w {warmup} -i {instrs} {" ".join([tracedir + "/" + trace for trace in trace_sets[trace_set]])}'
                     )
     
+    for tset in excluded_tsets:
+        if tset in commands:
+            del commands[tset]
+
     if args.reference_results:
         for k in commands:
             commands[k] = commands[k] + " --1c-results " + args.reference_results
@@ -716,6 +724,7 @@ if __name__ == "__main__":
         args.warmup,
         args.instructions,
         args.test_param,
+        find_existing_experiments(args.no_duplicate) if args.no_duplicate else [],
     )
 
     num_cpus = len(trace_sets[next(iter(trace_sets))])
@@ -769,9 +778,17 @@ if __name__ == "__main__":
                 )
 
             else:
+                def run_trace_set(tset):
+                    with open(f"{outputs_root}/{tset}.out", "w+") as stdout:
+                        with open(f"{outputs_root}/{tset}.err", "w+") as stderr:
+                            return subprocess.run(commands[tset].split(" "),
+                                                    stdout=stdout,
+                                                    stderr=stderr)
+
                 num_errors = 0
-                for trace_set in commands:
-                    rc = subprocess.run(commands[trace_set].split(" "))
+                pool = multiprocessing.Pool(args.nt)
+                errs = pool.map(run_trace_set, commands)
+                for rc in errs:
                     if rc.returncode != 0:
                         num_errors += 1
                 if num_errors > 0:

@@ -226,6 +226,48 @@ uint32_t naive_sampling::get_demand(Config cfg)
   return total_degree;
 }
 
+bool naive_sampling::should_enable_global_reward()
+{
+  if constexpr (champsim::def::ns_bandwidth_conditional_grw) {
+    double memory_utilization = 0;
+    try {
+      memory_utilization = average_mshr_occupancy("LLC");
+    } catch(out_of_range& e) {
+      std::cerr << "'LLC' MSHR occupancy not found while checking global reward! (cycle " << CPU_CYCLE(CPU) << ")" << std::endl;
+    }
+    if (memory_utilization > champsim::def::ns_bandwidth_conditional_grw_threshold) {
+      return true;
+    } else {
+      return false;
+    }
+  } else {
+    return true;
+  }
+}
+
+bool naive_sampling::should_enable_global_coordination()
+{
+  if constexpr (champsim::def::ns_no_global_phase) {
+    return false;
+  }
+
+  if constexpr (champsim::def::ns_bw_conditional_coordination) {
+    double memory_utilization = 0;
+    try {
+      memory_utilization = average_mshr_occupancy("LLC");
+    } catch(out_of_range& e) {
+      std::cerr << "'LLC' MSHR occupancy not found while checking global coordination! (cycle " << CPU_CYCLE(CPU) << ")" << std::endl;
+    }
+    if (memory_utilization > champsim::def::ns_bw_conditional_coordination_threshold) {
+      return true;
+    } else {
+      return false;
+    }
+  } else {
+    return true;
+  }
+}
+
 /**
  * Currently implemented as a linear division based on LLC MSHR occupancy.
  */
@@ -486,7 +528,7 @@ void naive_sampling::prefetcher_cycle_operate()
       } else if constexpr (champsim::def::ns_access_scaling) {
         double total_accesses = 0;
         for (size_t i = 0; i < NUM_CPUS; i++) {
-          double count = non_reuse_counters[i];
+          double count = (double) non_reuse_counters[i];
           
           if constexpr (champsim::def::ns_access_rate_scaling) {
             count /= (double)(retired_counts[i] - core_insts_retired[i]);
@@ -502,15 +544,17 @@ void naive_sampling::prefetcher_cycle_operate()
           if(champsim::def::ns_send_normalized_ipc) {
             core_ipc /= *IPC_norms[i];
           }
-          
-          double weight;
-          if constexpr (champsim::def::ns_access_rate_scaling) {
-            // Compare the misses/instr to the other cores
-            double rate = ((double) non_reuse_counters[i] / (double)(retired_counts[i] - core_insts_retired[i]));
-            weight = 1.0 - rate / total_accesses;
-          } else {
-            // Compare the misses/time to the other cores
-            weight = 1.0 - ((double) non_reuse_counters[i] / total_accesses);
+
+          double weight = 1;
+          if (total_accesses > 0) {
+            if constexpr (champsim::def::ns_access_rate_scaling) {
+              // Compare the misses/instr to the other cores
+              double rate = ((double) non_reuse_counters[i] / (double)(retired_counts[i] - core_insts_retired[i]));
+              weight = 1.0 - rate / total_accesses + 0.01;
+            } else {
+              // Compare the misses/time to the other cores
+              weight = 1.0 - ((double) non_reuse_counters[i] / total_accesses) + 0.01;
+            }
           }
 
           if constexpr (champsim::def::ns_access_scaling_type == 2)
@@ -525,7 +569,64 @@ void naive_sampling::prefetcher_cycle_operate()
           ipc += core_ipc;
 
           // If the weight is below a certain point, enable global reward for a given core
-          if(weight < champsim::def::conditional_global_threshold) {
+          if(should_enable_global_reward() && weight < champsim::def::conditional_global_threshold) {
+            use_global_reward[i] = true;
+          } else {
+            use_global_reward[i] = false;
+          }
+        }
+
+        double ipc_nonnorm = ipc;
+        ipc /= total_weight;
+      } else if constexpr (champsim::def::ns_access_scaling_harm) {
+        double total_accesses = 0;
+        for (size_t i = 0; i < NUM_CPUS; i++) {
+          double count = (double) non_reuse_counters[i];
+          
+          if constexpr (champsim::def::ns_access_rate_scaling) {
+            count /= (double)(retired_counts[i] - core_insts_retired[i]);
+          }
+
+          total_accesses += count;
+        }
+	
+        double total_weight = 0;
+        std::vector<double> rates;
+        std::vector<double> inverse_baselines;
+        for (size_t i = 0; i < NUM_CPUS; i++) {
+          // Compare the misses/instr to the other cores
+          double rate = ((double) non_reuse_counters[i] / (double)(retired_counts[i] - core_insts_retired[i]));
+          double inverse_baseline_approx = 1.0;
+          if (total_accesses > 0) {
+            inverse_baseline_approx = 1.0 - rate / total_accesses;
+          }
+
+          rates.push_back(rate);
+          inverse_baselines.push_back(inverse_baseline_approx);
+        }
+
+        // Compute the weight as the derivative of the harmonic mean with respect to each core's
+        // performance.
+        double common_term = 0;
+        for (size_t i = 0; i < NUM_CPUS; i++) {
+          common_term += 1.0 / pow((rates[i] * inverse_baselines[i]), 2);
+        }
+        common_term = 1.0 / common_term;
+
+        for (size_t i = 0; i < NUM_CPUS; i++) {
+          double core_ipc = (double)(retired_counts[i] - core_insts_retired[i]) / (double)(cycle_counts[i] - core_cycle_counts[i]);
+          if(champsim::def::ns_send_normalized_ipc) {
+            core_ipc /= *IPC_norms[i];
+          }
+
+          double weight = common_term * (1.0 / pow((rates[i] * inverse_baselines[i]), 2));
+
+          total_weight += weight;
+          core_ipc = core_ipc * weight;
+          ipc += core_ipc;
+
+          // If the weight is below a certain point, enable global reward for a given core
+          if(should_enable_global_reward() && weight < champsim::def::conditional_global_threshold) {
             use_global_reward[i] = true;
           } else {
             use_global_reward[i] = false;
@@ -533,6 +634,7 @@ void naive_sampling::prefetcher_cycle_operate()
         }
 
         ipc /= total_weight;
+
       } else {
         for (size_t i = 0; i < NUM_CPUS; i++) {
           double core_ipc = (double)(retired_counts[i] - core_insts_retired[i]) / (double)(cycle_counts[i] - core_cycle_counts[i]);
@@ -730,7 +832,7 @@ void naive_sampling::prefetcher_cycle_operate()
         next_gstep = phase_count + champsim::def::lsteps_per_gstep;
       }
 
-      if(champsim::def::ns_no_global_phase) {
+      if(!should_enable_global_coordination()) {
         stale_global_phase = false;
         global_phase = false;
       }
@@ -882,6 +984,7 @@ void naive_sampling::prefetcher_cycle_operate()
     global_rewards_time.push_back(global_state_log);
     ipc_over_time.push_back(local_ipc);
     global_opt_over_time.push_back(global_phase);
+    global_reward_over_time.push_back(use_global_reward[CPU]);
 
     stale_phase_count = phase_count;
 
@@ -1042,7 +1145,7 @@ void naive_sampling::prefetcher_final_stats()
     std::cout << " " << ipc_over_time[i];
     std::cout << " " << global_opt_over_time[i];
 
-    std::cout << "{ ";
+    std::cout << " { ";
     for(uint64_t c = 0; c < global_rewards_time[i].size(); c++) {
       std::cout << "[ ";
       for(uint64_t j = 0; j < global_rewards_time[i][c].size(); j++) {
@@ -1056,6 +1159,8 @@ void naive_sampling::prefetcher_final_stats()
       std::cout << "]";
     }
     std::cout << " }";
+
+    std::cout << " " << global_reward_over_time[i];
 
     std::cout << std::endl;
   }
