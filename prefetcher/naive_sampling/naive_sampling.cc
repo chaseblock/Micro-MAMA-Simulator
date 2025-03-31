@@ -12,6 +12,9 @@
 #define CPU_CYCLE(cpu) (champsim::get_cpu_cycles(cpu))
 #define CPU_INSTR(cpu) (champsim::get_cpu_instrs(cpu))
 
+// Easy macro to make sure we don't divide by zero accidentally
+#define NONZERO_NUM_INSTRUCTIONS(cpu) ((retired_counts[i] - core_insts_retired[i]) + 1)
+
 // #define CHECKPOINT() std::cout << "Checkpoint " << __FILE__ << ":" << __LINE__ << std::endl
 #define CHECKPOINT()
 
@@ -508,7 +511,7 @@ void naive_sampling::prefetcher_cycle_operate()
       double ipc = 0;
       if constexpr (champsim::def::ns_use_harm) {
         for (size_t i = 0; i < NUM_CPUS; i++) {
-          double core_ipc = (double)(retired_counts[i] - core_insts_retired[i]) / (double)(cycle_counts[i] - core_cycle_counts[i]) + 0.01;
+          double core_ipc = (double)(NONZERO_NUM_INSTRUCTIONS(i)) / (double)(cycle_counts[i] - core_cycle_counts[i]) + 0.01;
           if(champsim::def::ns_send_normalized_ipc) {
             core_ipc /= *IPC_norms[i];
           }
@@ -518,7 +521,7 @@ void naive_sampling::prefetcher_cycle_operate()
       } else if constexpr (champsim::def::ns_use_gmean) {
         ipc = 1;
         for (size_t i = 0; i < NUM_CPUS; i++) {
-          double core_ipc = (double)(retired_counts[i] - core_insts_retired[i]) / (double)(cycle_counts[i] - core_cycle_counts[i]) + 0.01;
+          double core_ipc = (double)(NONZERO_NUM_INSTRUCTIONS(i)) / (double)(cycle_counts[i] - core_cycle_counts[i]) + 0.01;
           if(champsim::def::ns_send_normalized_ipc) {
             core_ipc /= *IPC_norms[i];
           }
@@ -531,7 +534,7 @@ void naive_sampling::prefetcher_cycle_operate()
           double count = (double) non_reuse_counters[i];
           
           if constexpr (champsim::def::ns_access_rate_scaling) {
-            count /= (double)(retired_counts[i] - core_insts_retired[i]);
+            count /= (double)(NONZERO_NUM_INSTRUCTIONS(i));
           }
 
           total_accesses += count;
@@ -540,7 +543,7 @@ void naive_sampling::prefetcher_cycle_operate()
         // Same as arithmetic mean, but with extra weighting factor
         double total_weight = 0;
         for (size_t i = 0; i < NUM_CPUS; i++) {
-          double core_ipc = (double)(retired_counts[i] - core_insts_retired[i]) / (double)(cycle_counts[i] - core_cycle_counts[i]);
+          double core_ipc = (double)(NONZERO_NUM_INSTRUCTIONS(i)) / (double)(cycle_counts[i] - core_cycle_counts[i]);
           if(champsim::def::ns_send_normalized_ipc) {
             core_ipc /= *IPC_norms[i];
           }
@@ -549,7 +552,7 @@ void naive_sampling::prefetcher_cycle_operate()
           if (total_accesses > 0) {
             if constexpr (champsim::def::ns_access_rate_scaling) {
               // Compare the misses/instr to the other cores
-              double rate = ((double) non_reuse_counters[i] / (double)(retired_counts[i] - core_insts_retired[i]));
+              double rate = ((double) non_reuse_counters[i] / (double)(NONZERO_NUM_INSTRUCTIONS(i)));
               weight = 1.0 - rate / total_accesses + 0.01;
             } else {
               // Compare the misses/time to the other cores
@@ -584,7 +587,7 @@ void naive_sampling::prefetcher_cycle_operate()
           double count = (double) non_reuse_counters[i];
           
           if constexpr (champsim::def::ns_access_rate_scaling) {
-            count /= (double)(retired_counts[i] - core_insts_retired[i]);
+            count /= (double)(NONZERO_NUM_INSTRUCTIONS(i));
           }
 
           total_accesses += count;
@@ -595,7 +598,7 @@ void naive_sampling::prefetcher_cycle_operate()
         std::vector<double> inverse_baselines;
         for (size_t i = 0; i < NUM_CPUS; i++) {
           // Compare the misses/instr to the other cores
-          double rate = ((double) non_reuse_counters[i] / (double)(retired_counts[i] - core_insts_retired[i]));
+          double rate = ((double) non_reuse_counters[i] / (double)(NONZERO_NUM_INSTRUCTIONS(i)));
           double inverse_baseline_approx = 1.0;
           if (total_accesses > 0) {
             inverse_baseline_approx = 1.0 - rate / total_accesses;
@@ -614,7 +617,7 @@ void naive_sampling::prefetcher_cycle_operate()
         common_term = 1.0 / common_term;
 
         for (size_t i = 0; i < NUM_CPUS; i++) {
-          double core_ipc = (double)(retired_counts[i] - core_insts_retired[i]) / (double)(cycle_counts[i] - core_cycle_counts[i]);
+          double core_ipc = (double)(NONZERO_NUM_INSTRUCTIONS(i)) / (double)(cycle_counts[i] - core_cycle_counts[i]);
           if(champsim::def::ns_send_normalized_ipc) {
             core_ipc /= *IPC_norms[i];
           }
@@ -637,7 +640,7 @@ void naive_sampling::prefetcher_cycle_operate()
 
       } else {
         for (size_t i = 0; i < NUM_CPUS; i++) {
-          double core_ipc = (double)(retired_counts[i] - core_insts_retired[i]) / (double)(cycle_counts[i] - core_cycle_counts[i]);
+          double core_ipc = (double)(NONZERO_NUM_INSTRUCTIONS(i)) / (double)(cycle_counts[i] - core_cycle_counts[i]);
           if(champsim::def::ns_send_normalized_ipc) {
             core_ipc /= *IPC_norms[i];
           }

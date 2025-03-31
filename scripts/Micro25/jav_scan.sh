@@ -23,6 +23,8 @@ NICE_USER=--nice-user # Take a low-priority slot on the condor cluster
 NAME=exp
 BASE_CONFIG=champsim_config.json
 
+SCRIPT_DIR=$( cd -- "$( dirname -- "${BASH_SOURCE[0]}" )" &> /dev/null && pwd )
+
 # The prefetchers that we want to evaluate
 source $SCRIPT_DIR/ns_params_jav_scan.sh
 PREFETCHERS=$NS_PARAMS_4C

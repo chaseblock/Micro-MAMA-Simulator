@@ -628,7 +628,7 @@ def run_ssh_jobs(
             # print(f"  output: {outputs_root}/{next_trace_set}.out")
             # print(f"  error: {outputs_root}/{next_trace_set}.err")
 
-            final_command = f"ssh {hk} blocked@{m} -x".split(" ") + [
+            final_command = f"nohup ssh {hk} blocked@{m} -x".split(" ") + [
                 f"{next_command}"
                 f" < /dev/null"
                 f" > {outputs_root}/{next_trace_set}.out"
@@ -655,6 +655,10 @@ def run_ssh_jobs(
         t.join()
 
     time.sleep(30)
+
+    print("It appears that all of the jobs have completed.")
+    print("Please confirm and then press enter to continue.")
+    input()
 
     for proc in procs:
         try:
