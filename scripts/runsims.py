@@ -790,35 +790,45 @@ if __name__ == "__main__":
 
                 # TODO: a lot of this is hard-coded right now. Need to
                 #       fix this later.
-                slurm_args = [
+                chunk_size = 64
+                batch_args = [
+                    "#!/bin/bash",
                     #"--nodes=1",
-                    "--mem=2g",
-                    "--tasks=1",
-                    "--ntasks-per-node=1",
-                    "--cpus-per-task=1",
-                    "--partition=cpu",
+                    "#SBATCH --mem-per-cpu=4g",
+                    f"#SBATCH --tasks={chunk_size}",
+                    "#SBATCH --cpus-per-task=1",
+                    "#SBATCH --partition=IllinoisComputes",
                     #"--job-name=champ",
-                    "--time=8:00:00",
-                    "--constraint=\"scratch\"",
-                    f"--account={os.getenv('SLURM_ACCOUNT')}",
+                    "#SBATCH --time=72:00:00",
+                    f"#SBATCH --account={os.getenv('SLURM_ACCOUNT')}",
                 ]
 
                 num_errors = 0
-                script_location = f"{sim_root}/launchjobs.sh"
-                with open(script_location, "w+") as f:
-                    for trace_set in commands:
-                        slurm_command = (
-                                ["sbatch"] + slurm_args 
-                                + [f"--wrap=\"{commands[trace_set]}\""]
-                                + [f"--output={outputs_root}/{trace_set}.out"]
-                                + [f"--error={outputs_root}/{trace_set}.err"])
+                k = 0
 
-                        f.write(' '.join(slurm_command) + '\n')
+                def get_chunks():
+                    keys = [k for k in commands]
+                    for i in range(0, len(keys), chunk_size):
+                        yield keys[i:i+chunk_size]
 
-                rc = subprocess.run(f"bash {script_location}".split(" "))
+                for command_subset in get_chunks():
+                    k += 1
+                    script_location = f"{sim_root}/launchjobs{k}.sbatch"
+                    with open(script_location, "w+") as f:
+                        f.write('\n'.join(batch_args) + '\n')
+                        f.write('\n')
 
-                if rc.returncode != 0:
-                    num_errors += 1
+                        for trace_set in command_subset:
+                            srun_command = (
+                                    f"srun --partition=IllinoisComputes --ntasks=1 --exclusive -c 1 --output={outputs_root}/{trace_set}.out --error={outputs_root}/{trace_set}.err {commands[trace_set]} &"
+                            )
+
+                            f.write(srun_command + '\n')
+
+                    rc = subprocess.run(f"bash {script_location}".split(" "))
+
+                    if rc.returncode != 0:
+                        num_errors += 1
 
                 if num_errors > 0:
                     raise Exception(
