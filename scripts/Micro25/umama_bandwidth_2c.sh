@@ -11,7 +11,7 @@ fi
 # Uncomment the second line to turn on dry-run mode
 DRY_RUN=   # Full simulation
 # DRY_RUN=-N # Compile and generate collateral, but don't simulate
-DRY_RUN=-n # Complete dry run
+#DRY_RUN=-n # Complete dry run
 
 OUTPUT_DIR=$1
 
@@ -36,7 +36,7 @@ PARAM_SCAN=""
 # Append additional argument to the call
 run_sim() {
         #python scripts/runsims.py -d $OUTPUT_DIR -w $WARMUP -i $INSTRS --name $NAME --config $BASE_CONFIG --condor $NICE_USER $PREFETCHERS $PARAM_SCAN $DRY_RUN "$@"
-        python scripts/runsims.py -d $OUTPUT_DIR -w $WARMUP -i $INSTRS --name $NAME --config $BASE_CONFIG --nt 64 $NICE_USER $PREFETCHERS $PARAM_SCAN $DRY_RUN "$@"
+        python scripts/runsims.py -d $OUTPUT_DIR -w $WARMUP -i $INSTRS --name $NAME --config $BASE_CONFIG --nt 48 $NICE_USER $PREFETCHERS $PARAM_SCAN $DRY_RUN "$@"
 }
 
 # Run a batch of jobs on some machines that are connected via ssh
@@ -70,15 +70,22 @@ INSTRS=250000000
 # 2400/2
 NAME=het.2.2400_2.100S
 MEM_CONFIG=" -P physical_memory.data_rate=2400 -P physical_memory.channels=2 -P physical_memory.tRP=18 -P physical_memory.tRCD=18 -P physical_memory.tCAS=18 -P physical_memory.tRAS=38"
-run_sim -t tlists/sensitivity_scans/hetmix_1S_2C.tlist $CONF_2CORE $MEM_CONFIG
+run_sim -t tlists/sensitivity_scans/hetmix_1S_2C.tlist $CONF_2CORE $MEM_CONFIG &
+
+sleep 300
 
 # 1866/1
 NAME=het.2.1866_1.100S
 MEM_CONFIG=" -P physical_memory.data_rate=1866 -P physical_memory.channels=1 -P physical_memory.tRP=18 -P physical_memory.tRCD=18 -P physical_memory.tCAS=18 -P physical_memory.tRAS=38"
-run_sim -t tlists/sensitivity_scans/hetmix_1S_2C.tlist $CONF_2CORE $MEM_CONFIG
+run_sim -t tlists/sensitivity_scans/hetmix_1S_2C.tlist $CONF_2CORE $MEM_CONFIG &
+
+sleep 300
 
 # 1866/2
 NAME=het.2.1866_2.100S
 MEM_CONFIG=" -P physical_memory.data_rate=1866 -P physical_memory.channels=2 -P physical_memory.tRP=18 -P physical_memory.tRCD=18 -P physical_memory.tCAS=18 -P physical_memory.tRAS=38"
-run_sim -t tlists/sensitivity_scans/hetmix_1S_2C.tlist $CONF_2CORE $MEM_CONFIG
+run_sim -t tlists/sensitivity_scans/hetmix_1S_2C.tlist $CONF_2CORE $MEM_CONFIG &
+
+echo "All jobs launched. Waiting for completion..."
+wait
 

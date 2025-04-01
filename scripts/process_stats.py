@@ -587,7 +587,6 @@ if __name__ == "__main__":
     df = df_common
 
     def prefetcher_plots(c, p):
-        return
         config_df = df[(df["prefetcher"] == p) & (df["cores"] == c)]
 
         plot_config_stats(f"{p}-{c}C", args.out, config_df)

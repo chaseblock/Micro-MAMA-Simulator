@@ -26,10 +26,8 @@ NS_PARAMS=" -S naive_ducb2_ws:"\
 "def.ns_access_scaling_type=1,"\
 "def.ns_access_rate_scaling=true,"\
 "def.conditional_global_reward=true,"\
-"def.ns_bandwidth_conditional_grw=true,"\
-"def.ns_bw_conditional_coordination=true,"\
-"def.ns_bandwidth_conditional_grw_threshold=0.75,"\
-"def.ns_bw_conditional_coordination_threshold=0.75,"\
+"def.ns_bandwidth_conditional_grw=false,"\
+"def.ns_bw_conditional_coordination=false,"\
 "def.ns_local_stale_data=true"
 
 NS_PARAMS_1C="$NS_PARAMS,"\

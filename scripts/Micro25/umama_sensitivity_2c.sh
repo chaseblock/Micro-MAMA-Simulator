@@ -35,14 +35,8 @@ PARAM_SCAN=""
 # This will be called later as a macro
 # Append additional argument to the call
 run_sim() {
-        python scripts/runsims.py -d $OUTPUT_DIR -w $WARMUP -i $INSTRS --name $NAME --config $BASE_CONFIG --condor $NICE_USER $PREFETCHERS $PARAM_SCAN $DRY_RUN "$@"
-}
-
-# Run a batch of jobs on some machines that are connected via ssh
-SSH_NUM_THREADS=32
-SSH_MACHINE_LIST= # Must override
-run_sim_ssh() {
-        python scripts/runsims.py -d $OUTPUT_DIR -w $WARMUP -i $INSTRS --name $NAME --config $BASE_CONFIG $PREFETCHERS $PARAM_SCAN --nt $SSH_NUM_THREADS $DRY_RUN "$@" --ssh $SSH_MACHINE_LIST
+        #python scripts/runsims.py -d $OUTPUT_DIR -w $WARMUP -i $INSTRS --name $NAME --config $BASE_CONFIG --condor $NICE_USER $PREFETCHERS $PARAM_SCAN $DRY_RUN "$@"
+        python scripts/runsims.py -d $OUTPUT_DIR -w $WARMUP -i $INSTRS --name $NAME --config $BASE_CONFIG --nt 48 $NICE_USER $PREFETCHERS $PARAM_SCAN $DRY_RUN "$@"
 }
 
 # Default value turns the simulation off
@@ -68,10 +62,18 @@ INSTRS=250000000
 #### Run all of the heterogeneous workloads ####
 
 NAME=het.2.2400_1.100S
-run_sim -t tlists/sensitivity_scans/hetmix_1S_2C.tlist $CONF_2CORE $MEM_CONFIG
+run_sim -t tlists/sensitivity_scans/hetmix_1S_2C.tlist $CONF_2CORE $MEM_CONFIG &
+
+sleep 300
 
 NAME=het.2.2400_1.50S
-run_sim -t tlists/sensitivity_scans/hetmix_0.5S_2C.tlist $CONF_2CORE $MEM_CONFIG
+run_sim -t tlists/sensitivity_scans/hetmix_0.5S_2C.tlist $CONF_2CORE $MEM_CONFIG &
+
+sleep 300
 
 NAME=het.2.2400_1.0S
-run_sim -t tlists/sensitivity_scans/hetmix_0S_2C.tlist $CONF_2CORE $MEM_CONFIG
+run_sim -t tlists/sensitivity_scans/hetmix_0S_2C.tlist $CONF_2CORE $MEM_CONFIG &
+
+echo "All jobs launched. Awaiting completion..."
+wait
+
