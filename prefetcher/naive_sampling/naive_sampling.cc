@@ -612,7 +612,7 @@ void naive_sampling::prefetcher_cycle_operate()
         // performance.
         double common_term = 0;
         for (size_t i = 0; i < NUM_CPUS; i++) {
-          common_term += 1.0 / pow((rates[i] * inverse_baselines[i]), 2);
+          common_term += 1.0 / (pow((rates[i] * inverse_baselines[i]), 2) + 0.001);
         }
         common_term = 1.0 / common_term;
 
@@ -622,7 +622,7 @@ void naive_sampling::prefetcher_cycle_operate()
             core_ipc /= *IPC_norms[i];
           }
 
-          double weight = common_term * (1.0 / pow((rates[i] * inverse_baselines[i]), 2));
+          double weight = common_term * (1.0 / (pow((rates[i] * inverse_baselines[i]), 2) + 0.001));
 
           total_weight += weight;
           core_ipc = core_ipc * weight;

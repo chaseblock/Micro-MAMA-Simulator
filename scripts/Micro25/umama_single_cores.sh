@@ -35,7 +35,7 @@ PARAM_SCAN=""
 # Append additional argument to the call
 run_sim() {
         #python scripts/runsims.py -d $OUTPUT_DIR -w $WARMUP -i $INSTRS --name $NAME --config $BASE_CONFIG --condor $NICE_USER $PREFETCHERS $PARAM_SCAN $DRY_RUN "$@"
-        python scripts/runsims.py -d $OUTPUT_DIR -w $WARMUP -i $INSTRS --name $NAME --config $BASE_CONFIG --nt 56 $NICE_USER $PREFETCHERS $PARAM_SCAN $DRY_RUN "$@"
+        python scripts/runsims.py -d $OUTPUT_DIR -w $WARMUP -i $INSTRS --name $NAME --config $BASE_CONFIG --nt 32 $NICE_USER $PREFETCHERS $PARAM_SCAN $DRY_RUN "$@"
 }
 
 # Default value turns the simulation off
@@ -56,16 +56,27 @@ INSTRS=250000000
 
 NAME=homo.1.2400_1
 MEM_CONFIG=" -P physical_memory.data_rate=2400 -P physical_memory.channels=1 -P physical_memory.tRP=18 -P physical_memory.tRCD=18 -P physical_memory.tCAS=18 -P physical_memory.tRAS=38"
-run_sim -t tlists/homogeneous_1C.tlist  $CONF_1CORE $MEM_CONFIG
+run_sim -t tlists/homogeneous_1C.tlist  $CONF_1CORE $MEM_CONFIG &
+
+sleep 120
 
 NAME=homo.1.2400_2
 MEM_CONFIG=" -P physical_memory.data_rate=2400 -P physical_memory.channels=2 -P physical_memory.tRP=18 -P physical_memory.tRCD=18 -P physical_memory.tCAS=18 -P physical_memory.tRAS=38"
-run_sim -t tlists/homogeneous_1C.tlist  $CONF_1CORE $MEM_CONFIG
+run_sim -t tlists/homogeneous_1C.tlist  $CONF_1CORE $MEM_CONFIG &
+
+sleep 120
 
 NAME=homo.1.1866_1
 MEM_CONFIG=" -P physical_memory.data_rate=1866 -P physical_memory.channels=1 -P physical_memory.tRP=18 -P physical_memory.tRCD=18 -P physical_memory.tCAS=18 -P physical_memory.tRAS=38"
-run_sim -t tlists/homogeneous_1C.tlist  $CONF_1CORE $MEM_CONFIG
+run_sim -t tlists/homogeneous_1C.tlist  $CONF_1CORE $MEM_CONFIG &
+
+sleep 120
 
 NAME=homo.1.1866_2
 MEM_CONFIG=" -P physical_memory.data_rate=1866 -P physical_memory.channels=2 -P physical_memory.tRP=18 -P physical_memory.tRCD=18 -P physical_memory.tCAS=18 -P physical_memory.tRAS=38"
-run_sim -t tlists/homogeneous_1C.tlist  $CONF_1CORE $MEM_CONFIG
+run_sim -t tlists/homogeneous_1C.tlist  $CONF_1CORE $MEM_CONFIG &
+
+sleep 120
+
+echo "All started. Awaiting completion..."
+wait
