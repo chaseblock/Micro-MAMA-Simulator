@@ -17,7 +17,7 @@ OUTPUT_DIR=$1
 
 # Uncomment the second line to enable nice-user mode for condor
 NICE_USER=
-NICE_USER=--nice-user # Take a low-priority slot on the condor cluster
+#NICE_USER=--nice-user # Take a low-priority slot on the condor cluster
 
 # Basic things like what to name the experiments, etc.
 NAME=exp
