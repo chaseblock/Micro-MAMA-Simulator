@@ -31,7 +31,8 @@ PREFETCHERS=$NS_PARAMS_4C
 echo $PREFETCHERS
 
 PARAM_SCAN=""
-PARAM_SCAN+=" -P def.ns_global_buf_size=1,2,4,8,16,24"
+#PARAM_SCAN+=" -P def.ns_global_buf_size=1,2,4,8,16,24"
+PARAM_SCAN+=" -P def.ns_global_buf_size=8"
 
 # This will be called later as a macro
 # Append additional argument to the call

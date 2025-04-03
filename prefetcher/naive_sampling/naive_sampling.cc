@@ -594,9 +594,14 @@ void naive_sampling::prefetcher_cycle_operate()
         }
 	
         double total_weight = 0;
-        std::vector<double> rates;
+        std::vector<double> ipcs;
         std::vector<double> inverse_baselines;
         for (size_t i = 0; i < NUM_CPUS; i++) {
+          double core_ipc = (double)(NONZERO_NUM_INSTRUCTIONS(i)) / (double)(cycle_counts[i] - core_cycle_counts[i]);
+          if(champsim::def::ns_send_normalized_ipc) {
+            core_ipc /= *IPC_norms[i];
+          }
+
           // Compare the misses/instr to the other cores
           double rate = ((double) non_reuse_counters[i] / (double)(NONZERO_NUM_INSTRUCTIONS(i)));
           double inverse_baseline_approx = 1.0;
@@ -604,29 +609,24 @@ void naive_sampling::prefetcher_cycle_operate()
             inverse_baseline_approx = 1.0 - rate / total_accesses;
           }
 
-          rates.push_back(rate);
+          ipcs.push_back(core_ipc);
           inverse_baselines.push_back(inverse_baseline_approx);
+
+          ipc += 1.0 / (core_ipc * inverse_baseline_approx);
         }
+
+        ipc = NUM_CORES / ipc;
 
         // Compute the weight as the derivative of the harmonic mean with respect to each core's
         // performance.
         double common_term = 0;
         for (size_t i = 0; i < NUM_CPUS; i++) {
-          common_term += 1.0 / (pow((rates[i] * inverse_baselines[i]), 2) + 0.001);
+          common_term += 1.0 / (ipcs[i] * inverse_baselines[i] + 0.001);
         }
-        common_term = 1.0 / common_term;
+        common_term = ((double) NUM_CPUS) / common_term;
 
         for (size_t i = 0; i < NUM_CPUS; i++) {
-          double core_ipc = (double)(NONZERO_NUM_INSTRUCTIONS(i)) / (double)(cycle_counts[i] - core_cycle_counts[i]);
-          if(champsim::def::ns_send_normalized_ipc) {
-            core_ipc /= *IPC_norms[i];
-          }
-
-          double weight = common_term * (1.0 / (pow((rates[i] * inverse_baselines[i]), 2) + 0.001));
-
-          total_weight += weight;
-          core_ipc = core_ipc * weight;
-          ipc += core_ipc;
+          double weight = common_term * (1.0 / (ipcs[i] * inverse_baselines[i] + 0.001));
 
           // If the weight is below a certain point, enable global reward for a given core
           if(should_enable_global_reward() && weight < champsim::def::conditional_global_threshold) {
@@ -635,8 +635,6 @@ void naive_sampling::prefetcher_cycle_operate()
             use_global_reward[i] = false;
           }
         }
-
-        ipc /= total_weight;
 
       } else {
         for (size_t i = 0; i < NUM_CPUS; i++) {
