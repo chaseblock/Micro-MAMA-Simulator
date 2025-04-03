@@ -615,7 +615,7 @@ void naive_sampling::prefetcher_cycle_operate()
           ipc += 1.0 / (core_ipc * inverse_baseline_approx);
         }
 
-        ipc = NUM_CORES / ipc;
+        ipc = NUM_CPUS / ipc;
 
         // Compute the weight as the derivative of the harmonic mean with respect to each core's
         // performance.
