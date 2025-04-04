@@ -8,6 +8,7 @@ import pandas as pd
 from multiprocessing import Pool
 
 import matplotlib
+matplotlib.use('agg') # Non-interactive backend prevents multiprocessing hangs
 import matplotlib.pyplot as plt
 import matplotlib.ticker as mtick
 
@@ -114,6 +115,7 @@ def compute_core_speedups(df):
                         ][f"cpu{c}_L2C_pissue"]
                     )
                     > 0
+                    and x.iloc[0] > 0
                     else None
                 ),
                 axis=1,
@@ -151,6 +153,7 @@ def compute_core_speedups(df):
                         ][f"cpu{c}_L2C_pissue"]
                     )
                     > 0
+                    and x.iloc[0] > 0
                     else None
                 ),
                 axis=1,
@@ -158,29 +161,56 @@ def compute_core_speedups(df):
 
     return df
 
-
-def gmean(l):
+def gmean(l, ignore_nulls=False):
     if len(l) == 0:
         return None
 
     prod = 1
+    num_terms = 0
     for x in l:
+        if ignore_nulls and (pd.isnull(x) or x is None):
+            continue
+        
         prod *= x
-    return prod ** (1 / len(l))
+        num_terms += 1
+    
+    if num_terms == 0:
+        return None
+    
+    return prod ** (1 / num_terms)
 
 
-def amean(l):
+def amean(l, ignore_nulls=False):
+    if len(l) == 0:
+        return None
+
+    l = l if not ignore_nulls else [x for x in l if not pd.isnull(x) and x is not None]
+
     if len(l) == 0:
         return None
 
     return sum(l) / len(l)
 
 
-def hmean(l):
+def hmean(l, ignore_nulls=False):
     if len(l) == 0:
         return None
 
-    return len(l) / sum([1 / x for x in l])
+    inverses = [1 / x
+                for x in l
+                if (
+                    ignore_nulls == False
+                    or (
+                        (x != 0)
+                        and (not pd.isnull(x)) 
+                        and (x is not None))
+                   )
+               ]
+
+    if len(inverses) == 0:
+        return None
+
+    return len(inverses) / sum(inverses)
 
 
 def unfairness(l):
@@ -343,8 +373,8 @@ stats_to_plot = [
     # "speedup_unfairness_self:Unfairness",
     "gmean_L2C_puseful_pct",
     # "amean_L2C_pissue_over_self",
-    "amean_L2C_pissue_over_bandit:# Prefetches\nNormalized to Bandit",
-    "amean_L2C_pissue_over_bandit_1c:Normalized Number of\nPrefetches Issued Per-Core",
+    "amean_L2C_pissue_over_bandit:# Prefetches\nNormalized to Bandit:log",
+    "amean_L2C_pissue_over_bandit_1c:Normalized Number of\nPrefetches Issued Per-Core:log",
 ]
 
 prefetcher_colors = {
@@ -368,6 +398,7 @@ def plot_config_stats(name, folder, df, sort_stem=False, norm_df=None):
     for s in stats_to_plot:
         stat = s.split(":")[0]
         label = s.split(":")[1] if ":" in s else ""
+        force_log = len(s.split(":")) > 2 and s.split(":")[2] == "log"
 
         # Do any sorting, normalizing, etc.
         try:
@@ -455,6 +486,9 @@ def plot_config_stats(name, folder, df, sort_stem=False, norm_df=None):
                 verticalalignment=text_location[3],
             )
 
+        if force_log:
+            plt.yscale("log")
+
         plt.grid(True)
 
         plt.tight_layout()
@@ -472,30 +506,34 @@ def plot_comparisons(
     df = df.rename(columns={"cores": "Active Cores"})
 
     stat_names = [sname for s in stats_to_plot if (sname := s.split(":")[0]) in df]
-    df = df.dropna(axis=1)
-    stat_names = [s for s in stat_names if s in df]
+    # df = df.dropna(axis=1)
+    # stat_names = [s for s in stat_names if s in df]
+
+    for s in stats_to_plot:
+        if s.split(":")[0] not in stat_names:
+            print(f"Skipping {s} for {name}!")
 
     prefetchers = df["prefetcher"].unique()
 
     if args.full_config:
         means = df.groupby(["Active Cores", "prefetcher", "config"])[stat_names].agg(
-            gmean
+            lambda l: gmean(l, ignore_nulls=True)
         )
 
         hmeans = df.groupby(["Active Cores", "prefetcher", "config"])[stat_names].agg(
-            hmean
+            lambda l: hmean(l, ignore_nulls=True)
         )
 
         ameans = df.groupby(["Active Cores", "prefetcher", "config"])[stat_names].agg(
-            amean
+            lambda l: amean(l, ignore_nulls=True)
         )
     else:
-        means = df.groupby(["Active Cores", "prefetcher"])[stat_names].agg(gmean)
-        hmeans = df.groupby(["Active Cores", "prefetcher"])[stat_names].agg(hmean)
-        ameans = df.groupby(["Active Cores", "prefetcher"])[stat_names].agg(amean)
+        means = df.groupby(["Active Cores", "prefetcher"])[stat_names].agg(lambda l: gmean(l, ignore_nulls=True)).add_suffix("_gmean")
+        hmeans = df.groupby(["Active Cores", "prefetcher"])[stat_names].agg(lambda l: hmean(l, ignore_nulls=True)).add_suffix("_hmean")
+        ameans = df.groupby(["Active Cores", "prefetcher"])[stat_names].agg(lambda l: amean(l, ignore_nulls=True)).add_suffix("_amean")
 
-    means = means.join(hmeans, rsuffix="_hmean", lsuffix="_gmean")
-    means = means.join(ameans, rsuffix="_amean")
+    means = means.join(hmeans)
+    means = means.join(ameans)
 
     print(f"Means for {name} {folder} {norm_to_bandit}: ")
     with pd.option_context(
@@ -510,7 +548,7 @@ def plot_comparisons(
         return
 
     for s in stats_to_plot:
-        stat = s.split(":")[0]
+        stat = s.split(":")[0] + "_gmean"
         label = s.split(":")[1] if ":" in s else ""
 
         if stat not in means:
