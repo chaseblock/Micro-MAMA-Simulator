@@ -539,37 +539,53 @@ void naive_sampling::prefetcher_cycle_operate()
 
           total_accesses += count;
         }
-	
-        // Same as arithmetic mean, but with extra weighting factor
-        double total_weight = 0;
+
+        // Calculate core ipcs
+        vector<double> core_ipcs;
         for (size_t i = 0; i < NUM_CPUS; i++) {
           double core_ipc = (double)(NONZERO_NUM_INSTRUCTIONS(i)) / (double)(cycle_counts[i] - core_cycle_counts[i]);
           if(champsim::def::ns_send_normalized_ipc) {
             core_ipc /= *IPC_norms[i];
           }
+          core_ipcs.push_back(core_ipc);
+        }
+
+        auto sum_of_unweighted_ipcs = std::reduce(core_ipcs.begin(), core_ipcs.end());
+	
+        // Same as arithmetic mean, but with extra weighting factor
+        double total_weight = 0;
+        for (size_t i = 0; i < NUM_CPUS; i++) {
 
           double weight = 1;
-          if (total_accesses > 0) {
-            if constexpr (champsim::def::ns_access_rate_scaling) {
-              // Compare the misses/instr to the other cores
-              double rate = ((double) non_reuse_counters[i] / (double)(NONZERO_NUM_INSTRUCTIONS(i)));
-              weight = 1.0 - rate / total_accesses + 0.01;
-            } else {
-              // Compare the misses/time to the other cores
-              weight = 1.0 - ((double) non_reuse_counters[i] / total_accesses) + 0.01;
+          if(champsim::def::perfect_heuristic) {
+            // The IPC norm is the proper weight, which has already been applied.
+            weight = 1 - IPC_norms[i] / sum_of_unweighted_ipcs;
+            ipc += ipc[i];
+            total_weight += 1;
+
+          } else {
+            if (total_accesses > 0) {
+              if constexpr (champsim::def::ns_access_rate_scaling) {
+                // Compare the misses/instr to the other cores
+                double rate = ((double) non_reuse_counters[i] / (double)(NONZERO_NUM_INSTRUCTIONS(i)));
+                weight = 1.0 - rate / total_accesses + 0.01;
+              } else {
+                // Compare the misses/time to the other cores
+                weight = 1.0 - ((double) non_reuse_counters[i] / total_accesses) + 0.01;
+              }
             }
-          }
 
-          if constexpr (champsim::def::ns_access_scaling_type == 2)
-          {
-            // In this variant, we add the miss ratio to the weight, prioritizing cores with a higher
-            // miss ratio.
-            weight = 1.5 * weight + ((double) non_reuse_counters[i] / (double) access_counter[i]);
-          }
+            if constexpr (champsim::def::ns_access_scaling_type == 2)
+            {
+              // In this variant, we add the miss ratio to the weight, prioritizing cores with a higher
+              // miss ratio.
+              weight = 1.5 * weight + ((double) non_reuse_counters[i] / (double) access_counter[i]);
+            }
 
-          total_weight += weight;
-          core_ipc = core_ipc * weight;
-          ipc += core_ipc;
+            total_weight += weight;
+            auto core_ipc = ipcs[i] * weight;
+            ipc += core_ipc;
+          }
 
           // If the weight is below a certain point, enable global reward for a given core
           if(should_enable_global_reward() && weight < champsim::def::conditional_global_threshold) {
@@ -579,7 +595,6 @@ void naive_sampling::prefetcher_cycle_operate()
           }
         }
 
-        double ipc_nonnorm = ipc;
         ipc /= total_weight;
       } else if constexpr (champsim::def::ns_access_scaling_harm) {
         double total_accesses = 0;
