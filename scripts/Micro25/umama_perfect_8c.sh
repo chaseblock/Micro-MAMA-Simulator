@@ -35,7 +35,7 @@ PARAM_SCAN=""
 # This will be called later as a macro
 # Append additional argument to the call
 run_sim() {
-        python scripts/runsims.py -d $OUTPUT_DIR -w $WARMUP -i $INSTRS --name $NAME --config $BASE_CONFIG --condor $NICE_USER $PREFETCHERS $PARAM_SCAN $DRY_RUN "$@" --reference-results `realpath sims/Micro25/singlecore_baselines/homo.1.2400_1-2025-03-25-213456/outputs`
+        python scripts/runsims.py -d $OUTPUT_DIR -w $WARMUP -i $INSTRS --name $NAME --config $BASE_CONFIG --nt 75 $NICE_USER $PREFETCHERS $PARAM_SCAN $DRY_RUN "$@" --reference-results `realpath sims/Micro25/singlecore_baselines/homo.1.2400_1-2025-03-25-213456/outputs`
 }
 
 # Default value turns the simulation off

@@ -15,6 +15,7 @@ import os
 import pandas as pd
 from random import sample
 import gzip
+import sys
 
 trace_name_regex = re.compile(
     r"thread (?P<cpu>[0-9]+) <- .*/(?P<name>.*)\.champsimtrace\.xz"
@@ -64,6 +65,24 @@ def get_args():
         "folder",
         nargs="+",
         help="Folder(s) containing simulation results",
+    )
+
+    parser.add_argument(
+        "-F",
+        "--named-folder",
+        nargs=2,
+        action="append",
+        help="Append suffixes to all experiments within the folder",
+        metavar=("folder", "name")
+    )
+
+    parser.add_argument(
+        "-x",
+        "--exclude",
+        nargs=1,
+        action="append",
+        help="Exclude a specific prefetcher (after renaming by --named-folder)",
+        metavar="prefetcher",
     )
 
     parser.add_argument("--out", "-o", type=str, help="Output file", required=True)
@@ -191,7 +210,7 @@ def read_file(filename: str) -> dict:
     return rc
 
 
-def gather_results(dirs: list[str]) -> pd.DataFrame:
+def gather_results(dirs: list[str], named_dirs: list[tuple[str,str]]) -> pd.DataFrame:
     """
     Gather information from all workloads in the provided folders,
     then put them all into a dataframe object.
@@ -208,13 +227,39 @@ def gather_results(dirs: list[str]) -> pd.DataFrame:
                 print(e)
                 pass
 
+    for folder, name in named_dirs:
+        for filename in [x for x in os.listdir(folder) if (x.endswith(".out") or x.endswith(".out.gz"))]:
+            try:
+                rc = read_file(folder + "/" + filename)
+                rc["prefetcher"] += "_" + name
+                workload_stats.append(rc)
+            except Exception as e:
+                print(f"Skipping file {filename}. Error below:")
+                print(e)
+                pass
+
+    # Remove excluded prefetchers
+    if args.exclude is not None:
+        args.exclude = [x for i in range(len(args.exclude)) for x in args.exclude[i]]
+        print("Excluded args:", args.exclude)
+        workload_stats = [
+            x for x in workload_stats if x["prefetcher"] not in args.exclude
+        ]
+
     return pd.DataFrame(workload_stats)
 
 
 if __name__ == "__main__":
+    print("Command:", " ".join(sys.argv))
+
     args = get_args()
 
-    df = gather_results(args.folder)
+    if args.folder is None:
+        args.folder = []
+    if args.named_folder is None:
+        args.named_folder = []
+
+    df = gather_results(args.folder, args.named_folder)
 
     if args.use_wlist:
         with open(args.use_wlist, "r") as f:

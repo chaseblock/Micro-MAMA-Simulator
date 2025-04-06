@@ -559,8 +559,8 @@ void naive_sampling::prefetcher_cycle_operate()
           double weight = 1;
           if(champsim::def::perfect_heuristic) {
             // The IPC norm is the proper weight, which has already been applied.
-            weight = 1 - IPC_norms[i] / sum_of_unweighted_ipcs;
-            ipc += ipc[i];
+            weight = 1 - (core_ipcs[i]) / sum_of_unweighted_ipcs;
+            ipc += core_ipcs[i];
             total_weight += 1;
 
           } else {
@@ -583,7 +583,7 @@ void naive_sampling::prefetcher_cycle_operate()
             }
 
             total_weight += weight;
-            auto core_ipc = ipcs[i] * weight;
+            auto core_ipc = core_ipcs[i] * weight;
             ipc += core_ipc;
           }
 

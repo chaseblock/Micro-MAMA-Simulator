@@ -6,6 +6,7 @@ import re
 import os
 import pandas as pd
 from multiprocessing import Pool
+import sys
 
 import matplotlib
 matplotlib.use('agg') # Non-interactive backend prevents multiprocessing hangs
@@ -46,6 +47,12 @@ def get_args():
         "--plot-all",
         action="store_true",
         help="Plot all prefetchers in the comparison graph",
+    )
+
+    parser.add_argument(
+        "-b",
+        "--dont-plot-no",
+        action="store_true"
     )
 
     parser.add_argument(
@@ -518,15 +525,15 @@ def plot_comparisons(
     if args.full_config:
         means = df.groupby(["Active Cores", "prefetcher", "config"])[stat_names].agg(
             lambda l: gmean(l, ignore_nulls=True)
-        )
+        ).add_suffix("_gmean")
 
         hmeans = df.groupby(["Active Cores", "prefetcher", "config"])[stat_names].agg(
             lambda l: hmean(l, ignore_nulls=True)
-        )
+        ).add_suffix("_hmean")
 
         ameans = df.groupby(["Active Cores", "prefetcher", "config"])[stat_names].agg(
             lambda l: amean(l, ignore_nulls=True)
-        )
+        ).add_suffix("_amean")
     else:
         means = df.groupby(["Active Cores", "prefetcher"])[stat_names].agg(lambda l: gmean(l, ignore_nulls=True)).add_suffix("_gmean")
         hmeans = df.groupby(["Active Cores", "prefetcher"])[stat_names].agg(lambda l: hmean(l, ignore_nulls=True)).add_suffix("_hmean")
@@ -565,10 +572,12 @@ def plot_comparisons(
 
         if not args.plot_all:
             unstacked = unstacked[
-                [k for k in prefetcher_colors.keys() if k in unstacked]
+                [k for k in prefetcher_colors.keys() if k in unstacked and (not args.dont_plot_no or k != "no")]
             ]
             unstacked.plot.bar(rot=0, color=prefetcher_colors, edgecolor="k", zorder=3)
         else:
+            if args.dont_plot_no:
+                unstacked = unstacked.drop("no", axis=1, errors="ignore")
             unstacked.plot.bar(rot=0, edgecolor="k", zorder=3)
 
         if args.log_scale:
@@ -602,6 +611,8 @@ def plot_comparisons(
 
 if __name__ == "__main__":
     args = get_args()
+
+    print("Command:", " ".join(sys.argv))
 
     df = pd.read_csv(args.input)
     df["prefetcher"] = df["prefetcher"].replace(
