@@ -152,6 +152,9 @@ def global_constants():
     yield boolean("ns_bw_conditional_coordination", False)
     yield dbl("ns_bw_conditional_coordination_threshold", 1.0)
 
+    yield boolean("ns_mix_amean_hmean", False)
+    yield dbl("ns_mix_ratio", 0.5)
+
     # For bingo parameter scan
     yield flt("bingo_l2c_thresh", 0.7)
     yield flt("bingo_llc_thresh", 0.2)

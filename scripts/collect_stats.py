@@ -103,6 +103,13 @@ def get_args():
         help="Treat different configs as separate prefetchers",
     )
 
+    parser.add_argument(
+        "--restrict-single-core",
+        type=str,
+        metavar="listfile",
+        help="Restrict the single-core workloads to a specific list",
+    )
+
     args = parser.parse_args()
 
     # assert not (args.gen_wlist and args.use_wlist)
@@ -115,7 +122,7 @@ def open_file(filename: str):
     else:
         return open(filename, "r")
 
-def read_file(filename: str) -> dict:
+def read_file(filename: str, sc_restrict_list: list) -> dict:
     """
     Read from the provided file and return a dictionary of statistics
     """
@@ -191,6 +198,11 @@ def read_file(filename: str) -> dict:
         print(f"!!!WARNING!!! Incomplete file @ {filename}")
         raise Exception
 
+    if sc_restrict_list is not None and num_cpus == 1:
+        if workload not in sc_restrict_list:
+            print(f"Skipping single-core workload {workload}: not in list")
+            raise Exception
+
     prefetcher_name = config_string.split("-")[-1]
     if args.separate_configs:
         if prefetcher_name != "no" and prefetcher_name != "bandit":
@@ -216,12 +228,20 @@ def gather_results(dirs: list[str], named_dirs: list[tuple[str,str]]) -> pd.Data
     then put them all into a dataframe object.
     """
 
+    if args.restrict_single_core is not None:
+        with open(args.restrict_single_core, "r") as f:
+            sc_restrict_list = []
+            for line in f:
+                sc_restrict_list.append(line.strip())
+    else:
+        sc_restrict_list = None
+
     workload_stats = []
 
     for folder in dirs:
         for filename in [x for x in os.listdir(folder) if (x.endswith(".out") or x.endswith(".out.gz"))]:
             try:
-                workload_stats.append(read_file(folder + "/" + filename))
+                workload_stats.append(read_file(folder + "/" + filename, sc_restrict_list))
             except Exception as e:
                 print(f"Skipping file {filename}. Error below:")
                 print(e)
@@ -230,7 +250,7 @@ def gather_results(dirs: list[str], named_dirs: list[tuple[str,str]]) -> pd.Data
     for folder, name in named_dirs:
         for filename in [x for x in os.listdir(folder) if (x.endswith(".out") or x.endswith(".out.gz"))]:
             try:
-                rc = read_file(folder + "/" + filename)
+                rc = read_file(folder + "/" + filename, sc_restrict_list)
                 rc["prefetcher"] += "_" + name
                 workload_stats.append(rc)
             except Exception as e:

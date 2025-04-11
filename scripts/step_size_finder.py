@@ -8,6 +8,12 @@ config_regex = re.compile(
     r"(?P<time>[0-9]+),(?P<config>[0-9]+)(;\s\[.*\]\s(?P<ipc>[0-9\.]+))?"
 )
 
+def open_file(f):
+    if f.endswith(".gz"):
+        return gzip.open(f, 'rt')
+    else:
+        return open(f, 'r')
+
 avg_step = 0
 n = 0
 smallest_step = None
@@ -20,7 +26,7 @@ for filename in sys.argv[1:]:
     found_steps = False
     num_steps = 0
 
-    with gzip.open(filename, 'rt') as f:
+    with open_file(filename) as f:
         for line in f:
             if m := config_regex.match(line):
                 found_steps = True
@@ -35,7 +41,8 @@ for filename in sys.argv[1:]:
                 break
 
         if not found_steps:
-            assert(f"Didn't find any timesteps in file {filename}!")
+            print(f"!!!WARNING!!! Didn't find any timesteps in file {filename}!")
+            continue
 
     if (
         smallest_step is None

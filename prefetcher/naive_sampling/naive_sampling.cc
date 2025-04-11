@@ -651,6 +651,72 @@ void naive_sampling::prefetcher_cycle_operate()
           }
         }
 
+      } else if constexpr (champsim::def::ns_mix_amean_hmean) {
+        // This is a hybrid of the arithmetic and harmonic means.
+
+        double total_accesses = 0;
+        for (size_t i = 0; i < NUM_CPUS; i++) {
+          double count = (double) non_reuse_counters[i];
+          
+          if constexpr (champsim::def::ns_access_rate_scaling) {
+            count /= (double)(NONZERO_NUM_INSTRUCTIONS(i));
+          }
+
+          total_accesses += count;
+        }
+
+        double total_weight = 0;
+        std::vector<double> ipcs;
+        std::vector<double> inverse_baselines;
+        for (size_t i = 0; i < NUM_CPUS; i++) {
+          double core_ipc = (double)(NONZERO_NUM_INSTRUCTIONS(i)) / (double)(cycle_counts[i] - core_cycle_counts[i]);
+          if(champsim::def::ns_send_normalized_ipc) {
+            core_ipc /= *IPC_norms[i];
+          }
+
+          // Compare the misses/instr to the other cores
+          double rate = ((double) non_reuse_counters[i] / (double)(NONZERO_NUM_INSTRUCTIONS(i)));
+          double inverse_baseline_approx = 1.0;
+          if (total_accesses > 0) {
+            inverse_baseline_approx = 1.0 - rate / total_accesses;
+          }
+
+          ipcs.push_back(core_ipc);
+          inverse_baselines.push_back(inverse_baseline_approx);
+
+          ipc += 1.0 / (core_ipc * inverse_baseline_approx);
+        }
+
+        ipc = (champsim::def::ns_mix_ratio * NUM_CPUS / ipc)
+            + ((1 - champsim::def::ns_mix_ratio) * std::inner_product(
+                                                          ipcs.begin(),
+                                                          ipcs.end(),
+                                                          inverse_baselines.begin(), 
+                                                          0.0) / NUM_CPUS
+              );
+
+        // Compute the weight as the derivative of the harmonic mean with respect to each core's
+        // performance.
+        double common_term = 0;
+        for (size_t i = 0; i < NUM_CPUS; i++) {
+          common_term += 1.0 / (ipcs[i] * inverse_baselines[i] + 0.001);
+        }
+        common_term = ((double) NUM_CPUS) / common_term;
+
+        for (size_t i = 0; i < NUM_CPUS; i++) {
+          double weight = common_term * (1.0 / (ipcs[i] * inverse_baselines[i] + 0.001));
+
+          weight = (champsim::def::ns_mix_ratio * weight)
+                  + ((1 - champsim::def::ns_mix_ratio) * (inverse_baselines[i]));
+
+          // If the weight is below a certain point, enable global reward for a given core
+          if(should_enable_global_reward() && weight < champsim::def::conditional_global_threshold) {
+            use_global_reward[i] = true;
+          } else {
+            use_global_reward[i] = false;
+          }
+        }
+
       } else {
         for (size_t i = 0; i < NUM_CPUS; i++) {
           double core_ipc = (double)(NONZERO_NUM_INSTRUCTIONS(i)) / (double)(cycle_counts[i] - core_cycle_counts[i]);

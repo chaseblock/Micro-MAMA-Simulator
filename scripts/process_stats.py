@@ -7,15 +7,29 @@ import os
 import pandas as pd
 from multiprocessing import Pool
 import sys
+import subprocess
 
 import matplotlib
-matplotlib.use('agg') # Non-interactive backend prevents multiprocessing hangs
+
+matplotlib.use("agg")  # Non-interactive backend prevents multiprocessing hangs
 import matplotlib.pyplot as plt
 import matplotlib.ticker as mtick
 
 # plt.rcParams["font.family"] = "Times New Roman"
 plt.rcParams["font.family"] = "serif"
 plt.rcParams["font.size"] = 22
+
+
+def setup_logging(logfile):
+    """
+    Duplicate stdout to tee so that we can log everything going on during the build/simulation process.
+    """
+
+    tee = subprocess.Popen(["tee", logfile], stdin=subprocess.PIPE)
+    # Cause tee's stdin to get a copy of our stdin/stdout (as well as that
+    # of any child processes we spawn)
+    os.dup2(tee.stdin.fileno(), sys.stdout.fileno())
+    os.dup2(tee.stdin.fileno(), sys.stderr.fileno())
 
 
 def get_args():
@@ -50,10 +64,13 @@ def get_args():
     )
 
     parser.add_argument(
-        "-b",
-        "--dont-plot-no",
-        action="store_true"
+        "--coreconfig-to-plot",
+        type=int,
+        nargs="+",
+        help="Plot only configs using a particular number of cores in the comparison plots",
     )
+
+    parser.add_argument("-b", "--dont-plot-no", action="store_true")
 
     parser.add_argument(
         "--log-scale", action="store_true", help="Plot bars in log scale"
@@ -110,16 +127,16 @@ def compute_core_speedups(df):
             except:
                 pass
 
-            df[f"cpu{c}_pissue_over_bandit"] = df.apply(
+            df[f"cpu{c}_L2C_prefetch_access_over_bandit"] = df.apply(
                 lambda r: (
-                    r[f"cpu{c}_L2C_pissue"] / (x.iloc[0])
-                    if not r.isna()[f"cpu{c}_L2C_pissue"]
+                    r[f"cpu{c}_L2C_PREFETCH_access"] / (x.iloc[0])
+                    if not r.isna()[f"cpu{c}_L2C_PREFETCH_access"]
                     and len(
                         x := df[
                             (df["cores"] == r["cores"])
                             & (df["prefetcher"] == "bandit")
                             & (df[f"name"] == r[f"name"])
-                        ][f"cpu{c}_L2C_pissue"]
+                        ][f"cpu{c}_L2C_PREFETCH_access"]
                     )
                     > 0
                     and x.iloc[0] > 0
@@ -128,36 +145,16 @@ def compute_core_speedups(df):
                 axis=1,
             )
 
-            try:
-                df[f"cpu{c}_pissue_over_self"] = df.apply(
-                    lambda r: (
-                        r[f"cpu{c}_L2C_pissue"] / (x.iloc[0])
-                        if not r.isna()[f"cpu{c}_L2C_pissue"]
-                        and len(
-                            x := df[
-                                (df["cores"] == 1)
-                                & (df["prefetcher"] == r["prefetcher"])
-                                & (df[f"cpu0_trace"] == r[f"cpu{c}_trace"])
-                            ][f"cpu{c}_L2C_pissue"]
-                        )
-                        > 0
-                        else None
-                    ),
-                    axis=1,
-                )
-            except:
-                pass
-
-            df[f"cpu{c}_pissue_over_bandit_1c"] = df.apply(
+            df[f"cpu{c}_L2C_prefetch_access_over_bandit_1c"] = df.apply(
                 lambda r: (
-                    r[f"cpu{c}_L2C_pissue"] / (x.iloc[0])
-                    if not r.isna()[f"cpu{c}_L2C_pissue"]
+                    r[f"cpu{c}_L2C_PREFETCH_access"] / (x.iloc[0])
+                    if not r.isna()[f"cpu{c}_L2C_PREFETCH_access"]
                     and len(
                         x := df[
                             (df["cores"] == 1)
                             & (df["prefetcher"] == "bandit")
                             & (df[f"cpu0_trace"] == r[f"cpu{c}_trace"])
-                        ][f"cpu{c}_L2C_pissue"]
+                        ][f"cpu{c}_L2C_PREFETCH_access"]
                     )
                     > 0
                     and x.iloc[0] > 0
@@ -168,6 +165,7 @@ def compute_core_speedups(df):
 
     return df
 
+
 def gmean(l, ignore_nulls=False):
     if len(l) == 0:
         return None
@@ -177,13 +175,13 @@ def gmean(l, ignore_nulls=False):
     for x in l:
         if ignore_nulls and (pd.isnull(x) or x is None):
             continue
-        
+
         prod *= x
         num_terms += 1
-    
+
     if num_terms == 0:
         return None
-    
+
     return prod ** (1 / num_terms)
 
 
@@ -199,20 +197,30 @@ def amean(l, ignore_nulls=False):
     return sum(l) / len(l)
 
 
+def ws_sum(l, ignore_nulls=False):
+    if len(l) == 0:
+        return None
+
+    l = l if not ignore_nulls else [x for x in l if not pd.isnull(x) and x is not None]
+
+    if len(l) == 0:
+        return None
+
+    return sum(l)
+
+
 def hmean(l, ignore_nulls=False):
     if len(l) == 0:
         return None
 
-    inverses = [1 / x
-                for x in l
-                if (
-                    ignore_nulls == False
-                    or (
-                        (x != 0)
-                        and (not pd.isnull(x)) 
-                        and (x is not None))
-                   )
-               ]
+    inverses = [
+        1 / x
+        for x in l
+        if (
+            ignore_nulls == False
+            or ((x != 0) and (not pd.isnull(x)) and (x is not None))
+        )
+    ]
 
     if len(inverses) == 0:
         return None
@@ -257,6 +265,9 @@ def compute_system_metrics(df):
         )
         df["amean_speedup_over_no"] = df.apply(
             lambda r: amean(r[speedup_no_columns].dropna().to_list()), axis=1
+        )
+        df["ws_sum_speedup_over_no"] = df.apply(
+            lambda r: ws_sum(r[speedup_no_columns].dropna().to_list()), axis=1
         )
         df["hmean_speedup_over_no"] = df.apply(
             lambda r: hmean(r[speedup_no_columns].dropna().to_list()), axis=1
@@ -316,23 +327,175 @@ def compute_system_metrics(df):
     )
 
     try:
-        df["amean_L2C_pissue_over_bandit"] = df.apply(
+        df["amean_L2C_paccess_over_bandit"] = df.apply(
             lambda r: amean(
-                r[[f"cpu{i}_pissue_over_bandit" for i in range(len(ipc_columns))]]
+                r[
+                    [
+                        f"cpu{i}_L2C_prefetch_access_over_bandit"
+                        for i in range(len(ipc_columns))
+                    ]
+                ]
                 .dropna()
                 .to_list()
             ),
             axis=1,
         )
 
-        df["amean_L2C_pissue_over_bandit_1c"] = df.apply(
+        df["amean_L2C_paccess_over_bandit_1c"] = df.apply(
             lambda r: amean(
-                r[[f"cpu{i}_pissue_over_bandit_1c" for i in range(len(ipc_columns))]]
+                r[
+                    [
+                        f"cpu{i}_L2C_prefetch_access_over_bandit_1c"
+                        for i in range(len(ipc_columns))
+                    ]
+                ]
                 .dropna()
                 .to_list()
             ),
             axis=1,
         )
+
+        df["num_agressive_increase"] = df.apply(
+            lambda r: sum(
+                r[
+                    [
+                        f"cpu{i}_L2C_prefetch_access_over_bandit"
+                        for i in range(len(ipc_columns))
+                    ]
+                ].dropna()
+                > 1
+            ),
+            axis=1,
+        )
+    except:
+        pass
+
+    try:
+        df[f"L2C_total_paccess"] = df.apply(
+            lambda r: (
+                sum(
+                    r[[f"cpu{i}_L2C_PREFETCH_access" for i in range(len(ipc_columns))]]
+                    .dropna()
+                    .to_list()
+                )
+            ),
+            axis=1,
+        )
+    except:
+        pass
+
+    try:
+        df[f"L2C_total_puseful"] = df.apply(
+            lambda r: (
+                (
+                    sum(r_useful.to_list())
+                    / (sum(r_useful.to_list()) + sum(r_useless.to_list()))
+                )
+                if (
+                    len(
+                        r_useless := (
+                            r[[f"cpu{i}_L2C_puseless" for i in range(len(ipc_columns))]]
+                        ).dropna()
+                    )
+                    >= 0
+                    and len(
+                        r_useful := (
+                            r[[f"cpu{i}_L2C_puseful" for i in range(len(ipc_columns))]]
+                        ).dropna()
+                    )
+                    >= 0
+                    and sum(r_useful.to_list()) + sum(r_useless.to_list()) > 0
+                )
+                else None
+            ),
+            axis=1,
+        )
+    except:
+        pass
+
+    # A bunch of calculations for assessing the accuracy of our heuristics
+
+    try:
+        for i in range(len(ipc_columns)):
+            df[f"cpu{i}_nonreuse_loads"] = (
+                df[f"cpu{i}_L2C_LOAD_miss"] + df[f"cpu{i}_L2C_ptimely"]
+            )
+            df[f"cpu{i}_nonreuse_accesses"] = (
+                df[f"cpu{i}_L2C_LOAD_miss"]
+                + df[f"cpu{i}_L2C_PREFETCH_miss"]
+                + df[f"cpu{i}_L2C_ptimely"]
+            )
+
+        df[f"total_nonreuse_loads"] = df.apply(
+            lambda r: sum(
+                r[[f"cpu{i}_nonreuse_loads" for i in range(len(ipc_columns))]]
+                .dropna()
+                .to_list()
+            ),
+            axis=1,
+        )
+
+        df[f"total_nonreuse_accesses"] = df.apply(
+            lambda r: sum(
+                r[[f"cpu{i}_nonreuse_accesses" for i in range(len(ipc_columns))]]
+                .dropna()
+                .to_list()
+            ),
+            axis=1,
+        )
+
+        df["total_speedup_over_self"] = df.apply(
+            lambda r: sum(
+                r[[f"cpu{i}_speedup_over_self" for i in range(len(ipc_columns))]]
+                .dropna()
+                .to_list()
+            ),
+            axis=1,
+        )
+
+        for i in range(len(ipc_columns)):
+            df[f"cpu{i}_load_nonreuse_weight"] = (
+                1 - df[f"cpu{i}_nonreuse_loads"] / df["total_nonreuse_loads"]
+            ) / (df["cores"] - 1)
+            df[f"cpu{i}_acc_nonreuse_weight"] = (
+                1 - df[f"cpu{i}_nonreuse_accesses"] / df["total_nonreuse_accesses"]
+            ) / (df["cores"] - 1)
+
+            df[f"cpu{i}_normed_speedup_over_self"] = (
+                df[f"cpu{i}_speedup_over_self"] / df["total_speedup_over_self"]
+            )
+
+            df[f"cpu{i}_load_weight_diff"] = (
+                df[f"cpu{i}_load_nonreuse_weight"]
+                - df[f"cpu{i}_normed_speedup_over_self"]
+            ).abs()
+            df[f"cpu{i}_acc_weight_diff"] = (
+                df[f"cpu{i}_acc_nonreuse_weight"]
+                - df[f"cpu{i}_normed_speedup_over_self"]
+            ).abs()
+
+        df[f"amean_acc_weight_err"] = df.apply(
+            lambda r: amean(
+                r[[f"cpu{i}_acc_weight_diff" for i in range(len(ipc_columns))]]
+                .dropna()
+                .to_list()
+            ),
+            axis=1,
+        )
+
+        with open(f"{args.out}/tmp.stats", "w+") as stat_f:
+            df[
+                [
+                    "name",
+                    "prefetcher",
+                    "cores",
+                    "amean_speedup_over_self",
+                    "total_speedup_over_self",
+                    "total_nonreuse_loads",
+                    "total_nonreuse_accesses",
+                    "amean_acc_weight_err",
+                ]
+            ].to_string(stat_f)
     except:
         pass
 
@@ -368,20 +531,17 @@ def get_core_common_workloads(df, cores):
 
 
 stats_to_plot = [
-    # "amean_ipc",
-    # "hmean_ipc",
-    # "gmean_speedup_over_no:Gmean IPC Improvement",
     "amean_speedup_over_no",
-    "hmean_speedup_over_no:Hspeedup",
+    "ws_sum_speedup_over_no:Weighted Speedup",
+    "hmean_speedup_over_no:Harmonic Speedup",
     "speedup_unfairness_no:Unfairness",
-    # "gmean_speedup_over_self",
-    # "amean_speedup_over_self",
-    # "hmean_speedup_over_self",
-    # "speedup_unfairness_self:Unfairness",
     "gmean_L2C_puseful_pct",
-    # "amean_L2C_pissue_over_self",
-    "amean_L2C_pissue_over_bandit:# Prefetches\nNormalized to Bandit:log",
-    "amean_L2C_pissue_over_bandit_1c:Normalized Number of\nPrefetches Issued Per-Core:log",
+    "amean_L2C_paccess_over_bandit:# Prefetches\nNormalized to Bandit:log",
+    "amean_L2C_paccess_over_bandit_1c:Normalized Number of\nPrefetches Issued Per-Core:log",
+    "amean_acc_weight_err",
+    "L2C_total_paccess",
+    "L2C_total_puseful",
+    "num_agressive_increase",
 ]
 
 prefetcher_colors = {
@@ -389,11 +549,27 @@ prefetcher_colors = {
     "ip_stride": "darkgray",
     "bandit": "whitesmoke",
     # "grw": "gray",
+    "bingo": "lightgray",
+    "pythia": "white",
+    "grw": "whitesmoke",
+    "jav": "gray",
     "µmama": "black",
+    "µmama-profiled": "darkgray",
     "µmama-fair": "gray",
-    "bingo": "blue",
-    "scooby": "red",
-    "naive_ducb2_ws": "green",
+}
+
+prefetcher_hatches = {
+    "no": "",
+    "ip_stride": "",
+    "bandit": "",
+    # "grw": "",
+    "bingo": "//",
+    "pythia": "\\",
+    "grw": "x",
+    "jav": "+",
+    "µmama": "",
+    "µmama-profiled": "*",
+    "µmama-fair": "",
 }
 
 
@@ -448,18 +624,28 @@ def plot_config_stats(name, folder, df, sort_stem=False, norm_df=None):
 
         plt.axhline(y=1 if norm_df is not None else 0, color="k")
         try:
-            mean = gmean(stat_ser)  # geomean
+            # mean = gmean(stat_ser)  # geomean
+            mean = amean(stat_ser)
         except Exception as e:
             raise e
         plt.axhline(y=mean, color="r", linestyle="dashed", label="avg")
 
-        plt.gcf().set_size_inches(18.5, 4)
+        if (0.9 < min(stat_ser) < 0.95) and (1.1 < max(stat_ser) < 1.15):
+            plt.ylim(0.9, 1.15)
+        elif (0.7 < min(stat_ser) < 1) and (1.4 < max(stat_ser) < 1.75):
+            plt.ylim(0.7, 1.75)
+
+        if args.verbose_graphs:
+            # Larger graphs if there are labels
+            plt.gcf().set_size_inches(18.5, 4)
+        else:
+            plt.gcf().set_size_inches(8, 4)
 
         if norm_df is not None:
             if "speedup" in stat:
-                plt.ylabel("Geomean Speedup Normed\nto Micro-Armed Bandit")
+                plt.ylabel("Speedup Normed\nto Bandit")
             else:
-                plt.ylabel("Geomean Normalized to Micro-Armed Bandit")
+                plt.ylabel("Normalized to Bandit")
         else:
             plt.ylabel(f"Geomean {label}")
 
@@ -483,11 +669,17 @@ def plot_config_stats(name, folder, df, sort_stem=False, norm_df=None):
                 )
             )
 
+            if "speedup" in stat:
+                text = (
+                    f"+{(mean-1)*100:4.2f}%" if mean >= 0 else f"{(mean-1)*100:4.2f}%"
+                )
+            else:
+                text = f"{mean:5.4f}"
+
             plt.text(
                 text_location[0],
                 text_location[1],
-                # f"average={mean*100:4.2f}%",
-                f"gmean={mean:5.4f}",
+                f"average={text}",
                 rotation=0,
                 horizontalalignment=text_location[2],
                 verticalalignment=text_location[3],
@@ -510,6 +702,11 @@ def plot_comparisons(
     Plot the comparisons between the various prefetchers.
     """
 
+    if args.coreconfig_to_plot is not None:
+        df = df[df["cores"].isin(args.coreconfig_to_plot)]
+
+    num_core_configs = df["cores"].nunique()
+
     df = df.rename(columns={"cores": "Active Cores"})
 
     stat_names = [sname for s in stats_to_plot if (sname := s.split(":")[0]) in df]
@@ -523,21 +720,39 @@ def plot_comparisons(
     prefetchers = df["prefetcher"].unique()
 
     if args.full_config:
-        means = df.groupby(["Active Cores", "prefetcher", "config"])[stat_names].agg(
-            lambda l: gmean(l, ignore_nulls=True)
-        ).add_suffix("_gmean")
+        means = (
+            df.groupby(["Active Cores", "prefetcher", "config"])[stat_names]
+            .agg(lambda l: gmean(l, ignore_nulls=True))
+            .add_suffix("_gmean")
+        )
 
-        hmeans = df.groupby(["Active Cores", "prefetcher", "config"])[stat_names].agg(
-            lambda l: hmean(l, ignore_nulls=True)
-        ).add_suffix("_hmean")
+        hmeans = (
+            df.groupby(["Active Cores", "prefetcher", "config"])[stat_names]
+            .agg(lambda l: hmean(l, ignore_nulls=True))
+            .add_suffix("_hmean")
+        )
 
-        ameans = df.groupby(["Active Cores", "prefetcher", "config"])[stat_names].agg(
-            lambda l: amean(l, ignore_nulls=True)
-        ).add_suffix("_amean")
+        ameans = (
+            df.groupby(["Active Cores", "prefetcher", "config"])[stat_names]
+            .agg(lambda l: amean(l, ignore_nulls=True))
+            .add_suffix("_amean")
+        )
     else:
-        means = df.groupby(["Active Cores", "prefetcher"])[stat_names].agg(lambda l: gmean(l, ignore_nulls=True)).add_suffix("_gmean")
-        hmeans = df.groupby(["Active Cores", "prefetcher"])[stat_names].agg(lambda l: hmean(l, ignore_nulls=True)).add_suffix("_hmean")
-        ameans = df.groupby(["Active Cores", "prefetcher"])[stat_names].agg(lambda l: amean(l, ignore_nulls=True)).add_suffix("_amean")
+        means = (
+            df.groupby(["Active Cores", "prefetcher"])[stat_names]
+            .agg(lambda l: gmean(l, ignore_nulls=True))
+            .add_suffix("_gmean")
+        )
+        hmeans = (
+            df.groupby(["Active Cores", "prefetcher"])[stat_names]
+            .agg(lambda l: hmean(l, ignore_nulls=True))
+            .add_suffix("_hmean")
+        )
+        ameans = (
+            df.groupby(["Active Cores", "prefetcher"])[stat_names]
+            .agg(lambda l: amean(l, ignore_nulls=True))
+            .add_suffix("_amean")
+        )
 
     means = means.join(hmeans)
     means = means.join(ameans)
@@ -549,13 +764,20 @@ def plot_comparisons(
         print(means)
     with open(f"{args.out}/means_{name}_{norm_to_bandit}.stats", "w+") as stat_f:
         means.to_string(stat_f)
+        stat_f.write("\n")
+        try:
+            means[
+                ["ws_sum_speedup_over_no_amean", "speedup_unfairness_no_amean"]
+            ].to_string(stat_f)
+        except:
+            pass
 
     if args.full_config:
         # means.index = [means.index.get_level_values(0), means.index.map("{0[1]}-{0[2]}".format)]
         return
 
     for s in stats_to_plot:
-        stat = s.split(":")[0] + "_gmean"
+        stat = s.split(":")[0] + "_amean"
         label = s.split(":")[1] if ":" in s else ""
 
         if stat not in means:
@@ -571,12 +793,40 @@ def plot_comparisons(
             unstacked = unstacked.drop(columns=["bandit"])
 
         if not args.plot_all:
-            unstacked = unstacked[
-                [k for k in prefetcher_colors.keys() if k in unstacked and (not args.dont_plot_no or k != "no")]
+            prefetchers_present = [
+                k
+                for k in prefetcher_colors.keys()
+                if k in unstacked
+                and (not args.dont_plot_no or k != "no" or not norm_to_bandit)
             ]
-            unstacked.plot.bar(rot=0, color=prefetcher_colors, edgecolor="k", zorder=3)
+            unstacked = unstacked[prefetchers_present]
+
+            unstacked.plot.bar(
+                rot=0,
+                color=prefetcher_colors,
+                edgecolor="k",
+                zorder=3,
+            )
+
+            hatch_list = [
+                prefetcher_hatches[k]
+                for k in prefetchers_present
+                for _ in range(len(plt.gca().patches) // len(prefetchers_present))
+            ]
+
+            for bar, hatch in zip(
+                plt.gca().patches,
+                hatch_list,
+            ):
+                bar.set_hatch(hatch)
+
+            for handle, hatch in zip(
+                plt.gca().get_legend().legend_handles,
+                [prefetcher_hatches[k] for k in prefetchers_present],
+            ):
+                handle.set_hatch(hatch)
         else:
-            if args.dont_plot_no:
+            if norm_to_bandit and args.dont_plot_no:
                 unstacked = unstacked.drop("no", axis=1, errors="ignore")
             unstacked.plot.bar(rot=0, edgecolor="k", zorder=3)
 
@@ -587,9 +837,9 @@ def plot_comparisons(
         ylim = plt.gca().get_ylim()
         if ylim[0] != 0 and ylim[1] != 0 and (ylim[0] * ylim[1]) < 0:
             plt.axhline(y=0, color="k")
-            plt.gcf().set_size_inches(10, 7.5)
+            plt.gcf().set_size_inches(max(6.66666, 3.33333 * num_core_configs), 7.5)
         else:
-            plt.gcf().set_size_inches(8, 6)
+            plt.gcf().set_size_inches(max(5.33333, 2.66666 * num_core_configs), 6)
 
         plt.grid(True, zorder=0)
 
@@ -601,9 +851,18 @@ def plot_comparisons(
 
         # plt.legend(loc="center left", bbox_to_anchor=(1.0, 0.5))
         plt.tight_layout()
-        if len(prefetchers) > 8:
-            plt.gca().get_legend().remove()
-        plt.savefig(f"{folder}/{name}-{stat}.pdf")
+        if len(prefetchers) > 3:
+            plt.legend(
+                loc="lower center",
+                ncols=max(2, num_core_configs),
+                bbox_to_anchor=(0.5, 1),
+            )
+        lgd = plt.gca().get_legend()
+        plt.savefig(
+            f"{folder}/{name}-{stat}.pdf",
+            bbox_extra_artists=(lgd,),
+            bbox_inches="tight",
+        )
         plt.close()
 
         unstacked.to_csv(f"{folder}/{name}-{stat}.csv")
@@ -612,18 +871,27 @@ def plot_comparisons(
 if __name__ == "__main__":
     args = get_args()
 
+    os.makedirs(args.out, exist_ok=True)
+    setup_logging(args.out + "/log.txt")
+
     print("Command:", " ".join(sys.argv))
 
     df = pd.read_csv(args.input)
     df["prefetcher"] = df["prefetcher"].replace(
-        {"naive_ducb2": "µmama", "naive_ducb2_harm": "µmama-fair"}
+        {
+            "naive_ducb2_ws": "µmama",
+            "naive_ducb2_ws_fair": "µmama-fair",
+            "naive_ducb2_ws_profiled": "µmama-profiled",
+            "naive_ducb2_ws_no_jav": "grw",
+            "naive_ducb2_ws_no_grw": "jav",
+            "scooby": "pythia",
+        }
     )
 
     df = compute_core_speedups(df)
     df = compute_system_metrics(df)
 
     # Log this processed information
-    os.makedirs(args.out, exist_ok=True)
     df.to_csv(args.out + "/processed.csv")
 
     # Restrict to common workloads for each of the core counts
