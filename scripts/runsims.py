@@ -14,6 +14,7 @@ import time
 import threading
 import socket
 import multiprocessing
+import random
 
 def setup_logging(logfile):
     """
@@ -138,6 +139,10 @@ def parse_arguments():
         type=int,
         default=1000000,
     )
+    parser.add_argument(
+        "--rand-trace-seed",
+        type=int
+    )
 
     args = parser.parse_args()
 
@@ -255,7 +260,9 @@ def parse_params(args):
                 new_test_param[new_name] = copy.deepcopy(args.test_param[simulation])
 
                 for param in param_dict:
-                    new_test_param[new_name][param] = param_dict[param]
+                    # Do not replace if the parameter is already specified as a test parameter
+                    if param not in new_test_param[new_name]:
+                        new_test_param[new_name][param] = param_dict[param]
 
         args.test_param = new_test_param
 
@@ -407,8 +414,13 @@ def prepare_simulation_commands(
         raise
 
     if args.max_traces < len(trace_sets):
-        print(f"Found {len(trace_sets)}, but only using the first {args.max_traces}")
-        trace_sets = {k: trace_sets[k] for k in list(trace_sets)[:args.max_traces]}
+        if args.rand_trace_seed is not None:
+            print(f"Found {len(trace_sets)}, but randomly selecting {args.max_traces} using {args.rand_trace_seed}")
+            random.seed(args.rand_trace_seed)
+            trace_sets = {k: trace_sets[k] for k in random.sample(sorted(trace_sets), args.max_traces)}
+        else:
+            print(f"Found {len(trace_sets)}, but only using the first {args.max_traces}")
+            trace_sets = {k: trace_sets[k] for k in list(trace_sets)[:args.max_traces]}
 
     print(f"Found {len(trace_sets)} trace sets to simulate")
     print(f"Found {len(test_params)} configurations to compile")

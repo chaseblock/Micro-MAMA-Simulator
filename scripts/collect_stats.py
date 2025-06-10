@@ -30,6 +30,16 @@ finished_stats_regex = re.compile(
     r"\(Simulation time: (?P<hr>[0-9]+) hr (?P<min>[0-9]+) min (?P<sec>[0-9]+) sec\)"
 )
 
+running_stats_regex = re.compile(
+    r"Heartbeat "
+    r"CPU (?P<cpu>[0-9]+) "
+    r"instructions: (?P<intrs>[0-9]+) "
+    r"cycles: (?P<cycles>[0-9]+) "
+    r"heartbeat IPC: (?P<hipc>[0-9\.]+) "
+    r"cumulative IPC: (?P<ipc>[0-9\.]+) "
+    r"\(Simulation time: (?P<hr>[0-9]+) hr (?P<min>[0-9]+) min (?P<sec>[0-9]+) sec\)"
+)
+
 cache_stats_regex = re.compile(
     r"(?P<cache>\S+) "
     r"\(cpu(?P<cpu>[0-9]+)\) "
@@ -110,6 +120,13 @@ def get_args():
         help="Restrict the single-core workloads to a specific list",
     )
 
+    parser.add_argument(
+        "--max-insts",
+        type=int,
+        metavar="N",
+        help="Only report IPC for the first N instructions in each workload",
+    )
+
     args = parser.parse_args()
 
     # assert not (args.gen_wlist and args.use_wlist)
@@ -151,12 +168,19 @@ def read_file(filename: str, sc_restrict_list: list) -> dict:
             if m := trace_name_regex.match(line):
                 trace_names.append(m["name"])
                 num_cpus += 1
-            elif m := finished_stats_regex.match(line):
+            elif (args.max_insts is None) and (m := finished_stats_regex.match(line)):
                 cpu_stats[int(m["cpu"])] = {
                     "instructions": m["intrs"],
                     "cycles": m["cycles"],
                     "ipc": m["ipc"],
                 }
+            elif (args.max_insts is not None) and (m := running_stats_regex.match(line)):
+                if (int(m["intrs"]) // 100000) * 100000 == args.max_insts:
+                    cpu_stats[int(m["cpu"])] = {
+                        "instructions": m["intrs"],
+                        "cycles": m["cycles"],
+                        "ipc": m["ipc"],
+                    }
             elif m := cache_stats_regex.match(line):
                 cache_name = m["cache"].split("_")[-1]
                 cache_stats[

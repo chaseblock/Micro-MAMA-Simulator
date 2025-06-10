@@ -146,38 +146,38 @@ WLIST=
 # Generate the wlist to use for all experiments.
 # Comment out the next few lines if you do not
 # want to use a common wlist.
-python $SCRIPT_DIR/collect_stats.py                     \
-        -o $RESULTS_DIR/wlist_tmp.csv                   \
-        --restrict-single-core $PROJ_DIR/sensitive      \
-        $BL_1C_2400_1 $UM_1C_2400_1                     \
-        $BL_4C_100S_2400_1 $UM_4C_100S_2400_1           \
-        $BL_8C_100S_2400_1 $UM_8C_100S_2400_1           \
-        -F $UM_8C_ABLATION_NO_GRW no_grw                \
-        -F $UM_8C_ABLATION_NO_JAV no_jav                \
-        -F $UM_8C_PERFECT profiled                      \
-        -F $BL_1C_1866_1 1866_1                         \
-        -F $UM_1C_1866_1 1866_1                         \
-        -F $BL_4C_100S_1866_1 1866_1                    \
-        -F $UM_4C_100S_1866_1 1866_1                    \
-        -F $BL_8C_100S_1866_1 1866_1                    \
-        -F $UM_8C_100S_1866_1 1866_1                    \
-        -F $BL_1C_1866_2 1866_2                         \
-        -F $UM_1C_1866_2 1866_2                         \
-        -F $BL_4C_100S_1866_2 1866_2                    \
-        -F $UM_4C_100S_1866_2 1866_2                    \
-        -F $BL_8C_100S_1866_2 1866_2                    \
-        -F $UM_8C_100S_1866_2 1866_2                    \
-        -F $BL_1C_2400_2 2400_2                         \
-        -F $UM_1C_2400_2 2400_2                         \
-        -F $BL_4C_100S_2400_2 2400_2                    \
-        -F $UM_4C_100S_2400_2 2400_2                    \
-        -F $BL_8C_100S_2400_2 2400_2                    \
-        -F $UM_8C_100S_2400_2 2400_2                    \
-        -F $UM_4C_FAIRNESS fair                         \
-        -F $UM_8C_FAIRNESS fair                         \
-        --gen-wlist
+#python $SCRIPT_DIR/collect_stats.py                     \
+#        -o $RESULTS_DIR/wlist_tmp.csv                   \
+#        --restrict-single-core $PROJ_DIR/sensitive      \
+#        $BL_1C_2400_1 $UM_1C_2400_1                     \
+#        $BL_4C_100S_2400_1 $UM_4C_100S_2400_1           \
+#        $BL_8C_100S_2400_1 $UM_8C_100S_2400_1           \
+#        -F $UM_8C_ABLATION_NO_GRW no_grw                \
+#        -F $UM_8C_ABLATION_NO_JAV no_jav                \
+#        -F $UM_8C_PERFECT profiled                      \
+#        -F $BL_1C_1866_1 1866_1                         \
+#        -F $UM_1C_1866_1 1866_1                         \
+#        -F $BL_4C_100S_1866_1 1866_1                    \
+#        -F $UM_4C_100S_1866_1 1866_1                    \
+#        -F $BL_8C_100S_1866_1 1866_1                    \
+#        -F $UM_8C_100S_1866_1 1866_1                    \
+#        -F $BL_1C_1866_2 1866_2                         \
+#        -F $UM_1C_1866_2 1866_2                         \
+#        -F $BL_4C_100S_1866_2 1866_2                    \
+#        -F $UM_4C_100S_1866_2 1866_2                    \
+#        -F $BL_8C_100S_1866_2 1866_2                    \
+#        -F $UM_8C_100S_1866_2 1866_2                    \
+#        -F $BL_1C_2400_2 2400_2                         \
+#        -F $UM_1C_2400_2 2400_2                         \
+#        -F $BL_4C_100S_2400_2 2400_2                    \
+#        -F $UM_4C_100S_2400_2 2400_2                    \
+#        -F $BL_8C_100S_2400_2 2400_2                    \
+#        -F $UM_8C_100S_2400_2 2400_2                    \
+#        -F $UM_4C_FAIRNESS fair                         \
+#        -F $UM_8C_FAIRNESS fair                         \
+#        --gen-wlist
+#mv wlist "$RESULTS_DIR/wlist"
 
-mv wlist "$RESULTS_DIR/wlist"
 WLIST="--use-wlist $RESULTS_DIR/wlist"
 
 
@@ -383,7 +383,8 @@ python $SCRIPT_DIR/collect_stats.py     \
         $BL_8C_100S_2400_1              \
         $UM_4C_100S_2400_1              \
         $UM_8C_100S_2400_1
-python $SCRIPT_DIR/process_stats.py $RESULTS_DIR/fairness.csv --out $RESULTS_DIR/fairness
+python $SCRIPT_DIR/process_stats.py $RESULTS_DIR/fairness.csv --out $RESULTS_DIR/fairness \
+        --coreconfig-to-plot 4 8
 
 #python $SCRIPT_DIR/collect_stats.py     \
 #        -x ip_stride                    \
@@ -450,29 +451,30 @@ python $SCRIPT_DIR/process_stats.py $RESULTS_DIR/fairness.csv --out $RESULTS_DIR
 #        --plot-all --dont-plot-no -v
 
 # Global-reward-only
-#python $SCRIPT_DIR/collect_stats.py     \
-#        -o $RESULTS_DIR/grw.csv         \
-#        -F $GRW_4C_100S_2400_1 grw      \
-#        -F $GRW_8C_100S_2400_1 grw      \
-#        $BL_1C_2400_1                   \
-#        $BL_4C_100S_2400_1              \
-#        $BL_8C_100S_2400_1              \
-#        $UM_4C_100S_2400_1              \
-#        $UM_8C_100S_2400_1
-#python $SCRIPT_DIR/process_stats.py $RESULTS_DIR/grw.csv --out $RESULTS_DIR/grw \
-#        --plot-all --dont-plot-no -v
-#
-#python $SCRIPT_DIR/collect_stats.py     \
-#        -o $RESULTS_DIR/umama_allgrw.csv         \
-#        -F $UM_GRW_4C grw      \
-#        -F $UM_GRW_8C grw      \
-#        $BL_1C_2400_1                   \
-#        $BL_4C_100S_2400_1              \
-#        $BL_8C_100S_2400_1              \
-#        $UM_4C_100S_2400_1              \
-#        $UM_8C_100S_2400_1
-#python $SCRIPT_DIR/process_stats.py $RESULTS_DIR/umama_allgrw.csv --out $RESULTS_DIR/umama_allgrw \
-#        --plot-all --dont-plot-no -v
+python $SCRIPT_DIR/collect_stats.py     \
+        -o $RESULTS_DIR/grw.csv         \
+        -F $GRW_4C_100S_2400_1 grw      \
+        -F $GRW_8C_100S_2400_1 grw      \
+        $BL_1C_2400_1                   \
+        $BL_4C_100S_2400_1              \
+        $BL_8C_100S_2400_1              \
+        $UM_4C_100S_2400_1              \
+        $UM_8C_100S_2400_1
+python $SCRIPT_DIR/process_stats.py $RESULTS_DIR/grw.csv --out $RESULTS_DIR/grw \
+        --plot-all --dont-plot-no -v
+
+python $SCRIPT_DIR/collect_stats.py     \
+        -o $RESULTS_DIR/umama_allgrw.csv         \
+        $WLIST                          \
+        -F $UM_GRW_4C grw      \
+        -F $UM_GRW_8C grw      \
+        $BL_1C_2400_1                   \
+        $BL_4C_100S_2400_1              \
+        $BL_8C_100S_2400_1              \
+        $UM_4C_100S_2400_1              \
+        $UM_8C_100S_2400_1
+python $SCRIPT_DIR/process_stats.py $RESULTS_DIR/umama_allgrw.csv --out $RESULTS_DIR/umama_allgrw \
+        --plot-all --dont-plot-no -v
 
 python $SCRIPT_DIR/collect_stats.py     \
         -o $RESULTS_DIR/pareto.csv      \

@@ -551,7 +551,7 @@ prefetcher_colors = {
     # "grw": "gray",
     "bingo": "lightgray",
     "pythia": "white",
-    "grw": "whitesmoke",
+    "srw": "whitesmoke",
     "jav": "gray",
     "µmama": "black",
     "µmama-profiled": "darkgray",
@@ -565,7 +565,7 @@ prefetcher_hatches = {
     # "grw": "",
     "bingo": "//",
     "pythia": "\\",
-    "grw": "x",
+    "srw": "x",
     "jav": "+",
     "µmama": "",
     "µmama-profiled": "*",
@@ -632,18 +632,18 @@ def plot_config_stats(name, folder, df, sort_stem=False, norm_df=None):
 
         if (0.9 < min(stat_ser) < 0.95) and (1.1 < max(stat_ser) < 1.15):
             plt.ylim(0.9, 1.15)
-        elif (0.7 < min(stat_ser) < 1) and (1.4 < max(stat_ser) < 1.75):
-            plt.ylim(0.7, 1.75)
+        elif (0.7 < min(stat_ser) < 1) and (1.2 < max(stat_ser) < 1.75):
+            plt.ylim(0.7, 1.65)
 
         if args.verbose_graphs:
             # Larger graphs if there are labels
             plt.gcf().set_size_inches(18.5, 4)
         else:
-            plt.gcf().set_size_inches(8, 4)
+            plt.gcf().set_size_inches(8, 3)
 
         if norm_df is not None:
             if "speedup" in stat:
-                plt.ylabel("Speedup Normed\nto Bandit")
+                plt.ylabel("Speedup\nOver Bandit")
             else:
                 plt.ylabel("Normalized to Bandit")
         else:
@@ -660,7 +660,7 @@ def plot_config_stats(name, folder, df, sort_stem=False, norm_df=None):
                     "left",
                     "baseline",
                 )
-                if mean >= 0
+                if (mean >= 1) or (not ("speedup" in stat) and mean >= 0)
                 else (
                     len(stat_ser) - 1,
                     mean - (max(stat_ser) - min(stat_ser)) / 100,
@@ -671,7 +671,7 @@ def plot_config_stats(name, folder, df, sort_stem=False, norm_df=None):
 
             if "speedup" in stat:
                 text = (
-                    f"+{(mean-1)*100:4.2f}%" if mean >= 0 else f"{(mean-1)*100:4.2f}%"
+                    f"+{(mean-1)*100:4.2f}%" if mean >= 1 else f"{(mean-1)*100:4.2f}%"
                 )
             else:
                 text = f"{mean:5.4f}"
@@ -710,8 +710,29 @@ def plot_comparisons(
     df = df.rename(columns={"cores": "Active Cores"})
 
     stat_names = [sname for s in stats_to_plot if (sname := s.split(":")[0]) in df]
-    # df = df.dropna(axis=1)
-    # stat_names = [s for s in stat_names if s in df]
+
+    if norm_to_bandit:
+        to_skip = []
+        for stat in stat_names:
+            if df[stat][df["prefetcher"] == "bandit"].eq(0).any():
+                to_skip.append(stat)
+                print(f"Skipping {stat} for normalized {name}!")
+        stat_names = [s for s in stat_names if s not in to_skip]
+
+        df[stat_names] = df.apply(
+            lambda r: (
+                r[stat_names].div(
+                    df[
+                        (df["Active Cores"] == r["Active Cores"])
+                        & (df["prefetcher"] == "bandit")
+                        & (df["name"] == r["name"])
+                    ][stat_names].iloc[0]
+                )
+            ),
+            axis=1,
+        )
+
+    stat_names = [s for s in stat_names if s in df]
 
     for s in stats_to_plot:
         if s.split(":")[0] not in stat_names:
@@ -773,7 +794,6 @@ def plot_comparisons(
             pass
 
     if args.full_config:
-        # means.index = [means.index.get_level_values(0), means.index.map("{0[1]}-{0[2]}".format)]
         return
 
     for s in stats_to_plot:
@@ -789,7 +809,8 @@ def plot_comparisons(
         unstacked = means[stat].unstack()
 
         if norm_to_bandit:
-            unstacked = unstacked.div(unstacked["bandit"], axis=0) - 1
+            # unstacked = unstacked.div(unstacked["bandit"], axis=0) - 1
+            unstacked = unstacked - 1
             unstacked = unstacked.drop(columns=["bandit"])
 
         if not args.plot_all:
@@ -882,7 +903,7 @@ if __name__ == "__main__":
             "naive_ducb2_ws": "µmama",
             "naive_ducb2_ws_fair": "µmama-fair",
             "naive_ducb2_ws_profiled": "µmama-profiled",
-            "naive_ducb2_ws_no_jav": "grw",
+            "naive_ducb2_ws_no_jav": "srw",
             "naive_ducb2_ws_no_grw": "jav",
             "scooby": "pythia",
         }
@@ -901,10 +922,39 @@ if __name__ == "__main__":
             [df_common, get_core_common_workloads(df, i)], ignore_index=True
         )
 
+    # Print information on what was dropped
+    if args.full_config:
+        df["full_config"] = (
+            df["config"].astype(str) + "-" + df["prefetcher"].astype(str)
+        )
+
+    for i in [1, 2, 4, 8]:
+        if args.full_config:
+            config_names = set(df[df["cores"] == i]["full_config"])
+        else:
+            config_names = set(df[df["cores"] == i]["prefetcher"])
+
+        unique_workloads = set(df[df["cores"] == i]["name"])
+        print(f"{i}-core:")
+        for w in unique_workloads:
+            if w not in set(df_common[df_common["cores"] == i]["name"]):
+                if args.full_config:
+                    workload_configs = set(df[(df["cores"] == i) & (df["name"] == w)]["full_config"])
+                else:
+                    workload_configs = set(df[(df["cores"] == i) & (df["name"] == w)]["prefetcher"])
+
+                print(f"  Dropped workload {w} (not found in {config_names.difference(workload_configs)})")
+
+    if args.full_config:
+        df = df.drop("full_config", axis=1)
+
     df = df_common
 
     def prefetcher_plots(c, p):
-        config_df = df[(df["prefetcher"] == p) & (df["cores"] == c)]
+        if args.full_config:
+            config_df = df[(df["full_config"] == p) & (df["cores"] == c)]
+        else:
+            config_df = df[(df["prefetcher"] == p) & (df["cores"] == c)]
 
         plot_config_stats(f"{p}-{c}C", args.out, config_df)
         plot_config_stats(f"{p}-{c}C-sorted", args.out, config_df, True)
@@ -917,11 +967,23 @@ if __name__ == "__main__":
         )
 
     # Plot the results for each prefetcher/core configuration
-    if not args.full_config:
+    if args.plot_all or not args.full_config:
+        if args.full_config:
+            df["full_config"] = (
+                df["config"].astype(str) + "-" + df["prefetcher"].astype(str)
+            )
+
         with Pool() as pool:
             pool.starmap(
                 prefetcher_plots,
-                [(c, p) for c in [1, 2, 4, 8] for p in df["prefetcher"].unique()],
+                [
+                    (c, p) for c in [1, 2, 4, 8] 
+                    for p in (
+                        df["full_config"] 
+                        if args.full_config 
+                        else df["prefetcher"].unique()
+                    )
+                ],
             )
 
     plot_comparisons(f"comparison", args.out, df)
