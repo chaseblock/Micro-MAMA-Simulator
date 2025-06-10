@@ -140,7 +140,7 @@ void Streamer::prefetcher_cycle_operate()
     }
 }
 
-uint32_t prefetcher_cache_fill(champsim::address addr, long set, long way, uint8_t prefetch, champsim::address evicted_addr, uint32_t metadata_in)
+uint32_t Streamer::prefetcher_cache_fill(champsim::address addr, long set, long way, uint8_t prefetch, champsim::address evicted_addr, uint32_t metadata_in)
 {
     // Nothing
 
