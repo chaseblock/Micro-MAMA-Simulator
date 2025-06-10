@@ -155,6 +155,8 @@ def global_constants():
     yield boolean("ns_mix_amean_hmean", False)
     yield dbl("ns_mix_ratio", 0.5)
 
+    yield boolean("hmean_deriv_fix", False)
+
     # For bingo parameter scan
     yield flt("bingo_l2c_thresh", 0.7)
     yield flt("bingo_llc_thresh", 0.2)

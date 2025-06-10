@@ -627,7 +627,7 @@ void naive_sampling::prefetcher_cycle_operate()
           ipcs.push_back(core_ipc);
           inverse_baselines.push_back(inverse_baseline_approx);
 
-          ipc += 1.0 / (core_ipc * inverse_baseline_approx);
+          ipc += 1.0 / (core_ipc * inverse_baseline_approx + 0.0001);
         }
 
         ipc = NUM_CPUS / ipc;
@@ -636,12 +636,17 @@ void naive_sampling::prefetcher_cycle_operate()
         // performance.
         double common_term = 0;
         for (size_t i = 0; i < NUM_CPUS; i++) {
-          common_term += 1.0 / (ipcs[i] * inverse_baselines[i] + 0.001);
+          common_term += 1.0 / (ipcs[i] * inverse_baselines[i] + 0.0001);
         }
         common_term = ((double) NUM_CPUS) / common_term;
 
         for (size_t i = 0; i < NUM_CPUS; i++) {
-          double weight = common_term * (1.0 / (ipcs[i] * inverse_baselines[i] + 0.001));
+          double weight;
+          if constexpr (champsim::def::hmean_deriv_fix) {
+            weight = std::pow(common_term / (ipcs[i] * inverse_baselines[i] + 0.0001), 2) * inverse_baselines[i];
+          } else {
+            weight = common_term * (1.0 / (ipcs[i] * inverse_baselines[i] + 0.0001));
+          }
 
           // If the weight is below a certain point, enable global reward for a given core
           if(should_enable_global_reward() && weight < champsim::def::conditional_global_threshold) {
