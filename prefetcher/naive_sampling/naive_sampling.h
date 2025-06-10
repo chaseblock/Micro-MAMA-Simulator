@@ -101,6 +101,7 @@ private:
         double n;
         double ipc;
         std::vector<uint64_t> conf;
+        std::vector<uint64_t> conf_l1d;
     };
 
     Stats stats = {};
@@ -115,6 +116,7 @@ private:
         double M2;
     };
 
+public:
     static std::vector<bool> phase_done;
     static bool phase_override;
     static bool global_phase;
@@ -122,6 +124,7 @@ private:
     static uint64_t phase_count;
     static uint64_t next_gstep;
     static std::vector<uint64_t> global_config;
+    static std::vector<uint64_t> global_l1d_config;
     static bool statics_initialized;
     static bool low_exploration;
     static std::vector<uint64_t> prior_best;
@@ -135,8 +138,19 @@ private:
     // Used when in stale-data mode
     static bool stale_global_phase;
     static std::vector<uint64_t> stale_global_config;
+    static std::vector<uint64_t> stale_global_l1d_config;
     
     static uint64_t stale_context;
+
+    static std::vector<uint64_t> core_insts_retired;
+    static std::vector<uint64_t> core_cycle_counts;
+
+    static std::vector<uint64_t> cycle_counts;
+    static std::vector<uint64_t> retired_counts;
+
+    static double global_reward;
+
+private:
     double stale_ipc_update = -1;
     Config stale_config;
 
@@ -159,9 +173,6 @@ private:
     uint64_t stale_cycle_stamp;
     uint64_t stale_phase_count;
 
-    static std::vector<uint64_t> core_insts_retired;
-    static std::vector<uint64_t> core_cycle_counts;
-
     std::vector<std::vector<double>> rewards_over_time;
     // [timestep][config][entry]
     std::vector<std::vector<std::vector<config_record>>> global_rewards_time;
@@ -169,9 +180,6 @@ private:
     std::vector<double> ipc_over_time;
     std::vector<bool> global_opt_over_time;
     std::vector<double> global_reward_over_time;
-
-    static std::vector<uint64_t> cycle_counts;
-    static std::vector<uint64_t> retired_counts;
 
     ip_stride *stride_pref;
     Streamer *streamer;

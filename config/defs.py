@@ -127,6 +127,7 @@ def global_constants():
     yield u64("phase_latency", 200)
     yield boolean("ns_tracks_resources", False)
     yield boolean("ns_arbit_avg_both_arms", False)
+    yield boolean("ns_multilevel_control", False)
 
     # For sampling with a DUCB global controller
     yield boolean("ns_epsilon_arbit", True)

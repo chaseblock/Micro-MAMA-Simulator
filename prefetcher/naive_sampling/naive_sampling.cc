@@ -78,6 +78,7 @@ bool naive_sampling::global_phase;
 uint64_t naive_sampling::last_phase_cycle;
 uint64_t naive_sampling::phase_count;
 std::vector<uint64_t> naive_sampling::global_config;
+std::vector<uint64_t> naive_sampling::global_l1d_config;
 std::vector<uint64_t> naive_sampling::cycle_counts;
 std::vector<uint64_t> naive_sampling::retired_counts;
 std::vector<uint64_t> naive_sampling::core_insts_retired;
@@ -89,6 +90,7 @@ std::vector<uint64_t> naive_sampling::prior_best = {};
 
 bool naive_sampling::stale_global_phase;
 std::vector<uint64_t> naive_sampling::stale_global_config;
+std::vector<uint64_t> naive_sampling::stale_global_l1d_config;
 
 std::vector<naive_sampling::global_context> naive_sampling::contexts;
 uint64_t naive_sampling::context = 0;
@@ -98,7 +100,7 @@ std::vector<double*> naive_sampling::IPC_norms(NUM_CPUS, nullptr);
 std::vector<uint64_t> naive_sampling::non_reuse_counters;
 std::vector<uint64_t> naive_sampling::access_counter;
 
-static double global_reward = 0;
+double naive_sampling::global_reward;
 
 std::string naive_sampling::get_config_string(Config cfg)
 {
@@ -374,6 +376,10 @@ void naive_sampling::prefetcher_initialize()
       phase_done.push_back(false);
       global_config.push_back((Config)0);
       stale_global_config.push_back((Config)0);
+      if constexpr (champsim::def::ns_multilevel_control) {
+        global_l1d_config.push_back((Config)0);
+        stale_global_l1d_config.push_back((Config)0);
+      }
       non_reuse_counters.push_back(0);
       access_counter.push_back(0);
       use_global_reward.push_back(false);
@@ -391,6 +397,8 @@ void naive_sampling::prefetcher_initialize()
     }
 
     update_context();
+
+    global_reward = 0;
 
     statics_initialized = true;
   }
@@ -608,7 +616,6 @@ void naive_sampling::prefetcher_cycle_operate()
           total_accesses += count;
         }
 	
-        double total_weight = 0;
         std::vector<double> ipcs;
         std::vector<double> inverse_baselines;
         for (size_t i = 0; i < NUM_CPUS; i++) {
@@ -670,7 +677,6 @@ void naive_sampling::prefetcher_cycle_operate()
           total_accesses += count;
         }
 
-        double total_weight = 0;
         std::vector<double> ipcs;
         std::vector<double> inverse_baselines;
         for (size_t i = 0; i < NUM_CPUS; i++) {
@@ -761,15 +767,17 @@ void naive_sampling::prefetcher_cycle_operate()
         
         for (auto& i : global_reward_update_set) {
           if (i.conf == global_config) {
-            found_entry = true;
+            if (!champsim::def::ns_multilevel_control || i.conf_l1d == global_l1d_config) {
+              found_entry = true;
 
-            // Update the entry
-            if(champsim::def::ns_acc_harm) {
-              i.ipc = (i.n + 1) / (i.n / (i.ipc + 0.00001) + 1 / (ipc + 0.00001));
-            } else {
-              i.ipc = (i.ipc * i.n + ipc) / (i.n + 1);
+              // Update the entry
+              if(champsim::def::ns_acc_harm) {
+                i.ipc = (i.n + 1) / (i.n / (i.ipc + 0.00001) + 1 / (ipc + 0.00001));
+              } else {
+                i.ipc = (i.ipc * i.n + ipc) / (i.n + 1);
+              }
+              i.n += 1.0;
             }
-            i.n += 1.0;
           }
         }
 
@@ -778,7 +786,7 @@ void naive_sampling::prefetcher_cycle_operate()
         // Insert a new entry if it does not exist
         if (!found_entry) {
           if (global_reward_update_set.size() < champsim::def::ns_global_buf_size) {
-            global_reward_update_set.push_back(config_record{1, ipc, global_config});
+            global_reward_update_set.push_back(config_record{1, ipc, global_config, global_l1d_config});
           } else {
             size_t min_idx = 0;
             double min_ipc = global_reward_update_set[0].ipc;
@@ -792,7 +800,7 @@ void naive_sampling::prefetcher_cycle_operate()
 
             // Replace the least useful entry with the new one
             if(min_ipc < ipc) {
-              global_reward_update_set[min_idx] = config_record{1, ipc, global_config};
+              global_reward_update_set[min_idx] = config_record{1, ipc, global_config, global_l1d_config};
             }
           }
         }
@@ -810,11 +818,16 @@ void naive_sampling::prefetcher_cycle_operate()
       });
 
       vector<uint64_t> best_config;
+      vector<uint64_t> best_config_l1d;
       if(best_entry != global_reward_set.end()) {
         best_config = best_entry->conf;
+        best_config_l1d = best_entry->conf_l1d;
       } else {
         best_config.resize(NUM_CPUS);
         std::fill(best_config.begin(), best_config.end(), 0);
+
+        best_config_l1d.resize(NUM_CPUS);
+        std::fill(best_config_l1d.begin(), best_config_l1d.end(), 0);
       }
 
       low_exploration = (best_config == prior_best);
@@ -929,10 +942,12 @@ void naive_sampling::prefetcher_cycle_operate()
       }
 
       global_config = best_config;
+      global_l1d_config = best_config_l1d;
 
       // Account for staleness
       if(champsim::def::ns_stale_data) {
         std::swap(global_config, stale_global_config);
+        std::swap(global_l1d_config, stale_global_l1d_config);
       }
 
       CHECKPOINT();
