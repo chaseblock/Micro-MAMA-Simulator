@@ -44,6 +44,9 @@ NS_PARAMS_4C="$NS_PARAMS,"\
 NS_PARAMS_8C="$NS_PARAMS,"\
 "def.conditional_global_threshold=0.825"
 
+NS_PARAMS_16C="$NS_PARAMS,"\
+"def.conditional_global_threshold=0.9125"
+
 export NS_PARAMS_1C
 export NS_PARAMS_2C
 export NS_PARAMS_4C

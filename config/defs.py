@@ -47,6 +47,9 @@ def global_constants():
 
     ### Global constant definitions go here ###
 
+    yield u64("approximate_cutoff", 0)
+    yield boolean("use_approximate_cutoff", False)
+
     # Definitions related to the bandit prefetcher
     yield string("bandit_variant", "bandit")
 

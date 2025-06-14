@@ -127,9 +127,26 @@ phase_stats do_phase(const phase_info& phase, environment& env, std::vector<trac
     }
 
     // Check for phase finish
+    size_t total_instructions = 0;
     for (O3_CPU& cpu : cpu_view) {
       // Phase complete
       next_phase_complete[cpu.cpu] = next_phase_complete[cpu.cpu] || (cpu.sim_instr() >= length);
+      
+      // For large system configurations, we running until all traces execute the desired number
+      // of instructions is prohibitively costly, so we're going to stop once the sum surpasses
+      // a given limit. This means that the results will be less consistent, but will allow us to
+      // provide some measure of performance for larger systems.
+      if constexpr (champsim::def::use_approximate_cutoff) {
+        total_instructions += cpu.sim_instr();
+      }
+    }
+
+    // If the total number of instructions simulated (among all cores) passes some predefined cutoff,
+    // then mark all traces as completed so that we can terminate the simulation.
+    if constexpr (champsim::def::use_approximate_cutoff) {
+      if (champsim::def::approximate_cutoff < total_instructions) {
+        std::fill(std::begin(next_phase_complete), std::end(next_phase_complete), true);
+      }
     }
 
     for (O3_CPU& cpu : cpu_view) {
