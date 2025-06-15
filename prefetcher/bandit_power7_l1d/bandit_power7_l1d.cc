@@ -59,22 +59,22 @@ std::string bandit_power7_l1d::get_config_string(Config cfg)
         return "S_Shallowest";
     case Config::Shallow:
         return "Shallow";
-    case Config::S_Shallow:
-        return "S_Shallow";
-    case Config::N_Deeper:
-        return "N_Deeper";
-    case Config::S_Medium:
-        return "S_Medium";
-    case Config::Deep:
-        return "Deep";
-    case Config::S_Deep:
-        return "S_Deep";
-    case Config::Deeper:
-        return "Deeper";
+    // case Config::S_Shallow:
+    //     return "S_Shallow";
+    // case Config::N_Deeper:
+    //     return "N_Deeper";
+    // case Config::S_Medium:
+    //     return "S_Medium";
+    // case Config::Deep:
+    //     return "Deep";
+    // case Config::S_Deep:
+    //     return "S_Deep";
+    // case Config::Deeper:
+    //     return "Deeper";
     // case Config::S_Deeper:
     //     return "S_Deeper";
-    case Config::Deepest:
-        return "Deepest";
+    // case Config::Deepest:
+    //     return "Deepest";
     // case Config::S_Deepest:
     //     return "S_Deepest";
     // case Config::Deepest_most:
@@ -113,20 +113,20 @@ uint32_t bandit_power7_l1d::get_streamer_degree(Config cfg)
     case Config::S_Shallowest:
         return 2;
     case Config::Shallow:
-    case Config::S_Shallow:
+    //case Config::S_Shallow:
         return 3;
-    case Config::S_Medium:
-        return 4;
-    case Config::Deep:
-    case Config::S_Deep:
-        return 5;
-    case Config::Deeper:
-    case Config::N_Deeper:
-    // case Config::S_Deeper:
-        return 6;
-    case Config::Deepest:
-    // case Config::S_Deepest:
-        return 7;
+    // case Config::S_Medium:
+    //     return 4;
+    // case Config::Deep:
+    // case Config::S_Deep:
+    //     return 5;
+    // case Config::Deeper:
+    // case Config::N_Deeper:
+    // // case Config::S_Deeper:
+    //     return 6;
+    // case Config::Deepest:
+    // // case Config::S_Deepest:
+    //     return 7;
     // case Config::Deepest_most:
     // case Config::S_Deepest_most:
     //     return 15;
@@ -144,17 +144,17 @@ uint32_t bandit_power7_l1d::get_stride_degree(Config cfg)
     case Config::Next_Line:
     case Config::Shallowest:
     case Config::Shallow:
-    case Config::Deep:
-    case Config::N_Deeper:
-    case Config::Deeper:
-    case Config::Deepest:
-        return 0;
+    // case Config::Deep:
+    // case Config::N_Deeper:
+    // case Config::Deeper:
+    // case Config::Deepest:
+    //     return 0;
     case Config::S_Shallowest:
-    case Config::S_Shallow:
+    // case Config::S_Shallow:
         return 2;
-    case Config::S_Medium:
-    case Config::S_Deep:
-        return 4;
+    // case Config::S_Medium:
+    // case Config::S_Deep:
+    //     return 4;
     // case Config::S_Deeper:
     // case Config::S_Deepest:
     //     return 8;
@@ -180,24 +180,24 @@ uint32_t bandit_power7_l1d::get_demand(Config cfg)
         return 1;
     case Config::S_Shallowest:
         return 2;
-    case Config::S_Medium:
-        return 2;
-    case Config::Deeper:
-        return 1;
+    // case Config::S_Medium:
+    //     return 2;
+    // case Config::Deeper:
+    //     return 1;
     // case Config::S_Deeper:
     //     return 2;
-    case Config::N_Deeper:
-        return 2;
+    // case Config::N_Deeper:
+    //     return 2;
     // case Config::Deepest_most:
     //     return 1;
     // case Config::S_Deepest_most:
     //     return 2;
 
     case Config::Shallow:
-    case Config::S_Shallow:
-    case Config::Deep:
-    case Config::S_Deep:
-    case Config::Deepest:
+    //case Config::S_Shallow:
+    //case Config::Deep:
+    //case Config::S_Deep:
+    //case Config::Deepest:
     // case Config::S_Deepest:
     default:
         return 0;
@@ -297,7 +297,7 @@ uint32_t bandit_power7_l1d::prefetcher_cache_operate(champsim::address addr, cha
         stride_pref->prefetcher_cache_operate(addr, ip, cache_hit, useful_prefetch, type, metadata_in);
     }
 
-    if ((config == Config::Next_Line) || (config == Config::N_Deeper))
+    if ((config == Config::Next_Line) /*|| (config == Config::N_Deeper)*/)
     {
         // Always fetching next line in this config.
         invoke_prefetcher_next_line(addr);

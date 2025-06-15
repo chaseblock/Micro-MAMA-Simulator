@@ -20,39 +20,74 @@
 #define CHECKPOINT()
 
 // Random permutations for the initial exploration
+// constexpr int RANDOM_PERMS[32][13] = {
+//   {2, 11, 10, 9, 7, 8, 6, 0, 12, 3, 1, 4, 5},
+//   {8, 1, 12, 10, 6, 0, 7, 9, 2, 4, 11, 5, 3},
+//   {7, 4, 9, 5, 12, 8, 0, 3, 6, 1, 11, 10, 2},
+//   {0, 4, 6, 3, 9, 7, 8, 11, 12, 2, 10, 1, 5},
+//   {7, 0, 5, 3, 1, 12, 8, 6, 10, 2, 4, 9, 11},
+//   {12, 5, 2, 4, 9, 6, 10, 1, 11, 3, 7, 0, 8},
+//   {2, 11, 4, 1, 10, 8, 12, 6, 0, 5, 3, 7, 9},
+//   {7, 5, 9, 2, 10, 8, 12, 3, 1, 0, 11, 4, 6},
+//   {3, 0, 7, 5, 12, 9, 10, 11, 1, 6, 8, 4, 2},
+//   {0, 7, 5, 12, 6, 10, 4, 2, 8, 1, 9, 3, 11},
+//   {5, 0, 1, 9, 6, 12, 4, 11, 2, 7, 3, 10, 8},
+//   {6, 1, 0, 8, 5, 11, 2, 12, 7, 3, 10, 4, 9},
+//   {4, 12, 7, 8, 1, 6, 2, 9, 0, 5, 11, 3, 10},
+//   {8, 4, 2, 3, 7, 5, 1, 11, 12, 6, 0, 10, 9},
+//   {10, 12, 3, 5, 9, 0, 4, 11, 7, 2, 1, 6, 8},
+//   {5, 6, 10, 7, 12, 11, 2, 0, 1, 8, 4, 9, 3},
+//   {11, 0, 1, 12, 7, 9, 4, 6, 8, 10, 3, 2, 5},
+//   {3, 7, 11, 5, 12, 8, 4, 2, 1, 9, 10, 0, 6},
+//   {6, 9, 1, 5, 10, 3, 11, 12, 8, 2, 0, 7, 4},
+//   {8, 12, 0, 4, 5, 10, 1, 9, 11, 3, 2, 6, 7},
+//   {12, 6, 1, 8, 10, 0, 5, 2, 9, 7, 3, 11, 4},
+//   {11, 1, 6, 8, 9, 12, 0, 7, 2, 3, 10, 4, 5},
+//   {12, 1, 3, 9, 5, 10, 6, 4, 11, 2, 8, 7, 0},
+//   {9, 0, 10, 6, 5, 2, 8, 3, 11, 4, 12, 7, 1},
+//   {4, 5, 11, 0, 1, 3, 6, 9, 2, 10, 12, 7, 8},
+//   {0, 9, 2, 4, 6, 8, 3, 11, 5, 12, 7, 10, 1},
+//   {11, 9, 4, 0, 5, 10, 1, 6, 8, 3, 7, 2, 12},
+//   {1, 2, 9, 8, 4, 6, 5, 7, 0, 12, 10, 3, 11},
+//   {8, 0, 3, 12, 4, 2, 7, 9, 6, 11, 10, 5, 1},
+//   {12, 9, 0, 11, 1, 7, 3, 6, 10, 4, 2, 8, 5},
+//   {4, 9, 3, 5, 10, 0, 2, 7, 1, 8, 6, 12, 11},
+//   {2, 11, 3, 10, 9, 6, 0, 4, 5, 12, 8, 1, 7}
+// };
+
 constexpr int RANDOM_PERMS[32][13] = {
-  {2, 11, 10, 9, 7, 8, 6, 0, 12, 3, 1, 4, 5},
-  {8, 1, 12, 10, 6, 0, 7, 9, 2, 4, 11, 5, 3},
-  {7, 4, 9, 5, 12, 8, 0, 3, 6, 1, 11, 10, 2},
-  {0, 4, 6, 3, 9, 7, 8, 11, 12, 2, 10, 1, 5},
-  {7, 0, 5, 3, 1, 12, 8, 6, 10, 2, 4, 9, 11},
-  {12, 5, 2, 4, 9, 6, 10, 1, 11, 3, 7, 0, 8},
-  {2, 11, 4, 1, 10, 8, 12, 6, 0, 5, 3, 7, 9},
-  {7, 5, 9, 2, 10, 8, 12, 3, 1, 0, 11, 4, 6},
-  {3, 0, 7, 5, 12, 9, 10, 11, 1, 6, 8, 4, 2},
-  {0, 7, 5, 12, 6, 10, 4, 2, 8, 1, 9, 3, 11},
-  {5, 0, 1, 9, 6, 12, 4, 11, 2, 7, 3, 10, 8},
-  {6, 1, 0, 8, 5, 11, 2, 12, 7, 3, 10, 4, 9},
-  {4, 12, 7, 8, 1, 6, 2, 9, 0, 5, 11, 3, 10},
-  {8, 4, 2, 3, 7, 5, 1, 11, 12, 6, 0, 10, 9},
-  {10, 12, 3, 5, 9, 0, 4, 11, 7, 2, 1, 6, 8},
-  {5, 6, 10, 7, 12, 11, 2, 0, 1, 8, 4, 9, 3},
-  {11, 0, 1, 12, 7, 9, 4, 6, 8, 10, 3, 2, 5},
-  {3, 7, 11, 5, 12, 8, 4, 2, 1, 9, 10, 0, 6},
-  {6, 9, 1, 5, 10, 3, 11, 12, 8, 2, 0, 7, 4},
-  {8, 12, 0, 4, 5, 10, 1, 9, 11, 3, 2, 6, 7},
-  {12, 6, 1, 8, 10, 0, 5, 2, 9, 7, 3, 11, 4},
-  {11, 1, 6, 8, 9, 12, 0, 7, 2, 3, 10, 4, 5},
-  {12, 1, 3, 9, 5, 10, 6, 4, 11, 2, 8, 7, 0},
-  {9, 0, 10, 6, 5, 2, 8, 3, 11, 4, 12, 7, 1},
-  {4, 5, 11, 0, 1, 3, 6, 9, 2, 10, 12, 7, 8},
-  {0, 9, 2, 4, 6, 8, 3, 11, 5, 12, 7, 10, 1},
-  {11, 9, 4, 0, 5, 10, 1, 6, 8, 3, 7, 2, 12},
-  {1, 2, 9, 8, 4, 6, 5, 7, 0, 12, 10, 3, 11},
-  {8, 0, 3, 12, 4, 2, 7, 9, 6, 11, 10, 5, 1},
-  {12, 9, 0, 11, 1, 7, 3, 6, 10, 4, 2, 8, 5},
-  {4, 9, 3, 5, 10, 0, 2, 7, 1, 8, 6, 12, 11},
-  {2, 11, 3, 10, 9, 6, 0, 4, 5, 12, 8, 1, 7}
+  {2, 0, 3, 1, 4, 5},
+  {1, 0, 2, 4, 5, 3},
+  {4, 5, 0, 3, 1, 2},
+  {0, 4, 3, 2, 1, 5},
+  {0, 5, 3, 1, 2, 4},
+  {5, 2, 4, 1, 3, 0},
+  {2, 4, 1, 0, 5, 3},
+  {5, 2, 3, 1, 0, 4},
+  {3, 0, 5, 1, 4, 2},
+  {0, 5, 4, 2, 1, 3},
+  {5, 0, 1, 4, 2, 3},
+  {1, 0, 5, 2, 3, 4},
+  {4, 1, 2, 0, 5, 3},
+  {4, 2, 3, 5, 1, 0},
+  {3, 5, 0, 4, 2, 1},
+  {5, 2, 0, 1, 4, 3},
+  {0, 1, 4, 3, 2, 5},
+  {3, 5, 4, 2, 1, 0},
+  {1, 5, 3, 2, 0, 4},
+  {0, 4, 5, 1, 3, 2},
+  {1, 0, 5, 2, 3, 4},
+  {1, 0, 2, 3, 4, 5},
+  {1, 3, 5, 4, 2, 0},
+  {0, 5, 2, 3, 4, 1},
+  {4, 5, 0, 1, 3, 2},
+  {0, 2, 4, 3, 5, 1},
+  {4, 0, 5, 1, 3, 2},
+  {1, 2, 4, 5, 0, 3},
+  {0, 3, 4, 2, 5, 1},
+  {0, 1, 3, 4, 2, 5},
+  {4, 3, 5, 0, 2, 1},
+  {2, 3, 0, 4, 5, 1}
 };
 
 #define EXPLORE()         \
@@ -89,22 +124,22 @@ std::string naive_sampling_l1d::get_config_string(Config cfg)
     return "S_Shallowest";
   case Config::Shallow:
     return "Shallow";
-  case Config::S_Shallow:
-    return "S_Shallow";
-  case Config::N_Deeper:
-    return "N_Deeper";
-  case Config::S_Medium:
-    return "S_Medium";
-  case Config::Deep:
-    return "Deep";
-  case Config::S_Deep:
-    return "S_Deep";
-  case Config::Deeper:
-    return "Deeper";
+  // case Config::S_Shallow:
+  //   return "S_Shallow";
+  // case Config::N_Deeper:
+  //   return "N_Deeper";
+  // case Config::S_Medium:
+  //   return "S_Medium";
+  // case Config::Deep:
+  //   return "Deep";
+  // case Config::S_Deep:
+  //   return "S_Deep";
+  // case Config::Deeper:
+  //   return "Deeper";
   // case Config::S_Deeper:
   //   return "S_Deeper";
-  case Config::Deepest:
-    return "Deepest";
+  // case Config::Deepest:
+  //  return "Deepest";
   // case Config::S_Deepest:
   //   return "S_Deepest";
   // case Config::Deepest_most:
@@ -141,20 +176,20 @@ uint32_t naive_sampling_l1d::get_streamer_degree(Config cfg)
   case Config::S_Shallowest:
     return 2;
   case Config::Shallow:
-  case Config::S_Shallow:
-    return 3;
-  case Config::S_Medium:
-    return 4;
-  case Config::Deep:
-  case Config::S_Deep:
-    return 5;
-  case Config::Deeper:
-  case Config::N_Deeper:
+  // case Config::S_Shallow:
+  //   return 3;
+  // case Config::S_Medium:
+  //   return 4;
+  // case Config::Deep:
+  // case Config::S_Deep:
+  //   return 5;
+  // case Config::Deeper:
+  // case Config::N_Deeper:
   // case Config::S_Deeper:
-    return 6;
-  case Config::Deepest:
+  //   return 6;
+  // case Config::Deepest:
   // case Config::S_Deepest:
-    return 7;
+  //   return 7;
   // case Config::Deepest_most:
   // case Config::S_Deepest_most:
   //   return 15;
@@ -171,17 +206,17 @@ uint32_t naive_sampling_l1d::get_stride_degree(Config cfg)
   case Config::Next_Line:
   case Config::Shallowest:
   case Config::Shallow:
-  case Config::Deep:
-  case Config::N_Deeper:
-  case Config::Deeper:
-  case Config::Deepest:
+  // case Config::Deep:
+  // case Config::N_Deeper:
+  // case Config::Deeper:
+  // case Config::Deepest:
     return 0;
   case Config::S_Shallowest:
-  case Config::S_Shallow:
+  // case Config::S_Shallow:
     return 2;
-  case Config::S_Medium:
-  case Config::S_Deep:
-    return 4;
+  // case Config::S_Medium:
+  // case Config::S_Deep:
+  //  return 4;
   // case Config::S_Deeper:
   // case Config::S_Deepest:
   //   return 8;
@@ -196,7 +231,7 @@ uint32_t naive_sampling_l1d::get_demand(Config cfg)
 {
   uint32_t total_degree = get_stride_degree(cfg) + get_streamer_degree(cfg);
 
-  if ((config == Config::Next_Line) || (config == Config::N_Deeper)) {
+  if ((config == Config::Next_Line) /*|| (config == Config::N_Deeper)*/) {
     total_degree += 1;
   }
 
@@ -254,7 +289,7 @@ uint32_t naive_sampling_l1d::prefetcher_cache_operate(champsim::address addr, ch
     stride_pref->prefetcher_cache_operate(addr, ip, cache_hit, useful_prefetch, type, metadata_in);
   }
 
-  if ((config == Config::Next_Line) || (config == Config::N_Deeper)) {
+  if ((config == Config::Next_Line) /*|| (config == Config::N_Deeper)*/) {
     // Always fetching next line in this config.
     invoke_prefetcher_next_line(addr);
   }

@@ -87,6 +87,14 @@ def get_args():
     )
 
     parser.add_argument(
+        "--rename-all",
+        nargs=2,
+        action="append",
+        help="Rename all prefetchers found in the folder to something else",
+        metavar=("folder", "name")
+    )
+
+    parser.add_argument(
         "-x",
         "--exclude",
         nargs=1,
@@ -246,7 +254,7 @@ def read_file(filename: str, sc_restrict_list: list) -> dict:
     return rc
 
 
-def gather_results(dirs: list[str], named_dirs: list[tuple[str,str]]) -> pd.DataFrame:
+def gather_results(dirs: list[str], named_dirs: list[tuple[str,str]], rename_list: list[tuple[str,str]]) -> pd.DataFrame:
     """
     Gather information from all workloads in the provided folders,
     then put them all into a dataframe object.
@@ -282,6 +290,17 @@ def gather_results(dirs: list[str], named_dirs: list[tuple[str,str]]) -> pd.Data
                 print(e)
                 pass
 
+    for folder, name in rename_list:
+        for filename in [x for x in os.listdir(folder) if (x.endswith(".out") or x.endswith(".out.gz"))]:
+            try:
+                rc = read_file(folder + "/" + filename, sc_restrict_list)
+                rc["prefetcher"] = name
+                workload_stats.append(rc)
+            except Exception as e:
+                print(f"Skipping file {filename}. Error below:")
+                print(e)
+                pass
+
     # Remove excluded prefetchers
     if args.exclude is not None:
         args.exclude = [x for i in range(len(args.exclude)) for x in args.exclude[i]]
@@ -302,8 +321,10 @@ if __name__ == "__main__":
         args.folder = []
     if args.named_folder is None:
         args.named_folder = []
+    if args.rename_all is None:
+        args.rename_all = []
 
-    df = gather_results(args.folder, args.named_folder)
+    df = gather_results(args.folder, args.named_folder, args.rename_all)
 
     if args.use_wlist:
         with open(args.use_wlist, "r") as f:
