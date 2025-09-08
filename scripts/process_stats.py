@@ -8,6 +8,8 @@ import pandas as pd
 from multiprocessing import Pool
 import sys
 import subprocess
+import math
+import numpy as np
 
 import matplotlib
 
@@ -18,6 +20,8 @@ import matplotlib.ticker as mtick
 # plt.rcParams["font.family"] = "Times New Roman"
 plt.rcParams["font.family"] = "serif"
 plt.rcParams["font.size"] = 22
+
+core_list = [1, 2, 4, 8, 16, 32]
 
 
 def setup_logging(logfile):
@@ -76,6 +80,36 @@ def get_args():
         "--log-scale", action="store_true", help="Plot bars in log scale"
     )
 
+    parser.add_argument(
+        "-s", "--overlay-stat", action="append", help="Overlay a stat on the stem plots"
+    )
+
+    parser.add_argument(
+        "--partition-by", nargs=2, help="Report statistics only for the portion of the set that has the highest value for a given stat. A negative percent will report the lowest values. Example: --partition-by L2C_load_miss 0.1 will report the top 10% of workloads with the highest L2C load misses.",
+        metavar=("STAT", "PERCENT"),
+    )
+
+    parser.add_argument(
+        "--threshold-by", nargs=2, action="append", help="Report statistics only for the portion of the set that has a value for a given stat above a threshold. A negative threshold will invert the comparison. Example: --threshold-by L2C_load_miss 1000 will report workloads with more than 1000 L2C load misses.",
+        metavar=("STAT", "THRESHOLD"),
+    )
+
+    parser.add_argument(
+        "--highlight-by", nargs=2, help="Highlight the top X% of workloads by a given stat. A negative percent will highlight the lowest values. Example: --highlight-by L2C_load_miss 0.1 will highlight the top 10% of workloads with the highest L2C load misses.",
+        metavar=("STAT", "PERCENT"),
+    )
+
+    parser.add_argument(
+        "--zero-by", nargs=2, help="Zero out the top X% of workloads by a given stat. A negative percent will zero out the lowest values. Example: --zero-by L2C_load_miss 0.1 will zero out the top 10% of workloads with the highest L2C load misses.",
+        metavar=("STAT", "PERCENT"),
+    )
+
+    parser.add_argument(
+        "--lots-of-stats",
+        action="store_true",
+        help="Compute a lot of stats, including per-core speedups and L2C hit ratios",
+    )
+
     return parser.parse_args()
 
 
@@ -102,6 +136,26 @@ def compute_core_speedups(df):
                     ]["cpu0_ipc"].iloc[0]
                 )
                 if not r.isna()[f"cpu{c}_ipc"]
+                else None
+            ),
+            axis=1,
+        )
+
+        df[f"cpu{c}_L2C_hit_ratio"] = df.apply(
+            lambda r: (
+                r[f"cpu{c}_L2C_TOTAL_hit"] / r[f"cpu{c}_L2C_TOTAL_access"]
+                if not r.isna()[f"cpu{c}_L2C_TOTAL_access"]
+                and r[f"cpu{c}_L2C_TOTAL_access"] > 0
+                else None
+            ),
+            axis=1,
+        )
+
+        df[f"cpu{c}_L1D_hit_ratio"] = df.apply(
+            lambda r: (
+                r[f"cpu{c}_L1D_TOTAL_hit"] / r[f"cpu{c}_L1D_TOTAL_access"]
+                if not r.isna()[f"cpu{c}_L1D_TOTAL_access"]
+                and r[f"cpu{c}_L1D_TOTAL_access"] > 0
                 else None
             ),
             axis=1,
@@ -258,6 +312,17 @@ def compute_system_metrics(df):
     #     lambda r: hmean(r[ipc_columns].dropna().to_list()), axis=1
     # )
 
+    df["amean_ipc_no"] = df.apply(
+        lambda r: (
+            df[(df["prefetcher"] == "no") & (df["cores"] == r["cores"]) & (df["name"] == r["name"])][
+                "amean_ipc"
+            ].iloc[0]
+            if len(x := df[(df["prefetcher"] == "no") & (df["cores"] == r["cores"]) & (df["name"] == r["name"])]) > 0
+            else None
+        ),
+        axis=1,
+    )
+
     # Means of the speedups over no prefetcher's single core config
     try:
         df["gmean_speedup_over_no"] = df.apply(
@@ -278,6 +343,23 @@ def compute_system_metrics(df):
     except:
         print(df[speedup_no_columns])
         raise
+
+    df["ws_sum_speedup_over_no_bandit"] = df.apply(
+        lambda r: (
+            df[
+                (df["prefetcher"] == "bandit")
+                & (df["cores"] == r["cores"])
+                & (df["name"] == r["name"])
+            ]["ws_sum_speedup_over_no"].iloc[0]
+            if len(x := df[
+                (df["prefetcher"] == "bandit")
+                & (df["cores"] == r["cores"])
+                & (df["name"] == r["name"])
+            ]) > 0
+            else None
+        ),
+        axis=1,
+    )
 
     # Means of the speedups over this prefetcher's single-core config
     try:
@@ -382,7 +464,676 @@ def compute_system_metrics(df):
             axis=1,
         )
     except:
+        raise
+
+    try:
+        df[f"L2C_total_paccess_bandit"] = df.apply(
+            lambda r: (
+                df[
+                    (df["prefetcher"] == "bandit")
+                    & (df["cores"] == r["cores"])
+                    & (df["name"] == r["name"])
+                ][f"L2C_total_paccess"].iloc[0]
+                if len(
+                    x := df[
+                        (df["prefetcher"] == "bandit")
+                        & (df["cores"] == r["cores"])
+                        & (df["name"] == r["name"])
+                    ]
+                ) > 0
+                else None
+            ),
+            axis=1,
+        )
+    except:
         pass
+
+    if args.lots_of_stats:
+
+        try:
+            df[f"L1D_total_access"] = df.apply(
+                lambda r: (
+                    sum(
+                        r[[f"cpu{i}_L1D_TOTAL_access" for i in range(len(ipc_columns))]]
+                        .dropna()
+                        .to_list()
+                    )
+                ),
+                axis=1,
+            )
+        except:
+            raise
+
+        df[f"L2C_total_access"] = df.apply(
+            lambda r: (
+                sum(
+                    r[[f"cpu{i}_L2C_TOTAL_access" for i in range(len(ipc_columns))]]
+                    .dropna()
+                    .to_list()
+                )
+            ),
+            axis=1,
+        )
+
+        df[f"L2C_total_access_no"] = df.apply(
+            lambda r: (
+                df[(df["prefetcher"] == "no") & (df["cores"] == r["cores"]) & (df["name"] == r["name"])][
+                    "L2C_total_access"
+                ].iloc[0]
+                if len(x := df[(df["prefetcher"] == "no") & (df["cores"] == r["cores"]) & (df["name"] == r["name"])]) > 0
+                else None
+            ),
+            axis=1,
+        )
+
+        df[f"L2C_total_access_pkc"] = df.apply(
+            lambda r: (
+                sum(
+                    [
+                        x if not np.isnan(x) else 0
+                        for x in [
+                            1000 * r[f"cpu{i}_L2C_TOTAL_access"] / (r[f"cpu{i}_instructions"] / r[f"cpu{i}_ipc"])
+                            for i in range(len(ipc_columns))
+                        ]
+                    ]
+                )
+            ),
+            axis=1,
+        )
+
+        df[f"L2C_total_access_pkc_no"] = df.apply(
+            lambda r: (
+                df[(df["prefetcher"] == "no") & (df["cores"] == r["cores"]) & (df["name"] == r["name"])][
+                    "L2C_total_access_pkc"
+                ].iloc[0]
+                if len(x := df[(df["prefetcher"] == "no") & (df["cores"] == r["cores"]) & (df["name"] == r["name"])]) > 0
+                else None
+            ),
+            axis=1,
+        )
+
+        df[f"L2C_total_access_pkc_variance"] = df.apply(
+            lambda r: (
+                pd.Series(
+                    [
+                            1000 * r[f"cpu{i}_L2C_TOTAL_access"]
+                            / (r[f"cpu{i}_instructions"] / r[f"cpu{i}_ipc"])
+                            for i in range(len(ipc_columns))
+                    ]
+                ).dropna().var()
+            ),
+            axis=1,
+        )
+
+        df[f"L2C_total_access_pkc_variance_no"] = df.apply(
+            lambda r: (
+                df[(df["prefetcher"] == "no") & (df["cores"] == r["cores"]) & (df["name"] == r["name"])][
+                    "L2C_total_access_pkc_variance"
+                ].iloc[0]
+                if len(x := df[(df["prefetcher"] == "no") & (df["cores"] == r["cores"]) & (df["name"] == r["name"])]) > 0
+                else None
+            ),
+            axis=1,
+        )
+
+
+        try:
+            df[f"L1D_total_miss"] = df.apply(
+                lambda r: (
+                    sum(
+                        r[[f"cpu{i}_L1D_TOTAL_miss" for i in range(len(ipc_columns))]]
+                        .dropna()
+                        .to_list()
+                    )
+                ),
+                axis=1,
+            )
+        except:
+            raise
+
+        # Variation of L2C accesses
+        try:
+            df["L2C_total_access_variance"] = df.apply(
+                lambda r: (
+                    r[[f"cpu{i}_L2C_TOTAL_access" for i in range(len(ipc_columns))]]
+                    .dropna()
+                    .var()
+                ),
+                axis=1,
+            )
+
+            df["L2C_total_access_normed_std"] = df.apply(
+                lambda r: (
+                    r[[f"cpu{i}_L2C_TOTAL_access" for i in range(len(ipc_columns))]]
+                    .dropna()
+                    .std()
+                    / (
+                        sum(
+                            r[[f"cpu{i}_L2C_TOTAL_access" for i in range(len(ipc_columns))]]
+                            .dropna()
+                            .to_list()
+                        )
+                        if sum(
+                            r[[f"cpu{i}_L2C_TOTAL_access" for i in range(len(ipc_columns))]]
+                            .dropna()
+                            .to_list()
+                        )
+                        > 0
+                        else 1
+                    )
+                ),
+                axis=1,
+            )
+
+            df["L2C_total_access_normed_std_no"] = df.apply(
+                lambda r: (
+                    df[(df["prefetcher"] == "no") & (df["cores"] == r["cores"]) & (df["name"] == r["name"])][
+                        "L2C_total_access_normed_std"
+                    ].iloc[0]
+                    if len(x := df[(df["prefetcher"] == "no") & (df["cores"] == r["cores"]) & (df["name"] == r["name"])]) > 0
+                    else None
+                ),
+                axis=1,
+            )
+
+            df["L2C_load_miss_variance"] = df.apply(
+                lambda r: (
+                    r[[f"cpu{i}_L2C_LOAD_miss" for i in range(len(ipc_columns))]]
+                    .dropna()
+                    .var()
+                ),
+                axis=1,
+            )
+
+            df["L2C_load_miss_std"] = df.apply(
+                lambda r: (
+                    r[[f"cpu{i}_L2C_LOAD_miss" for i in range(len(ipc_columns))]]
+                    .dropna()
+                    .std()
+                ),
+                axis=1,
+            )
+
+            df["L2C_load_miss_normed_std"] = df.apply(
+                lambda r: (
+                    r[[f"cpu{i}_L2C_LOAD_miss" for i in range(len(ipc_columns))]]
+                    .dropna()
+                    .std()
+                    / (
+                        sum(
+                            r[[f"cpu{i}_L2C_LOAD_miss" for i in range(len(ipc_columns))]]
+                            .dropna()
+                            .to_list()
+                        )
+                        if sum(
+                            r[[f"cpu{i}_L2C_LOAD_miss" for i in range(len(ipc_columns))]]
+                            .dropna()
+                            .to_list()
+                        )
+                        > 0
+                        else 1
+                    )
+                ),
+                axis=1,
+            )
+
+            df["L2C_load_miss_normed_range"] = df.apply(
+                lambda r: ((
+                    max(
+                        r[[f"cpu{i}_L2C_LOAD_miss" for i in range(len(ipc_columns))]]
+                        .dropna()
+                        .to_list()
+                    )
+                    - min(
+                        r[[f"cpu{i}_L2C_LOAD_miss" for i in range(len(ipc_columns))]]
+                        .dropna()
+                        .to_list()
+                    )) / (
+                        sum(
+                            r[[f"cpu{i}_L2C_LOAD_miss" for i in range(len(ipc_columns))]]
+                            .dropna()
+                            .to_list()
+                        )
+                        if sum(
+                            r[[f"cpu{i}_L2C_LOAD_miss" for i in range(len(ipc_columns))]]
+                            .dropna()
+                            .to_list()
+                        )
+                        > 0
+                        else 1
+                    )
+                ),
+                axis=1,
+            )
+
+            df["L2C_load_miss_normed_range_no"] = df.apply(
+                lambda r: (
+                    df[(df["prefetcher"] == "no") & (df["cores"] == r["cores"]) & (df["name"] == r["name"])][
+                        "L2C_load_miss_normed_range"
+                    ].iloc[0]
+                    if len(x := df[(df["prefetcher"] == "no") & (df["cores"] == r["cores"]) & (df["name"] == r["name"])]) > 0
+                    else None
+                ),
+                axis=1,
+            )
+
+            df["L2C_load_total_miss"] = df.apply(
+                lambda r: (
+                    sum(
+                        r[[f"cpu{i}_L2C_LOAD_miss" for i in range(len(ipc_columns))]]
+                        .dropna()
+                        .to_list()
+                    )
+                ),
+                axis=1,
+            )
+
+            df["L2C_load_total_miss_no"] = df.apply(
+                lambda r: (
+                    df[(df["prefetcher"] == "no") & (df["cores"] == r["cores"]) & (df["name"] == r["name"])][
+                        "L2C_load_total_miss"
+                    ].iloc[0]
+                    if len(x := df[(df["prefetcher"] == "no") & (df["cores"] == r["cores"]) & (df["name"] == r["name"])]) > 0
+                    else None
+                ),
+                axis=1,
+            )
+
+            df["L2C_load_miss_normed_std_no"] = df.apply(
+                lambda r: (
+                    df[(df["prefetcher"] == "no") & (df["cores"] == r["cores"]) & (df["name"] == r["name"])][
+                        "L2C_load_miss_normed_std"
+                    ].iloc[0]
+                    if len(x := df[(df["prefetcher"] == "no") & (df["cores"] == r["cores"]) & (df["name"] == r["name"])]) > 0
+                    else None
+                ),
+                axis=1,
+            )
+
+            df["L2C_load_miss_hmean"] = df.apply(
+                lambda r: (
+                    hmean(
+                        r[[f"cpu{i}_L2C_LOAD_miss" for i in range(len(ipc_columns))]]
+                        .dropna()
+                        .to_list(),
+                        ignore_nulls=True,
+                    )
+                ),
+                axis=1,
+            )
+
+            df["L2C_load_miss_gmean"] = df.apply(
+                lambda r: (
+                    gmean(
+                        r[[f"cpu{i}_L2C_LOAD_miss" for i in range(len(ipc_columns))]]
+                        .dropna()
+                        .to_list(),
+                        ignore_nulls=True,
+                    )
+                ),
+                axis=1,
+            )
+
+            df["L2C_load_miss_amean"] = df.apply(
+                lambda r: (
+                    amean(
+                        r[[f"cpu{i}_L2C_LOAD_miss" for i in range(len(ipc_columns))]]
+                        .dropna()
+                        .to_list(),
+                        ignore_nulls=True,
+                    )
+                ),
+                axis=1,
+            )
+
+            df["L2C_load_miss_hmean_no"] = df.apply(
+                lambda r: (
+                    df[(df["prefetcher"] == "no") & (df["cores"] == r["cores"]) & (df["name"] == r["name"])][
+                        "L2C_load_miss_hmean"
+                    ].iloc[0]
+                    if len(x := df[(df["prefetcher"] == "no") & (df["cores"] == r["cores"]) & (df["name"] == r["name"])]) > 0
+                    else None
+                ),
+                axis=1,
+            )
+
+            df["L2C_load_miss_gmean_no"] = df.apply(
+                lambda r: (
+                    df[(df["prefetcher"] == "no") & (df["cores"] == r["cores"]) & (df["name"] == r["name"])][
+                        "L2C_load_miss_gmean"
+                    ].iloc[0]
+                    if len(x := df[(df["prefetcher"] == "no") & (df["cores"] == r["cores"]) & (df["name"] == r["name"])]) > 0
+                    else None
+                ),
+                axis=1,
+            )
+
+            df["L2C_load_miss_amean_no"] = df.apply(
+                lambda r: (
+                    df[(df["prefetcher"] == "no") & (df["cores"] == r["cores"]) & (df["name"] == r["name"])][
+                        "L2C_load_miss_amean"
+                    ].iloc[0]
+                    if len(x := df[(df["prefetcher"] == "no") & (df["cores"] == r["cores"]) & (df["name"] == r["name"])]) > 0
+                    else None
+                ),
+                axis=1,
+            )
+
+            df["L2C_load_misses_pkc"] = df.apply(
+                lambda r: (
+                    sum(
+                        [
+                            x if not np.isnan(x) else 0
+                            for x in [
+                                1000 * r[f"cpu{i}_L2C_LOAD_miss"] / (r[f"cpu{i}_instructions"] / r[f"cpu{i}_ipc"])
+                                for i in range(len(ipc_columns))
+                            ]
+                        ]
+                    )
+                ),
+                axis=1,
+            )
+
+            df["L2C_load_misses_pkc_no"] = df.apply(
+                lambda r: (
+                    df[(df["prefetcher"] == "no") & (df["cores"] == r["cores"]) & (df["name"] == r["name"])][
+                        "L2C_load_misses_pkc"
+                    ].iloc[0]
+                    if len(x := df[(df["prefetcher"] == "no") & (df["cores"] == r["cores"]) & (df["name"] == r["name"])]) > 0
+                    else None
+                ),
+                axis=1,
+            )
+
+            df["L2C_load_access_pkc"] = df.apply(
+                lambda r: (
+                    sum(
+                        [
+                            x if not np.isnan(x) else 0
+                            for x in [
+                                1000 * r[f"cpu{i}_L2C_LOAD_access"]
+                                / (r[f"cpu{i}_instructions"] / r[f"cpu{i}_ipc"])
+                                for i in range(len(ipc_columns))
+                            ]
+                        ]
+                    )
+                ),
+                axis=1,
+            )
+
+            df["L2C_load_access_pkc_no"] = df.apply(
+                lambda r: (
+                    df[(df["prefetcher"] == "no") & (df["cores"] == r["cores"]) & (df["name"] == r["name"])][
+                        "L2C_load_access_pkc"
+                    ].iloc[0]
+                    if len(x := df[(df["prefetcher"] == "no") & (df["cores"] == r["cores"]) & (df["name"] == r["name"])]) > 0
+                    else None
+                ),
+                axis=1,
+            )
+
+            df["L2C_load_misses_pkc_hmean"] = df.apply(
+                lambda r: (
+                    hmean(
+                        [
+                            x if not np.isnan(x) else 0
+                            for x in [
+                                1000 * r[f"cpu{i}_L2C_LOAD_miss"]
+                                / (r[f"cpu{i}_instructions"] / r[f"cpu{i}_ipc"])
+                                for i in range(len(ipc_columns))
+                            ]
+                        ],
+                        ignore_nulls=True,
+                    )
+                ),
+                axis=1,
+            )
+
+            df["L2C_load_misses_pkc_gmean"] = df.apply(
+                lambda r: (
+                    gmean(
+                        [
+                            x if not np.isnan(x) else 0
+                            for x in [
+                                1000 * r[f"cpu{i}_L2C_LOAD_miss"]
+                                / (r[f"cpu{i}_instructions"] / r[f"cpu{i}_ipc"])
+                                for i in range(len(ipc_columns))
+                            ]
+                        ],
+                        ignore_nulls=True,
+                    )
+                ),
+                axis=1,
+            )
+
+            df["L2C_load_misses_pkc_hmean_no"] = df.apply(
+                lambda r: (
+                    df[(df["prefetcher"] == "no") & (df["cores"] == r["cores"]) & (df["name"] == r["name"])][
+                        "L2C_load_misses_pkc_hmean"
+                    ].iloc[0]
+                    if len(x := df[(df["prefetcher"] == "no") & (df["cores"] == r["cores"]) & (df["name"] == r["name"])]) > 0
+                    else None
+                ),
+                axis=1,
+            )
+
+            df["L2C_load_misses_pkc_gmean_no"] = df.apply(
+                lambda r: (
+                    df[(df["prefetcher"] == "no") & (df["cores"] == r["cores"]) & (df["name"] == r["name"])][
+                        "L2C_load_misses_pkc_gmean"
+                    ].iloc[0]
+                    if len(x := df[(df["prefetcher"] == "no") & (df["cores"] == r["cores"]) & (df["name"] == r["name"])]) > 0
+                    else None
+                ),
+                axis=1,
+            )
+
+            df["L2C_mean_hit_ratio"] = df.apply(
+                lambda r: (
+                    sum(
+                        r[[f"cpu{i}_L2C_hit_ratio" for i in range(len(ipc_columns))]]
+                        .dropna()
+                        .to_list()
+                    )
+                    / len(
+                        r[[f"cpu{i}_L2C_hit_ratio" for i in range(len(ipc_columns))]]
+                        .dropna()
+                        .to_list()
+                    )
+                    if len(
+                        r[[f"cpu{i}_L2C_hit_ratio" for i in range(len(ipc_columns))]]
+                        .dropna()
+                        .to_list()
+                    )
+                    > 0
+                    else None
+                ),
+                axis=1,
+            )
+
+            df["L2C_mean_hit_ratio_no"] = df.apply(
+                lambda r: (
+                    df[(df["prefetcher"] == "no") & (df["cores"] == r["cores"]) & (df["name"] == r["name"])][
+                        "L2C_mean_hit_ratio"
+                    ].iloc[0]
+                    if len(x := df[(df["prefetcher"] == "no") & (df["cores"] == r["cores"]) & (df["name"] == r["name"])]) > 0
+                    else None
+                ),
+                axis=1,
+            )
+
+            df["L2C_hit_ratio_variance"] = df.apply(
+                lambda r: (
+                    r[[f"cpu{i}_L2C_hit_ratio" for i in range(len(ipc_columns))]]
+                    .dropna()
+                    .var()
+                ),
+                axis=1,
+            )
+
+            df["L2C_hit_ratio_variance_no"] = df.apply(
+                lambda r: (
+                    df[(df["prefetcher"] == "no") & (df["cores"] == r["cores"]) & (df["name"] == r["name"])][
+                        "L2C_hit_ratio_variance"
+                    ].iloc[0]
+                    if len(x := df[(df["prefetcher"] == "no") & (df["cores"] == r["cores"]) & (df["name"] == r["name"])]) > 0
+                    else None
+                ),
+                axis=1,
+            )
+
+            df["L1D_mean_hit_ratio"] = df.apply(
+                lambda r: (
+                    sum(
+                        r[[f"cpu{i}_L1D_hit_ratio" for i in range(len(ipc_columns))]]
+                        .dropna()
+                        .to_list()
+                    )
+                    / len(
+                        r[[f"cpu{i}_L1D_hit_ratio" for i in range(len(ipc_columns))]]
+                        .dropna()
+                        .to_list()
+                    )
+                    if len(
+                        r[[f"cpu{i}_L1D_hit_ratio" for i in range(len(ipc_columns))]]
+                        .dropna()
+                        .to_list()
+                    )
+                    > 0
+                    else None
+                ),
+                axis=1,
+            )
+
+            df["L1D_mean_hit_ratio_no"] = df.apply(
+                lambda r: (
+                    df[(df["prefetcher"] == "no") & (df["cores"] == r["cores"]) & (df["name"] == r["name"])][
+                        "L1D_mean_hit_ratio"
+                    ].iloc[0]
+                    if len(x := df[(df["prefetcher"] == "no") & (df["cores"] == r["cores"]) & (df["name"] == r["name"])]) > 0
+                    else None
+                ),
+                axis=1,
+            )
+
+            df["L1D_hit_ratio_variance"] = df.apply(
+                lambda r: (
+                    r[[f"cpu{i}_L1D_hit_ratio" for i in range(len(ipc_columns))]]
+                    .dropna()
+                    .var()
+                ),
+                axis=1,
+            )
+
+            df["L1D_hit_ratio_variance_no"] = df.apply(
+                lambda r: (
+                    df[(df["prefetcher"] == "no") & (df["cores"] == r["cores"]) & (df["name"] == r["name"])][
+                        "L1D_hit_ratio_variance"
+                    ].iloc[0]
+                    if len(x := df[(df["prefetcher"] == "no") & (df["cores"] == r["cores"]) & (df["name"] == r["name"])]) > 0
+                    else None
+                ),
+                axis=1,
+            )
+
+            # df["ws_discriminator"] = df.apply(
+            #     lambda r: (
+            #         r["L2C_load_miss_amean_no"] * (1 - r["L2C_load_miss_normed_std_no"] * np.sqrt(r["cores"]))
+            #         if r["L2C_load_miss_amean_no"] is not None
+            #         and r["L2C_load_miss_normed_std_no"] is not None
+            #         else None
+            #     ),
+            #     axis=1,
+            # )
+
+            df["ws_discriminator"] = df.apply(
+                lambda r: (
+                    r["L2C_load_miss_amean_no"] * (1 - r["L2C_load_miss_normed_std_no"] * np.sqrt(r["cores"]))
+                    if r["L2C_load_miss_amean_no"] is not None
+                    and r["L2C_load_miss_normed_std_no"] is not None
+                    else None
+                ),
+                axis=1,
+            )
+
+            df["ws_discriminator3"] = df.apply(
+                lambda r: (
+                    r["L2C_load_miss_amean_no"] * (1 - r["L2C_load_miss_normed_std_no"] * np.sqrt(r["cores"] - 1))
+                    if r["L2C_load_miss_amean_no"] is not None
+                    and r["L2C_load_miss_normed_std_no"] is not None
+                    else None
+                ),
+                axis=1,
+            )
+
+            df["ws_discriminator4"] = df.apply(
+                lambda r: (
+                    r["L2C_load_miss_amean_no"] - r["L2C_load_miss_std"]
+                    if r["L2C_load_miss_amean_no"] is not None
+                    and r["L2C_load_miss_std"] is not None
+                    else None
+                ),
+                axis=1,
+            )
+
+            df["ws_discriminator5"] = df.apply(
+                lambda r: (
+                    r["L2C_load_miss_amean_no"] - r["L2C_load_miss_std"] / 2
+                    if r["L2C_load_miss_amean_no"] is not None
+                    and r["L2C_load_miss_std"] is not None
+                    else None
+                ),
+                axis=1,
+            )
+
+            df["ws_discriminator6"] = df.apply(
+                lambda r: (
+                    r["L2C_load_miss_amean_no"] - r["L2C_load_miss_std"] * 2
+                    if r["L2C_load_miss_amean_no"] is not None
+                    and r["L2C_load_miss_std"] is not None
+                    else None
+                ),
+                axis=1,
+            )
+
+            df["ws_discriminator7"] = df.apply(
+                lambda r: (
+                    r["L2C_load_miss_amean_no"] / r["L2C_load_miss_std"]
+                    if r["L2C_load_miss_amean_no"] is not None
+                    and r["L2C_load_miss_std"] is not None
+                    else None
+                ),
+                axis=1,
+            )
+
+            df["L2C_load_miss_deviation"] = df.apply(
+                lambda r: (
+                    (r[[f"cpu{i}_L2C_LOAD_miss" for i in range(len(ipc_columns))]] - r["L2C_load_miss_amean"]).abs()
+                    .dropna()
+                    .sum()
+                    if len(r[[f"cpu{i}_L2C_LOAD_miss" for i in range(len(ipc_columns))]].dropna().to_list()) > 0
+                    else None
+                ),
+                axis=1,
+            )
+
+            df["L2C_load_miss_deviation_no"] = df.apply(
+                lambda r: (
+                    df[(df["prefetcher"] == "no") & (df["cores"] == r["cores"]) & (df["name"] == r["name"])][
+                        "L2C_load_miss_deviation"
+                    ].iloc[0]
+                    if len(x := df[(df["prefetcher"] == "no") & (df["cores"] == r["cores"]) & (df["name"] == r["name"])]) > 0
+                    else None
+                ),
+                axis=1,
+            )
+
+            df["ws_discriminator2"] = df["L2C_load_miss_amean_no"] - (df["L2C_load_miss_deviation_no"] / df["cores"])
+
+        except:
+            print("Error calculating L2C total access variance")
+            print(df[[f"cpu{i}_L2C_PREFETCH_access" for i in range(len(ipc_columns))]])
+            raise
 
     try:
         df[f"L2C_total_puseful"] = df.apply(
@@ -548,11 +1299,11 @@ prefetcher_colors = {
     "no": "lightgray",
     "ip_stride": "darkgray",
     "bandit": "whitesmoke",
-    # "grw": "gray",
+    # "GRW": "gray",
     "bingo": "lightgray",
     "pythia": "white",
-    "srw": "whitesmoke",
-    "jav": "gray",
+    "GRW": "whitesmoke",
+    "JAV": "gray",
     "µmama": "black",
     "µmama-profiled": "darkgray",
     "µmama-fair": "gray",
@@ -562,11 +1313,11 @@ prefetcher_hatches = {
     "no": "",
     "ip_stride": "",
     "bandit": "",
-    # "grw": "",
+    # "GRW": "",
     "bingo": "//",
     "pythia": "\\",
-    "srw": "x",
-    "jav": "+",
+    "GRW": "x",
+    "JAV": "+",
     "µmama": "",
     "µmama-profiled": "*",
     "µmama-fair": "",
@@ -585,54 +1336,156 @@ def plot_config_stats(name, folder, df, sort_stem=False, norm_df=None):
 
         # Do any sorting, normalizing, etc.
         try:
-            stat_ser = df.set_index("name")[stat]
+            stat_df = df.set_index("name")[list(set(
+                [stat]
+                + (args.overlay_stat if args.overlay_stat else [])
+                + ([args.highlight_by[0]] if args.highlight_by else [])
+                + ([args.partition_by[0]] if args.partition_by else [])
+                + ([args.zero_by[0]] if args.zero_by else [])
+                + ([t[0] for t in args.threshold_by] if args.threshold_by else [])
+            ))]
         except KeyError:
             continue
 
-        if norm_df is not None:
-            stat_ser = (
-                df.set_index("name")[stat] / norm_df.set_index("name")[stat]
-            ).dropna()
+        if stat not in stat_df.columns or len(stat_df[stat]) == 0:
+            # print(f"Skipping {stat} for {name}!", stat_df.columns)
+            continue
 
-        stat_ser = stat_ser.dropna()
+        if norm_df is not None:
+            stat_df = (
+                df.set_index("name")[stat] / norm_df.set_index("name")[stat]
+            ).dropna().to_frame(name=stat)
+
+            if args.overlay_stat is not None:
+                for overlay_stat in args.overlay_stat:
+                    try:
+                        stat_df[overlay_stat] = df.set_index("name")[overlay_stat]
+                    except KeyError:
+                        print(f"Skipping overlay stat {overlay_stat} for {name}-{stat}!")
+
+            if args.highlight_by is not None:
+                stat_df[args.highlight_by[0]] = df.set_index("name")[args.highlight_by[0]]
+
+            if args.partition_by is not None:
+                stat_df[args.partition_by[0]] = df.set_index("name")[args.partition_by[0]]
+
+            if args.zero_by is not None:
+                stat_df[args.zero_by[0]] = df.set_index("name")[args.zero_by[0]]
+
+            if args.threshold_by is not None:
+                stat_df[[t[0] for t in args.threshold_by]] = df.set_index("name")[[t[0] for t in args.threshold_by]]
+
+        stat_df = stat_df.dropna()
+
+        if stat not in stat_df.columns or len(stat_df[stat]) == 0:
+            # print(f"Skipping {stat} for {name}!")
+            continue
+
+        if args.zero_by is not None:
+            zero_stat = args.zero_by[0]
+            zero_percent = float(args.zero_by[1])
+            if zero_stat not in stat_df.columns:
+                print(f"Zero stat {zero_stat} not found in dataframe!")
+                continue
+
+            # Get the top X% of the data based on the zero stat
+            threshold = stat_df[zero_stat].quantile(1 - zero_percent if zero_percent > 0 else -zero_percent)
+            stat_df[stat_df[zero_stat] >= threshold if zero_percent > 0 else stat_df[zero_stat] <= threshold] = 1 # TODO: not actually zero
+
+        if args.partition_by is not None:
+            partition_stat = args.partition_by[0]
+            partition_percent = float(args.partition_by[1])
+            if partition_stat not in stat_df.columns:
+                print(f"Partition stat {partition_stat} not found in dataframe!")
+                continue
+
+            # Get the top X% of the data based on the partition stat
+            threshold = stat_df[partition_stat].quantile(1 - partition_percent if partition_percent > 0 else -partition_percent)
+            stat_df = stat_df[stat_df[partition_stat] >= threshold if partition_percent > 0 else stat_df[partition_stat] <= threshold]
+            
+        if args.threshold_by is not None:
+            for threshold_stat, threshold in args.threshold_by:
+                threshold = float(threshold)
+                if threshold_stat not in stat_df.columns:
+                    print(f"Threshold stat {threshold_stat} not found in dataframe!")
+                    continue
+
+                # Filter the data based on the threshold
+                stat_df = stat_df[stat_df[threshold_stat] >= threshold if threshold > 0 else stat_df[threshold_stat] <= -threshold]
+
+        if len(stat_df[stat]) == 0:
+            print(f"Skipping {stat} for {name} due to no data after filtering!")
+            continue
+
+        if isinstance(stat_df, pd.Series):
+            stat_df = stat_df.to_frame(name=stat)
 
         if sort_stem:
-            stat_ser = stat_ser.sort_values()
+            stat_df = stat_df.sort_values(by=[stat], ascending=True)
 
-        if len(stat_ser) == 0:
-            print(f"Skipping {stat} for {name}!")
-            continue
+        # Dump the stats to a csv file as well
+        stat_df.to_csv(f"{folder}/{name}-{stat}.csv")
+
+        non_highlighted = None
+        highlighted = stat_df
+        if args.highlight_by is not None:
+            highlight_stat = args.highlight_by[0]
+            highlight_percent = float(args.highlight_by[1])
+            if highlight_stat not in stat_df.columns:
+                print(f"Highlight stat {highlight_stat} not found in dataframe!")
+                continue
+
+            # Get the top X% of the data based on the highlight stat
+            threshold = stat_df[highlight_stat].quantile(1 - highlight_percent if highlight_percent > 0 else -highlight_percent)
+            
+            non_highlighted = stat_df.copy()
+            highlighted = stat_df.copy()
+            non_highlighted[stat_df[highlight_stat] >= threshold if highlight_percent > 0 else stat_df[highlight_stat] <= threshold] = np.nan
+            highlighted[stat_df[highlight_stat] < threshold if highlight_percent > 0 else stat_df[highlight_stat] > threshold] = np.nan
 
         # Main plot and lines
         plt.gcf().clf()
         if not args.verbose_graphs:
-            plt.stem(
-                list(stat_ser),
-                "ko",
-                basefmt="k",
-                bottom=1 if norm_df is not None else 0,
-            )
+            try:
+                ax = plt.stem(
+                    list(highlighted[stat]),
+                    "ko",
+                    basefmt="k",
+                    bottom=1 if norm_df is not None else 0,
+                )
+            except:
+                print(highlighted)
+                raise
         else:
             plt.stem(
-                list(stat_ser.index),
-                list(stat_ser),
+                list(highlighted.index),
+                list(highlighted[stat]),
                 "ko",
                 basefmt="k",
                 bottom=1 if norm_df is not None else 0,
             )
             plt.xticks(fontsize=10, rotation=45, ha="right")
 
+        if non_highlighted is not None:
+            plt.stem(
+                list(non_highlighted[stat]),
+                "gray",
+                basefmt="k",
+                bottom=1 if norm_df is not None else 0,
+                label="Non-highlighted",
+            )
+
         plt.axhline(y=1 if norm_df is not None else 0, color="k")
         try:
-            # mean = gmean(stat_ser)  # geomean
-            mean = amean(stat_ser)
+            # mean = gmean(stat_df)  # geomean
+            mean = amean(stat_df[stat])
         except Exception as e:
             raise e
         plt.axhline(y=mean, color="r", linestyle="dashed", label="avg")
 
-        if (0.9 < min(stat_ser) < 0.95) and (1.1 < max(stat_ser) < 1.15):
+        if (0.9 < min(stat_df[stat]) < 0.95) and (1.1 < max(stat_df[stat]) < 1.15):
             plt.ylim(0.9, 1.15)
-        elif (0.7 < min(stat_ser) < 1) and (1.2 < max(stat_ser) < 1.75):
+        elif (0.7 < min(stat_df[stat]) < 1) and (1.2 < max(stat_df[stat]) < 1.75):
             plt.ylim(0.7, 1.65)
 
         if args.verbose_graphs:
@@ -656,14 +1509,14 @@ def plot_config_stats(name, folder, df, sort_stem=False, norm_df=None):
             text_location = (
                 (
                     1,
-                    mean + (max(stat_ser) - min(stat_ser)) / 100,
+                    mean + 5*(max(stat_df[stat]) - min(stat_df[stat])) / 100,
                     "left",
                     "baseline",
                 )
                 if (mean >= 1) or (not ("speedup" in stat) and mean >= 0)
                 else (
-                    len(stat_ser) - 1,
-                    mean - (max(stat_ser) - min(stat_ser)) / 100,
+                    len(stat_df[stat]) - 1,
+                    mean - 5*(max(stat_df[stat]) - min(stat_df[stat])) / 100,
                     "right",
                     "top",
                 )
@@ -689,6 +1542,26 @@ def plot_config_stats(name, folder, df, sort_stem=False, norm_df=None):
             plt.yscale("log")
 
         plt.grid(True)
+
+        # Add the overlay stats, if any
+        if args.overlay_stat is not None:
+            ax = plt.gca()
+            colors = ["r-", "g-", "b-", "c-", "m-"]
+            for i, overlay_stat in enumerate(args.overlay_stat):
+                try:
+                    overlay_stat_ser = stat_df[overlay_stat]
+                except KeyError:
+                    print(f"Skipping overlay stat {overlay_stat} for {name}-{stat}!")
+                    continue
+                twinx = ax.twinx()
+                twinx.spines.right.set_position(("outward", 60 * i))
+                p, = twinx.plot(
+                    list(overlay_stat_ser),
+                    colors[i % len(colors)],
+                    label=overlay_stat,
+                )
+                twinx.set_ylabel(overlay_stat)
+                twinx.yaxis.label.set_color(p.get_color())
 
         plt.tight_layout()
         plt.savefig(f"{folder}/{name}-{stat}.pdf")
@@ -903,8 +1776,8 @@ if __name__ == "__main__":
             "naive_ducb2_ws": "µmama",
             "naive_ducb2_ws_fair": "µmama-fair",
             "naive_ducb2_ws_profiled": "µmama-profiled",
-            "naive_ducb2_ws_no_jav": "srw",
-            "naive_ducb2_ws_no_grw": "jav",
+            "naive_ducb2_ws_no_jav": "GRW",
+            "naive_ducb2_ws_no_grw": "JAV",
             "scooby": "pythia",
         }
     )
@@ -912,12 +1785,38 @@ if __name__ == "__main__":
     df = compute_core_speedups(df)
     df = compute_system_metrics(df)
 
+    # Compute the correlation between our approximation metric and the actual speedup
+    for core_count in core_list:
+        try:
+            cconf_approx_df = pd.DataFrame(columns=["relative_speedup", "approximation"])
+            cconf_df = df[(df["cores"] == core_count) & (df["prefetcher"] == "no")]
+            if cconf_df.empty:
+                print(f"No data for {core_count} cores, skipping correlation calculation.")
+                continue
+            
+            for i in range(core_count):
+                cconf_approx_df = pd.concat([
+                        cconf_approx_df,
+                        cconf_df.rename(columns={
+                            f"cpu{i}_normed_speedup_over_self": "relative_speedup",
+                            f"cpu{i}_load_nonreuse_weight": "approximation"
+                        })[["relative_speedup", "approximation"]]
+                    ],
+                    ignore_index=True)
+
+            print(cconf_approx_df)
+            
+            print("Correlation coefficients:")
+            print(cconf_approx_df.corr())
+        except Exception as e:
+            print(f"Error calculating correlation for {core_count} cores.")
+
     # Log this processed information
     df.to_csv(args.out + "/processed.csv")
 
     # Restrict to common workloads for each of the core counts
     df_common = get_core_common_workloads(df, 1)
-    for i in [2, 4, 8]:
+    for i in core_list[1:]:
         df_common = pd.concat(
             [df_common, get_core_common_workloads(df, i)], ignore_index=True
         )
@@ -928,7 +1827,7 @@ if __name__ == "__main__":
             df["config"].astype(str) + "-" + df["prefetcher"].astype(str)
         )
 
-    for i in [1, 2, 4, 8]:
+    for i in core_list:
         if args.full_config:
             config_names = set(df[df["cores"] == i]["full_config"])
         else:
@@ -977,7 +1876,7 @@ if __name__ == "__main__":
             pool.starmap(
                 prefetcher_plots,
                 [
-                    (c, p) for c in [1, 2, 4, 8] 
+                    (c, p) for c in core_list
                     for p in (
                         df["full_config"] 
                         if args.full_config 

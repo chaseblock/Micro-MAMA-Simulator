@@ -36,7 +36,7 @@ def get_args():
 
 
 line_styles = ["-", "--", "-.", ":"]
-marker = "o"
+markers = ["o", '^', '*', 'x', '+']
 
 if __name__ == "__main__":
     args = get_args()
@@ -47,9 +47,12 @@ if __name__ == "__main__":
     if args.r:
         data = data - 1
 
-    data.plot(
-        style=line_styles, color="k", marker=marker, zorder=3
+    ax = data.plot(
+        style=line_styles, color="k", zorder=3
     )
+
+    for i, line in enumerate(ax.get_lines()):
+      line.set_marker(markers[i % len(markers)])
 
     if args.y:
         plt.ylabel(args.y)

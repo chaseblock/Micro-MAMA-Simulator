@@ -41,9 +41,12 @@ UM_2C_100S_2400_2=$SIM_DIR/umama_bandwidth_2c/het.2.2400_2.100S-2025-04-01-19163
 # Four-core
 BL_4C_100S_1866_1=$SIM_DIR/htc_sims/baselines_bandwidth_4c/het.4.1866_1.100S-2025-03-28-232415/outputs
 BL_4C_100S_1866_2=$SIM_DIR/htc_sims/baselines_bandwidth_4c/het.4.1866_2.100S-2025-03-28-232535/outputs
-BL_4C_100S_2400_1=$SIM_DIR/htc_sims/baselines_sensitivity_4c/het.4.2400_1.100S-2025-03-26-105821/outputs
-BL_4C_50S_2400_1=$SIM_DIR/htc_sims/baselines_sensitivity_4c/het.4.2400_1.50S-2025-03-26-110140/outputs
-BL_4C_0S_2400_1=$SIM_DIR/htc_sims/baselines_sensitivity_4c/het.4.2400_1.0S-2025-03-26-110456/outputs
+BL_4C_100S_2400_1=$SIM_DIR/htc_sims/baselines_sensitivity_4c/het.4.2400_1.100S-2025-06-15-170433/outputs
+BL_4C_50S_2400_1=$SIM_DIR/htc_sims/baselines_sensitivity_4c/het.4.2400_1.50S-2025-06-15-170523/outputs
+BL_4C_0S_2400_1=$SIM_DIR/htc_sims/baselines_sensitivity_4c/het.4.2400_1.0S-2025-06-15-170616/outputs
+#BL_4C_100S_2400_1=$SIM_DIR/htc_sims/baselines_sensitivity_4c/het.4.2400_1.100S-2025-03-26-105821/outputs
+#BL_4C_50S_2400_1=$SIM_DIR/htc_sims/baselines_sensitivity_4c/het.4.2400_1.50S-2025-03-26-110140/outputs
+#BL_4C_0S_2400_1=$SIM_DIR/htc_sims/baselines_sensitivity_4c/het.4.2400_1.0S-2025-03-26-110456/outputs
 BL_4C_100S_2400_2=$SIM_DIR/htc_sims/baselines_bandwidth_4c/het.4.2400_2.100S-2025-03-28-232255/outputs
 
 UM_4C_100S_1866_1=$SIM_DIR/fourcore_bandwidth_umama/het.4.1866_1.100S-2025-04-02-102047/outputs
@@ -109,9 +112,12 @@ UM_2C_FAIRNESS_BASE="$SIM_DIR/htc_sims/umama_fairness_base/het.2.2400_1.100S-202
 UM_4C_FAIRNESS_BASE="$SIM_DIR/htc_sims/umama_fairness_base/het.4.2400_1.100S-2025-04-03-182150/outputs"
 UM_8C_FAIRNESS_BASE="$SIM_DIR/htc_sims/umama_fairness_base/het.8.2400_1.100S-2025-04-03-182109/outputs"
 
-UM_2C_FAIRNESS="$SIM_DIR/htc_sims/umama_fairness/het.2.2400_1.100S-2025-04-02-220709/outputs"
-UM_4C_FAIRNESS="$SIM_DIR/htc_sims/umama_fairness/het.4.2400_1.100S-2025-04-02-220629/outputs"
-UM_8C_FAIRNESS="$SIM_DIR/htc_sims/umama_fairness/het.8.2400_1.100S-2025-04-02-220547/outputs"
+#UM_2C_FAIRNESS="$SIM_DIR/htc_sims/umama_fairness/het.2.2400_1.100S-2025-04-02-220709/outputs"
+#UM_4C_FAIRNESS="$SIM_DIR/htc_sims/umama_fairness/het.4.2400_1.100S-2025-04-02-220629/outputs"
+#UM_8C_FAIRNESS="$SIM_DIR/htc_sims/umama_fairness/het.8.2400_1.100S-2025-04-02-220547/outputs"
+
+UM_4C_FAIRNESS="sims/Micro25-camera/umama-fair-derivfix/het.4.2400_1.100S-2025-08-03-082851/outputs"
+UM_8C_FAIRNESS="sims/Micro25-camera/umama-fair-derivfix/het.8.2400_1.100S-2025-08-03-082838/outputs"
 
 UM_2C_FAIRNESS_EXTRAGRW="$SIM_DIR/umama_fairness_extragrw/het.2.2400_1.100S-2025-04-03-144858/outputs"
 UM_4C_FAIRNESS_EXTRAGRW="$SIM_DIR/umama_fairness_extragrw/het.4.2400_1.100S-2025-04-03-144838/outputs"
@@ -181,195 +187,195 @@ WLIST=
 WLIST="--use-wlist $RESULTS_DIR/wlist"
 
 
-# Process all of the (1,2,4,8)-core workloads @ 2400/1 for all possible sensitivities
-python $SCRIPT_DIR/collect_stats.py             \
-        -o $RESULTS_DIR/100S_2400_1.csv         \
-        $WLIST                                  \
-        --restrict-single-core $PROJ_DIR/sensitive      \
-        $BL_1C_2400_1 $UM_1C_2400_1             \
-        $BL_4C_100S_2400_1 $UM_4C_100S_2400_1   \
-        $BL_8C_100S_2400_1 $UM_8C_100S_2400_1
-python $SCRIPT_DIR/process_stats.py $RESULTS_DIR/100S_2400_1.csv --out $RESULTS_DIR/100S_2400_1 \
-        --dont-plot-no
-
-#python $SCRIPT_DIR/collect_stats.py         \
-#        -o $RESULTS_DIR/50S_2400_1.csv      \
-#        $BL_1C_2400_1 $UM_1C_2400_1         \
-#        $BL_4C_50S_2400_1 $UM_4C_50S_2400_1 \
-#        $BL_8C_50S_2400_1 $UM_8C_50S_2400_1
-#python $SCRIPT_DIR/process_stats.py $RESULTS_DIR/50S_2400_1.csv --out $RESULTS_DIR/50S_2400_1 \
+## Process all of the (1,2,4,8)-core workloads @ 2400/1 for all possible sensitivities
+#python $SCRIPT_DIR/collect_stats.py             \
+#        -o $RESULTS_DIR/100S_2400_1.csv         \
+#        $WLIST                                  \
+#        --restrict-single-core $PROJ_DIR/sensitive      \
+#        $BL_1C_2400_1 $UM_1C_2400_1             \
+#        $BL_4C_100S_2400_1 $UM_4C_100S_2400_1   \
+#        $BL_8C_100S_2400_1 $UM_8C_100S_2400_1
+#python $SCRIPT_DIR/process_stats.py $RESULTS_DIR/100S_2400_1.csv --out $RESULTS_DIR/100S_2400_1 \
 #        --dont-plot-no
 #
-#python $SCRIPT_DIR/collect_stats.py       \
-#        -o $RESULTS_DIR/0S_2400_1.csv     \
-#        --restrict-single-core $PROJ_DIR/unsensitive \
-#        $BL_1C_2400_1 $UM_1C_2400_1       \
-#        $BL_4C_0S_2400_1 $UM_4C_0S_2400_1 \
-#        $BL_8C_0S_2400_1 $UM_8C_0S_2400_1
-#python $SCRIPT_DIR/process_stats.py $RESULTS_DIR/0S_2400_1.csv --out $RESULTS_DIR/0S_2400_1 \
+##python $SCRIPT_DIR/collect_stats.py         \
+##        -o $RESULTS_DIR/50S_2400_1.csv      \
+##        $BL_1C_2400_1 $UM_1C_2400_1         \
+##        $BL_4C_50S_2400_1 $UM_4C_50S_2400_1 \
+##        $BL_8C_50S_2400_1 $UM_8C_50S_2400_1
+##python $SCRIPT_DIR/process_stats.py $RESULTS_DIR/50S_2400_1.csv --out $RESULTS_DIR/50S_2400_1 \
+##        --dont-plot-no
+##
+##python $SCRIPT_DIR/collect_stats.py       \
+##        -o $RESULTS_DIR/0S_2400_1.csv     \
+##        --restrict-single-core $PROJ_DIR/unsensitive \
+##        $BL_1C_2400_1 $UM_1C_2400_1       \
+##        $BL_4C_0S_2400_1 $UM_4C_0S_2400_1 \
+##        $BL_8C_0S_2400_1 $UM_8C_0S_2400_1
+##python $SCRIPT_DIR/process_stats.py $RESULTS_DIR/0S_2400_1.csv --out $RESULTS_DIR/0S_2400_1 \
+##        --dont-plot-no
+#
+## Process the workloads at each of the other bandwidth settings, only for 100% sensitive mixes
+#python $SCRIPT_DIR/collect_stats.py           \
+#        -o $RESULTS_DIR/100S_1866_1.csv       \
+#        $WLIST                                \
+#        --restrict-single-core $PROJ_DIR/sensitive \
+#        $BL_1C_1866_1 $UM_1C_1866_1           \
+#        $BL_4C_100S_1866_1 $UM_4C_100S_1866_1 \
+#        $BL_8C_100S_1866_1 $UM_8C_100S_1866_1
+#python $SCRIPT_DIR/process_stats.py $RESULTS_DIR/100S_1866_1.csv --out $RESULTS_DIR/100S_1866_1 \
 #        --dont-plot-no
-
-# Process the workloads at each of the other bandwidth settings, only for 100% sensitive mixes
-python $SCRIPT_DIR/collect_stats.py           \
-        -o $RESULTS_DIR/100S_1866_1.csv       \
-        $WLIST                                \
-        --restrict-single-core $PROJ_DIR/sensitive \
-        $BL_1C_1866_1 $UM_1C_1866_1           \
-        $BL_4C_100S_1866_1 $UM_4C_100S_1866_1 \
-        $BL_8C_100S_1866_1 $UM_8C_100S_1866_1
-python $SCRIPT_DIR/process_stats.py $RESULTS_DIR/100S_1866_1.csv --out $RESULTS_DIR/100S_1866_1 \
-        --dont-plot-no
-
-python $SCRIPT_DIR/collect_stats.py           \
-        -o $RESULTS_DIR/100S_1866_2.csv       \
-        $WLIST                                \
-        --restrict-single-core $PROJ_DIR/sensitive \
-        $BL_1C_1866_2 $UM_1C_1866_2           \
-        $BL_4C_100S_1866_2 $UM_4C_100S_1866_2 \
-        $BL_8C_100S_1866_2 $UM_8C_100S_1866_2
-python $SCRIPT_DIR/process_stats.py $RESULTS_DIR/100S_1866_2.csv --out $RESULTS_DIR/100S_1866_2 \
-        --dont-plot-no
-
-python $SCRIPT_DIR/collect_stats.py           \
-        -o $RESULTS_DIR/100S_2400_2.csv       \
-        $WLIST                                \
-        --restrict-single-core $PROJ_DIR/sensitive \
-        $BL_1C_2400_2 $UM_1C_2400_2           \
-        $BL_4C_100S_2400_2 $UM_4C_100S_2400_2 \
-        $BL_8C_100S_2400_2 $UM_8C_100S_2400_2
-python $SCRIPT_DIR/process_stats.py $RESULTS_DIR/100S_2400_2.csv --out $RESULTS_DIR/100S_2400_2 \
-        --dont-plot-no
-
-## Process the throttling data
-#python $SCRIPT_DIR/collect_stats.py     \
-#        -o $RESULTS_DIR/throttling.csv  \
-#        -x scooby_throttle              \
-#        -F $BL_4C_THROTTLE throttle     \
-#        -F $BL_8C_THROTTLE throttle     \
-#        -F $UM_4C_THROTTLE throttle     \
-#        -F $UM_8C_THROTTLE throttle     \
-#        $BL_1C_2400_1 $UM_1C_2400_1     \
-#        $BL_4C_100S_2400_1              \
-#        $BL_8C_100S_2400_1              \
-#        $UM_4C_100S_2400_1              \
-#        $UM_8C_100S_2400_1
-#python $SCRIPT_DIR/process_stats.py $RESULTS_DIR/throttling.csv --out $RESULTS_DIR/throttling \
-#        --plot-all --dont-plot-no -v
 #
-#python $SCRIPT_DIR/collect_stats.py     \
-#        -o $RESULTS_DIR/throttle_control.csv  \
-#        -x scooby_throttle              \
-#        -F $BL_4C_THROTTLE throttle     \
-#        -F $BL_8C_THROTTLE throttle     \
-#        -F $UM_4C_THROTTLE_CONTROL throttle_control \
-#        -F $UM_8C_THROTTLE_CONTROL throttle_control \
-#        $BL_1C_2400_1 $UM_1C_2400_1     \
-#        $BL_4C_100S_2400_1              \
-#        $BL_8C_100S_2400_1              \
-#        $UM_4C_100S_2400_1              \
-#        $UM_8C_100S_2400_1
-#python $SCRIPT_DIR/process_stats.py $RESULTS_DIR/throttle_control.csv --out $RESULTS_DIR/throttle_control \
-#        --plot-all --dont-plot-no -v
+#python $SCRIPT_DIR/collect_stats.py           \
+#        -o $RESULTS_DIR/100S_1866_2.csv       \
+#        $WLIST                                \
+#        --restrict-single-core $PROJ_DIR/sensitive \
+#        $BL_1C_1866_2 $UM_1C_1866_2           \
+#        $BL_4C_100S_1866_2 $UM_4C_100S_1866_2 \
+#        $BL_8C_100S_1866_2 $UM_8C_100S_1866_2
+#python $SCRIPT_DIR/process_stats.py $RESULTS_DIR/100S_1866_2.csv --out $RESULTS_DIR/100S_1866_2 \
+#        --dont-plot-no
 #
-#python $SCRIPT_DIR/collect_stats.py     \
-#        -o $RESULTS_DIR/throttle_nogrw.csv  \
-#        -x scooby_throttle              \
-#        -F $BL_4C_THROTTLE throttle     \
-#        -F $BL_8C_THROTTLE throttle     \
-#        -F $UM_4C_THROTTLE_NOGRW throttle_nogrw \
-#        -F $UM_8C_THROTTLE_NOGRW throttle_nogrw \
-#        $BL_1C_2400_1 $UM_1C_2400_1     \
-#        $BL_4C_100S_2400_1              \
-#        $BL_8C_100S_2400_1              \
-#        $UM_4C_100S_2400_1              \
-#        $UM_8C_100S_2400_1
-#python $SCRIPT_DIR/process_stats.py $RESULTS_DIR/throttle_nogrw.csv --out $RESULTS_DIR/throttle_nogrw \
-#        --plot-all --dont-plot-no -v
+#python $SCRIPT_DIR/collect_stats.py           \
+#        -o $RESULTS_DIR/100S_2400_2.csv       \
+#        $WLIST                                \
+#        --restrict-single-core $PROJ_DIR/sensitive \
+#        $BL_1C_2400_2 $UM_1C_2400_2           \
+#        $BL_4C_100S_2400_2 $UM_4C_100S_2400_2 \
+#        $BL_8C_100S_2400_2 $UM_8C_100S_2400_2
+#python $SCRIPT_DIR/process_stats.py $RESULTS_DIR/100S_2400_2.csv --out $RESULTS_DIR/100S_2400_2 \
+#        --dont-plot-no
 #
-#python $SCRIPT_DIR/collect_stats.py     \
-#        -o $RESULTS_DIR/throttle_localctx.csv  \
-#        -x scooby_throttle              \
-#        -F $BL_4C_THROTTLE throttle     \
-#        -F $BL_8C_THROTTLE throttle     \
-#        -F $UM_4C_THROTTLE_LOCALCTX throttle_localctx \
-#        -F $UM_8C_THROTTLE_LOCALCTX throttle_localctx \
-#        $BL_1C_2400_1 $UM_1C_2400_1     \
-#        $BL_4C_100S_2400_1              \
-#        $BL_8C_100S_2400_1              \
-#        $UM_4C_100S_2400_1              \
-#        $UM_8C_100S_2400_1
-#python $SCRIPT_DIR/process_stats.py $RESULTS_DIR/throttle_localctx.csv --out $RESULTS_DIR/throttle_localctx \
-#        --plot-all --dont-plot-no -v
+### Process the throttling data
+##python $SCRIPT_DIR/collect_stats.py     \
+##        -o $RESULTS_DIR/throttling.csv  \
+##        -x scooby_throttle              \
+##        -F $BL_4C_THROTTLE throttle     \
+##        -F $BL_8C_THROTTLE throttle     \
+##        -F $UM_4C_THROTTLE throttle     \
+##        -F $UM_8C_THROTTLE throttle     \
+##        $BL_1C_2400_1 $UM_1C_2400_1     \
+##        $BL_4C_100S_2400_1              \
+##        $BL_8C_100S_2400_1              \
+##        $UM_4C_100S_2400_1              \
+##        $UM_8C_100S_2400_1
+##python $SCRIPT_DIR/process_stats.py $RESULTS_DIR/throttling.csv --out $RESULTS_DIR/throttling \
+##        --plot-all --dont-plot-no -v
+##
+##python $SCRIPT_DIR/collect_stats.py     \
+##        -o $RESULTS_DIR/throttle_control.csv  \
+##        -x scooby_throttle              \
+##        -F $BL_4C_THROTTLE throttle     \
+##        -F $BL_8C_THROTTLE throttle     \
+##        -F $UM_4C_THROTTLE_CONTROL throttle_control \
+##        -F $UM_8C_THROTTLE_CONTROL throttle_control \
+##        $BL_1C_2400_1 $UM_1C_2400_1     \
+##        $BL_4C_100S_2400_1              \
+##        $BL_8C_100S_2400_1              \
+##        $UM_4C_100S_2400_1              \
+##        $UM_8C_100S_2400_1
+##python $SCRIPT_DIR/process_stats.py $RESULTS_DIR/throttle_control.csv --out $RESULTS_DIR/throttle_control \
+##        --plot-all --dont-plot-no -v
+##
+##python $SCRIPT_DIR/collect_stats.py     \
+##        -o $RESULTS_DIR/throttle_nogrw.csv  \
+##        -x scooby_throttle              \
+##        -F $BL_4C_THROTTLE throttle     \
+##        -F $BL_8C_THROTTLE throttle     \
+##        -F $UM_4C_THROTTLE_NOGRW throttle_nogrw \
+##        -F $UM_8C_THROTTLE_NOGRW throttle_nogrw \
+##        $BL_1C_2400_1 $UM_1C_2400_1     \
+##        $BL_4C_100S_2400_1              \
+##        $BL_8C_100S_2400_1              \
+##        $UM_4C_100S_2400_1              \
+##        $UM_8C_100S_2400_1
+##python $SCRIPT_DIR/process_stats.py $RESULTS_DIR/throttle_nogrw.csv --out $RESULTS_DIR/throttle_nogrw \
+##        --plot-all --dont-plot-no -v
+##
+##python $SCRIPT_DIR/collect_stats.py     \
+##        -o $RESULTS_DIR/throttle_localctx.csv  \
+##        -x scooby_throttle              \
+##        -F $BL_4C_THROTTLE throttle     \
+##        -F $BL_8C_THROTTLE throttle     \
+##        -F $UM_4C_THROTTLE_LOCALCTX throttle_localctx \
+##        -F $UM_8C_THROTTLE_LOCALCTX throttle_localctx \
+##        $BL_1C_2400_1 $UM_1C_2400_1     \
+##        $BL_4C_100S_2400_1              \
+##        $BL_8C_100S_2400_1              \
+##        $UM_4C_100S_2400_1              \
+##        $UM_8C_100S_2400_1
+##python $SCRIPT_DIR/process_stats.py $RESULTS_DIR/throttle_localctx.csv --out $RESULTS_DIR/throttle_localctx \
+##        --plot-all --dont-plot-no -v
+##
+##python $SCRIPT_DIR/collect_stats.py     \
+##        -o $RESULTS_DIR/throttle_no.csv  \
+##        -x scooby_throttle              \
+##        -F $BL_4C_THROTTLE throttle     \
+##        -F $BL_8C_THROTTLE throttle     \
+##        -F $BL_4C_THROTTLE_NO throttle  \
+##        -F $BL_8C_THROTTLE_NO throttle  \
+##        $BL_1C_2400_1 $UM_1C_2400_1     \
+##        $BL_4C_100S_2400_1              \
+##        $BL_8C_100S_2400_1              \
+##        $UM_4C_100S_2400_1              \
+##        $UM_8C_100S_2400_1
+##python $SCRIPT_DIR/process_stats.py $RESULTS_DIR/throttle_no.csv --out $RESULTS_DIR/throttle_no \
+##        --plot-all --dont-plot-no -v
+##
+##python $SCRIPT_DIR/collect_stats.py     \
+##        -o $RESULTS_DIR/throttle_20step.csv  \
+##        -x scooby_throttle              \
+##        -F $BL_4C_THROTTLE throttle     \
+##        -F $BL_8C_THROTTLE throttle     \
+##        -F $UM_4C_THROTTLE_LCTX_20STEP throttle_20step  \
+##        -F $UM_8C_THROTTLE_LCTX_20STEP throttle_20step  \
+##        $BL_1C_2400_1 $UM_1C_2400_1     \
+##        $BL_4C_100S_2400_1              \
+##        $BL_8C_100S_2400_1              \
+##        $UM_4C_100S_2400_1              \
+##        $UM_8C_100S_2400_1
+##python $SCRIPT_DIR/process_stats.py $RESULTS_DIR/throttle_20step.csv --out $RESULTS_DIR/throttle_20step \
+##        --plot-all --dont-plot-no -v
+##
+##python $SCRIPT_DIR/collect_stats.py     \
+##        -o $RESULTS_DIR/throttle_20step_nogrw.csv  \
+##        -x scooby_throttle              \
+##        -F $BL_4C_THROTTLE throttle     \
+##        -F $BL_8C_THROTTLE throttle     \
+##        -F $UM_4C_THROTTLE_LCTX_NOGRW_20STEP throttle_20step_nogrw  \
+##        -F $UM_8C_THROTTLE_LCTX_NOGRW_20STEP throttle_20step_nogrw  \
+##        $BL_1C_2400_1 $UM_1C_2400_1     \
+##        $BL_4C_100S_2400_1              \
+##        $BL_8C_100S_2400_1              \
+##        $UM_4C_100S_2400_1              \
+##        $UM_8C_100S_2400_1
+##python $SCRIPT_DIR/process_stats.py $RESULTS_DIR/throttle_20step_nogrw.csv --out $RESULTS_DIR/throttle_20step_nogrw \
+##        --plot-all --dont-plot-no -v
 #
+## Process the JAV cache scan
 #python $SCRIPT_DIR/collect_stats.py     \
-#        -o $RESULTS_DIR/throttle_no.csv  \
-#        -x scooby_throttle              \
-#        -F $BL_4C_THROTTLE throttle     \
-#        -F $BL_8C_THROTTLE throttle     \
-#        -F $BL_4C_THROTTLE_NO throttle  \
-#        -F $BL_8C_THROTTLE_NO throttle  \
-#        $BL_1C_2400_1 $UM_1C_2400_1     \
+#        -o $RESULTS_DIR/jav_scan.csv    \
+#        $WLIST                          \
+#        $BL_1C_2400_1                   \
 #        $BL_4C_100S_2400_1              \
-#        $BL_8C_100S_2400_1              \
-#        $UM_4C_100S_2400_1              \
-#        $UM_8C_100S_2400_1
-#python $SCRIPT_DIR/process_stats.py $RESULTS_DIR/throttle_no.csv --out $RESULTS_DIR/throttle_no \
-#        --plot-all --dont-plot-no -v
+#        $UM_4C_JAV_SCAN
+#python $SCRIPT_DIR/process_stats.py $RESULTS_DIR/jav_scan.csv --out $RESULTS_DIR/jav_scan --full-config
 #
-#python $SCRIPT_DIR/collect_stats.py     \
-#        -o $RESULTS_DIR/throttle_20step.csv  \
-#        -x scooby_throttle              \
-#        -F $BL_4C_THROTTLE throttle     \
-#        -F $BL_8C_THROTTLE throttle     \
-#        -F $UM_4C_THROTTLE_LCTX_20STEP throttle_20step  \
-#        -F $UM_8C_THROTTLE_LCTX_20STEP throttle_20step  \
-#        $BL_1C_2400_1 $UM_1C_2400_1     \
-#        $BL_4C_100S_2400_1              \
-#        $BL_8C_100S_2400_1              \
-#        $UM_4C_100S_2400_1              \
-#        $UM_8C_100S_2400_1
-#python $SCRIPT_DIR/process_stats.py $RESULTS_DIR/throttle_20step.csv --out $RESULTS_DIR/throttle_20step \
-#        --plot-all --dont-plot-no -v
-#
-#python $SCRIPT_DIR/collect_stats.py     \
-#        -o $RESULTS_DIR/throttle_20step_nogrw.csv  \
-#        -x scooby_throttle              \
-#        -F $BL_4C_THROTTLE throttle     \
-#        -F $BL_8C_THROTTLE throttle     \
-#        -F $UM_4C_THROTTLE_LCTX_NOGRW_20STEP throttle_20step_nogrw  \
-#        -F $UM_8C_THROTTLE_LCTX_NOGRW_20STEP throttle_20step_nogrw  \
-#        $BL_1C_2400_1 $UM_1C_2400_1     \
-#        $BL_4C_100S_2400_1              \
-#        $BL_8C_100S_2400_1              \
-#        $UM_4C_100S_2400_1              \
-#        $UM_8C_100S_2400_1
-#python $SCRIPT_DIR/process_stats.py $RESULTS_DIR/throttle_20step_nogrw.csv --out $RESULTS_DIR/throttle_20step_nogrw \
-#        --plot-all --dont-plot-no -v
-
-# Process the JAV cache scan
-python $SCRIPT_DIR/collect_stats.py     \
-        -o $RESULTS_DIR/jav_scan.csv    \
-        $WLIST                          \
-        $BL_1C_2400_1                   \
-        $BL_4C_100S_2400_1              \
-        $UM_4C_JAV_SCAN
-python $SCRIPT_DIR/process_stats.py $RESULTS_DIR/jav_scan.csv --out $RESULTS_DIR/jav_scan --full-config
-
-# Process the ablation data
-python $SCRIPT_DIR/collect_stats.py      \
-        -o $RESULTS_DIR/ablation.csv     \
-        $WLIST                           \
-        -x ip_stride                     \
-        -x scooby                        \
-        -x bingo                         \
-        -F $UM_8C_ABLATION_NO_GRW no_grw \
-        -F $UM_8C_ABLATION_NO_JAV no_jav \
-        -F $UM_8C_PERFECT profiled       \
-        $UM_8C_100S_2400_1               \
-        $BL_1C_2400_1                    \
-        $BL_8C_100S_2400_1
-python $SCRIPT_DIR/process_stats.py $RESULTS_DIR/ablation.csv --out $RESULTS_DIR/ablation \
-        --dont-plot-no --coreconfig-to-plot 8
+## Process the ablation data
+#python $SCRIPT_DIR/collect_stats.py      \
+#        -o $RESULTS_DIR/ablation.csv     \
+#        $WLIST                           \
+#        -x ip_stride                     \
+#        -x scooby                        \
+#        -x bingo                         \
+#        -F $UM_8C_ABLATION_NO_GRW no_grw \
+#        -F $UM_8C_ABLATION_NO_JAV no_jav \
+#        -F $UM_8C_PERFECT profiled       \
+#        $UM_8C_100S_2400_1               \
+#        $BL_1C_2400_1                    \
+#        $BL_8C_100S_2400_1
+#python $SCRIPT_DIR/process_stats.py $RESULTS_DIR/ablation.csv --out $RESULTS_DIR/ablation \
+#        --dont-plot-no --coreconfig-to-plot 8
 
 # Process the fairness data
 python $SCRIPT_DIR/collect_stats.py     \
@@ -386,95 +392,95 @@ python $SCRIPT_DIR/collect_stats.py     \
 python $SCRIPT_DIR/process_stats.py $RESULTS_DIR/fairness.csv --out $RESULTS_DIR/fairness \
         --coreconfig-to-plot 4 8
 
-#python $SCRIPT_DIR/collect_stats.py     \
-#        -x ip_stride                    \
-#        -o $RESULTS_DIR/fairness_base.csv    \
-#        -F $UM_4C_FAIRNESS_BASE fair_base         \
-#        -F $UM_8C_FAIRNESS_BASE fair_base         \
-#        $BL_1C_2400_1                   \
-#        $BL_4C_100S_2400_1              \
-#        $BL_8C_100S_2400_1              \
-#        $UM_4C_100S_2400_1              \
-#        $UM_8C_100S_2400_1
-#python $SCRIPT_DIR/process_stats.py $RESULTS_DIR/fairness_base.csv --out $RESULTS_DIR/fairness_base \
-#        --plot-all -v
+##python $SCRIPT_DIR/collect_stats.py     \
+##        -x ip_stride                    \
+##        -o $RESULTS_DIR/fairness_base.csv    \
+##        -F $UM_4C_FAIRNESS_BASE fair_base         \
+##        -F $UM_8C_FAIRNESS_BASE fair_base         \
+##        $BL_1C_2400_1                   \
+##        $BL_4C_100S_2400_1              \
+##        $BL_8C_100S_2400_1              \
+##        $UM_4C_100S_2400_1              \
+##        $UM_8C_100S_2400_1
+##python $SCRIPT_DIR/process_stats.py $RESULTS_DIR/fairness_base.csv --out $RESULTS_DIR/fairness_base \
+##        --plot-all -v
+##
+##python $SCRIPT_DIR/collect_stats.py     \
+##        -x ip_stride                    \
+##        -o $RESULTS_DIR/fairness_extragrw.csv    \
+##        -F $UM_4C_FAIRNESS_EXTRAGRW fair_exgrw         \
+##        -F $UM_8C_FAIRNESS_EXTRAGRW fair_exgrw         \
+##        $BL_1C_2400_1                   \
+##        $BL_4C_100S_2400_1              \
+##        $BL_8C_100S_2400_1              \
+##        $UM_4C_100S_2400_1              \
+##        $UM_8C_100S_2400_1
+##python $SCRIPT_DIR/process_stats.py $RESULTS_DIR/fairness_extragrw.csv --out $RESULTS_DIR/fairness_extragrw \
+##        --plot-all -v
+##
+##python $SCRIPT_DIR/collect_stats.py     \
+##        -x ip_stride                    \
+##        -o $RESULTS_DIR/fairness_nogrw.csv    \
+##        -F $UM_4C_FAIRNESS_NOGRW fair_nogrw         \
+##        -F $UM_8C_FAIRNESS_NOGRW fair_nogrw         \
+##        $BL_1C_2400_1                   \
+##        $BL_4C_100S_2400_1              \
+##        $BL_8C_100S_2400_1              \
+##        $UM_4C_100S_2400_1              \
+##        $UM_8C_100S_2400_1
+##python $SCRIPT_DIR/process_stats.py $RESULTS_DIR/fairness_nogrw.csv --out $RESULTS_DIR/fairness_nogrw \
+##        --plot-all -v
 #
-#python $SCRIPT_DIR/collect_stats.py     \
-#        -x ip_stride                    \
-#        -o $RESULTS_DIR/fairness_extragrw.csv    \
-#        -F $UM_4C_FAIRNESS_EXTRAGRW fair_exgrw         \
-#        -F $UM_8C_FAIRNESS_EXTRAGRW fair_exgrw         \
-#        $BL_1C_2400_1                   \
-#        $BL_4C_100S_2400_1              \
-#        $BL_8C_100S_2400_1              \
-#        $UM_4C_100S_2400_1              \
-#        $UM_8C_100S_2400_1
-#python $SCRIPT_DIR/process_stats.py $RESULTS_DIR/fairness_extragrw.csv --out $RESULTS_DIR/fairness_extragrw \
-#        --plot-all -v
+## Process the perfect-heuristic data
+##python $SCRIPT_DIR/collect_stats.py     \
+##        -o $RESULTS_DIR/perfect.csv     \
+##        -F $UM_4C_PERFECT perfect       \
+##        -F $UM_8C_PERFECT perfect       \
+##        $BL_1C_2400_1                   \
+##        $BL_4C_100S_2400_1              \
+##        $BL_8C_100S_2400_1              \
+##        $UM_4C_100S_2400_1              \
+##        $UM_8C_100S_2400_1
+##python $SCRIPT_DIR/process_stats.py $RESULTS_DIR/perfect.csv --out $RESULTS_DIR/perfect \
+##        --plot-all --dont-plot-no -v
+##
+##python $SCRIPT_DIR/collect_stats.py     \
+##        -o $RESULTS_DIR/perfect_betterweight.csv     \
+##        -F $UM_4C_PERFECT_BETTERWEIGHT perfect_betterweight       \
+##        -F $UM_8C_PERFECT_BETTERWEIGHT perfect_betterweight       \
+##        $BL_1C_2400_1                   \
+##        $BL_4C_100S_2400_1              \
+##        $BL_8C_100S_2400_1              \
+##        $UM_4C_100S_2400_1              \
+##        $UM_8C_100S_2400_1
+##python $SCRIPT_DIR/process_stats.py $RESULTS_DIR/perfect_betterweight.csv --out $RESULTS_DIR/perfect_betterweight \
+##        --plot-all --dont-plot-no -v
 #
+## Global-reward-only
 #python $SCRIPT_DIR/collect_stats.py     \
-#        -x ip_stride                    \
-#        -o $RESULTS_DIR/fairness_nogrw.csv    \
-#        -F $UM_4C_FAIRNESS_NOGRW fair_nogrw         \
-#        -F $UM_8C_FAIRNESS_NOGRW fair_nogrw         \
+#        -o $RESULTS_DIR/grw.csv         \
+#        -F $GRW_4C_100S_2400_1 grw      \
+#        -F $GRW_8C_100S_2400_1 grw      \
 #        $BL_1C_2400_1                   \
 #        $BL_4C_100S_2400_1              \
 #        $BL_8C_100S_2400_1              \
 #        $UM_4C_100S_2400_1              \
 #        $UM_8C_100S_2400_1
-#python $SCRIPT_DIR/process_stats.py $RESULTS_DIR/fairness_nogrw.csv --out $RESULTS_DIR/fairness_nogrw \
-#        --plot-all -v
-
-# Process the perfect-heuristic data
-#python $SCRIPT_DIR/collect_stats.py     \
-#        -o $RESULTS_DIR/perfect.csv     \
-#        -F $UM_4C_PERFECT perfect       \
-#        -F $UM_8C_PERFECT perfect       \
-#        $BL_1C_2400_1                   \
-#        $BL_4C_100S_2400_1              \
-#        $BL_8C_100S_2400_1              \
-#        $UM_4C_100S_2400_1              \
-#        $UM_8C_100S_2400_1
-#python $SCRIPT_DIR/process_stats.py $RESULTS_DIR/perfect.csv --out $RESULTS_DIR/perfect \
+#python $SCRIPT_DIR/process_stats.py $RESULTS_DIR/grw.csv --out $RESULTS_DIR/grw \
 #        --plot-all --dont-plot-no -v
 #
 #python $SCRIPT_DIR/collect_stats.py     \
-#        -o $RESULTS_DIR/perfect_betterweight.csv     \
-#        -F $UM_4C_PERFECT_BETTERWEIGHT perfect_betterweight       \
-#        -F $UM_8C_PERFECT_BETTERWEIGHT perfect_betterweight       \
+#        -o $RESULTS_DIR/umama_allgrw.csv         \
+#        $WLIST                          \
+#        -F $UM_GRW_4C grw      \
+#        -F $UM_GRW_8C grw      \
 #        $BL_1C_2400_1                   \
 #        $BL_4C_100S_2400_1              \
 #        $BL_8C_100S_2400_1              \
 #        $UM_4C_100S_2400_1              \
 #        $UM_8C_100S_2400_1
-#python $SCRIPT_DIR/process_stats.py $RESULTS_DIR/perfect_betterweight.csv --out $RESULTS_DIR/perfect_betterweight \
+#python $SCRIPT_DIR/process_stats.py $RESULTS_DIR/umama_allgrw.csv --out $RESULTS_DIR/umama_allgrw \
 #        --plot-all --dont-plot-no -v
-
-# Global-reward-only
-python $SCRIPT_DIR/collect_stats.py     \
-        -o $RESULTS_DIR/grw.csv         \
-        -F $GRW_4C_100S_2400_1 grw      \
-        -F $GRW_8C_100S_2400_1 grw      \
-        $BL_1C_2400_1                   \
-        $BL_4C_100S_2400_1              \
-        $BL_8C_100S_2400_1              \
-        $UM_4C_100S_2400_1              \
-        $UM_8C_100S_2400_1
-python $SCRIPT_DIR/process_stats.py $RESULTS_DIR/grw.csv --out $RESULTS_DIR/grw \
-        --plot-all --dont-plot-no -v
-
-python $SCRIPT_DIR/collect_stats.py     \
-        -o $RESULTS_DIR/umama_allgrw.csv         \
-        $WLIST                          \
-        -F $UM_GRW_4C grw      \
-        -F $UM_GRW_8C grw      \
-        $BL_1C_2400_1                   \
-        $BL_4C_100S_2400_1              \
-        $BL_8C_100S_2400_1              \
-        $UM_4C_100S_2400_1              \
-        $UM_8C_100S_2400_1
-python $SCRIPT_DIR/process_stats.py $RESULTS_DIR/umama_allgrw.csv --out $RESULTS_DIR/umama_allgrw \
-        --plot-all --dont-plot-no -v
 
 python $SCRIPT_DIR/collect_stats.py     \
         -o $RESULTS_DIR/pareto.csv      \

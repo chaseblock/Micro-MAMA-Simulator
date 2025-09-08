@@ -135,6 +135,12 @@ def get_args():
         help="Only report IPC for the first N instructions in each workload",
     )
 
+    parser.add_argument(
+        "--match-insts",
+        action="store_true",
+        help="Match the number of instructions in each workload. WARNING: this requires reading each file twice!",
+    )
+
     args = parser.parse_args()
 
     # assert not (args.gen_wlist and args.use_wlist)
@@ -147,7 +153,44 @@ def open_file(filename: str):
     else:
         return open(filename, "r")
 
-def read_file(filename: str, sc_restrict_list: list) -> dict:
+def first_pass(filename: str, sc_restrict_list: list, _max_insts = None) -> dict:
+    """
+    Read the file to determine the number of cores and the number of instructions that each core executed.
+
+    This is only used for the --match-insts option.
+    """
+
+    instruction_counts = {}
+    num_cpus = 0
+    cpus_completed = 0
+
+    split_filename = filename.split("/")[-1].split(":")
+    workload = split_filename[1].removesuffix(".gz").removesuffix(".out")
+
+    with open_file(filename) as f:
+        for line in f:
+            if m := trace_name_regex.match(line):
+                num_cpus += 1
+                instruction_counts[int(m["cpu"])] = 0
+            elif m := finished_stats_regex.match(line):
+                instruction_counts[int(m["cpu"])] = int(m["intrs"])
+                cpus_completed += 1
+                if cpus_completed == num_cpus:
+                    break
+
+    if sc_restrict_list is not None and num_cpus == 1:
+        if workload not in sc_restrict_list:
+            print(f"Skipping single-core workload {workload}: not in list")
+            raise Exception
+
+    return {
+        "name": workload,
+        "cores": num_cpus,
+        "instructions": instruction_counts,
+    }
+
+
+def read_file(filename: str, sc_restrict_list: list, max_insts = None) -> dict:
     """
     Read from the provided file and return a dictionary of statistics
     """
@@ -176,19 +219,27 @@ def read_file(filename: str, sc_restrict_list: list) -> dict:
             if m := trace_name_regex.match(line):
                 trace_names.append(m["name"])
                 num_cpus += 1
-            elif (args.max_insts is None) and (m := finished_stats_regex.match(line)):
+            elif (max_insts is None) and (m := finished_stats_regex.match(line)):
                 cpu_stats[int(m["cpu"])] = {
                     "instructions": m["intrs"],
                     "cycles": m["cycles"],
                     "ipc": m["ipc"],
                 }
-            elif (args.max_insts is not None) and (m := running_stats_regex.match(line)):
-                if (int(m["intrs"]) // 100000) * 100000 == args.max_insts:
-                    cpu_stats[int(m["cpu"])] = {
-                        "instructions": m["intrs"],
-                        "cycles": m["cycles"],
-                        "ipc": m["ipc"],
-                    }
+            elif (max_insts is not None) and (m := running_stats_regex.match(line)):
+                if isinstance(max_insts, dict):
+                    if int(m["intrs"]) <= max_insts[num_cpus][workload][int(m["cpu"])]:
+                        cpu_stats[int(m["cpu"])] = {
+                            "instructions": m["intrs"],
+                            "cycles": m["cycles"],
+                            "ipc": m["ipc"],
+                        }
+                elif isinstance(max_insts, int):
+                    if (int(m["intrs"]) // 100000) * 100000 == max_insts:
+                        cpu_stats[int(m["cpu"])] = {
+                            "instructions": m["intrs"],
+                            "cycles": m["cycles"],
+                            "ipc": m["ipc"],
+                        }
             elif m := cache_stats_regex.match(line):
                 cache_name = m["cache"].split("_")[-1]
                 cache_stats[
@@ -254,10 +305,12 @@ def read_file(filename: str, sc_restrict_list: list) -> dict:
     return rc
 
 
-def gather_results(dirs: list[str], named_dirs: list[tuple[str,str]], rename_list: list[tuple[str,str]]) -> pd.DataFrame:
+def gather_results(dirs: list[str], named_dirs: list[tuple[str,str]], rename_list: list[tuple[str,str]], pass1: bool = False, max_insts = None) -> pd.DataFrame:
     """
     Gather information from all workloads in the provided folders,
     then put them all into a dataframe object.
+
+    max_insts is either an int or a dictionary mapping specific workloads/cores to instruction counts.
     """
 
     if args.restrict_single_core is not None:
@@ -270,10 +323,12 @@ def gather_results(dirs: list[str], named_dirs: list[tuple[str,str]], rename_lis
 
     workload_stats = []
 
+    read_function = first_pass if pass1 else read_file
+
     for folder in dirs:
         for filename in [x for x in os.listdir(folder) if (x.endswith(".out") or x.endswith(".out.gz"))]:
             try:
-                workload_stats.append(read_file(folder + "/" + filename, sc_restrict_list))
+                workload_stats.append(read_function(folder + "/" + filename, sc_restrict_list, max_insts))
             except Exception as e:
                 print(f"Skipping file {filename}. Error below:")
                 print(e)
@@ -282,8 +337,9 @@ def gather_results(dirs: list[str], named_dirs: list[tuple[str,str]], rename_lis
     for folder, name in named_dirs:
         for filename in [x for x in os.listdir(folder) if (x.endswith(".out") or x.endswith(".out.gz"))]:
             try:
-                rc = read_file(folder + "/" + filename, sc_restrict_list)
-                rc["prefetcher"] += "_" + name
+                rc = read_function(folder + "/" + filename, sc_restrict_list, max_insts)
+                if not pass1:
+                    rc["prefetcher"] += "_" + name
                 workload_stats.append(rc)
             except Exception as e:
                 print(f"Skipping file {filename}. Error below:")
@@ -293,8 +349,9 @@ def gather_results(dirs: list[str], named_dirs: list[tuple[str,str]], rename_lis
     for folder, name in rename_list:
         for filename in [x for x in os.listdir(folder) if (x.endswith(".out") or x.endswith(".out.gz"))]:
             try:
-                rc = read_file(folder + "/" + filename, sc_restrict_list)
-                rc["prefetcher"] = name
+                rc = read_function(folder + "/" + filename, sc_restrict_list, max_insts)
+                if not pass1:
+                    rc["prefetcher"] = name
                 workload_stats.append(rc)
             except Exception as e:
                 print(f"Skipping file {filename}. Error below:")
@@ -309,7 +366,28 @@ def gather_results(dirs: list[str], named_dirs: list[tuple[str,str]], rename_lis
             x for x in workload_stats if x["prefetcher"] not in args.exclude
         ]
 
-    return pd.DataFrame(workload_stats)
+    if not pass1:
+        return pd.DataFrame(workload_stats)
+
+    # First pass needs to process the files to figure out what the instruction counts are
+    workload_instruction_counts = {}
+    for stats in workload_stats:
+        cores = stats["cores"]
+        name = stats["name"]
+        if cores not in workload_instruction_counts:
+            workload_instruction_counts[cores] = {}
+        
+        if name not in workload_instruction_counts[cores]:
+            workload_instruction_counts[cores][name] = stats["instructions"]
+        else:
+            # Take the minimum
+            for cpu in stats["instructions"]:
+                workload_instruction_counts[cores][name][cpu] = min(
+                    workload_instruction_counts[cores][name][cpu],
+                    stats["instructions"][cpu],
+                )
+    
+    return workload_instruction_counts
 
 
 if __name__ == "__main__":
@@ -324,7 +402,20 @@ if __name__ == "__main__":
     if args.rename_all is None:
         args.rename_all = []
 
-    df = gather_results(args.folder, args.named_folder, args.rename_all)
+    max_insts = args.max_insts
+
+    if args.match_insts:
+        # First pass to gather instruction counts
+        print("First pass to gather instruction counts...")
+        max_insts = gather_results(
+            args.folder,
+            args.named_folder,
+            args.rename_all,
+            pass1=True
+        )
+        print("First pass complete.")
+
+    df = gather_results(args.folder, args.named_folder, args.rename_all, max_insts=max_insts)
 
     if args.use_wlist:
         with open(args.use_wlist, "r") as f:

@@ -6,7 +6,7 @@ MICRO_SCRIPT_DIR=$( cd -- "$( dirname -- "${BASH_SOURCE[0]}" )" &> /dev/null && 
 SCRIPT_DIR=$MICRO_SCRIPT_DIR/..
 PROJ_DIR=$SCRIPT_DIR/..
 SIM_DIR=$PROJ_DIR/sims/Micro25
-RESULTS_DIR=$PROJ_DIR/generated_results
+RESULTS_DIR=$PROJ_DIR/generated_results_revision
 
 ############################################
 ### Locations of all of the result files ###
@@ -146,37 +146,37 @@ WLIST=
 # Generate the wlist to use for all experiments.
 # Comment out the next few lines if you do not
 # want to use a common wlist.
-#python $SCRIPT_DIR/collect_stats.py                     \
-#        -o $RESULTS_DIR/wlist_tmp.csv                   \
-#        --restrict-single-core $PROJ_DIR/sensitive      \
-#        $BL_1C_2400_1 $UM_1C_2400_1                     \
-#        $BL_4C_100S_2400_1 $UM_4C_100S_2400_1           \
-#        $BL_8C_100S_2400_1 $UM_8C_100S_2400_1           \
-#        -F $UM_8C_ABLATION_NO_GRW no_grw                \
-#        -F $UM_8C_ABLATION_NO_JAV no_jav                \
-#        -F $UM_8C_PERFECT profiled                      \
-#        -F $BL_1C_1866_1 1866_1                         \
-#        -F $UM_1C_1866_1 1866_1                         \
-#        -F $BL_4C_100S_1866_1 1866_1                    \
-#        -F $UM_4C_100S_1866_1 1866_1                    \
-#        -F $BL_8C_100S_1866_1 1866_1                    \
-#        -F $UM_8C_100S_1866_1 1866_1                    \
-#        -F $BL_1C_1866_2 1866_2                         \
-#        -F $UM_1C_1866_2 1866_2                         \
-#        -F $BL_4C_100S_1866_2 1866_2                    \
-#        -F $UM_4C_100S_1866_2 1866_2                    \
-#        -F $BL_8C_100S_1866_2 1866_2                    \
-#        -F $UM_8C_100S_1866_2 1866_2                    \
-#        -F $BL_1C_2400_2 2400_2                         \
-#        -F $UM_1C_2400_2 2400_2                         \
-#        -F $BL_4C_100S_2400_2 2400_2                    \
-#        -F $UM_4C_100S_2400_2 2400_2                    \
-#        -F $BL_8C_100S_2400_2 2400_2                    \
-#        -F $UM_8C_100S_2400_2 2400_2                    \
-#        -F $UM_4C_FAIRNESS fair                         \
-#        -F $UM_8C_FAIRNESS fair                         \
-#        --gen-wlist
-#mv wlist "$RESULTS_DIR/wlist"
+python $SCRIPT_DIR/collect_stats.py                     \
+        -o $RESULTS_DIR/wlist_tmp.csv                   \
+        --restrict-single-core $PROJ_DIR/sensitive      \
+        $BL_1C_2400_1 $UM_1C_2400_1                     \
+        $BL_4C_100S_2400_1 $UM_4C_100S_2400_1           \
+        $BL_8C_100S_2400_1 $UM_8C_100S_2400_1           \
+        -F $UM_8C_ABLATION_NO_GRW no_grw                \
+        -F $UM_8C_ABLATION_NO_JAV no_jav                \
+        -F $UM_8C_PERFECT profiled                      \
+        -F $BL_1C_1866_1 1866_1                         \
+        -F $UM_1C_1866_1 1866_1                         \
+        -F $BL_4C_100S_1866_1 1866_1                    \
+        -F $UM_4C_100S_1866_1 1866_1                    \
+        -F $BL_8C_100S_1866_1 1866_1                    \
+        -F $UM_8C_100S_1866_1 1866_1                    \
+        -F $BL_1C_1866_2 1866_2                         \
+        -F $UM_1C_1866_2 1866_2                         \
+        -F $BL_4C_100S_1866_2 1866_2                    \
+        -F $UM_4C_100S_1866_2 1866_2                    \
+        -F $BL_8C_100S_1866_2 1866_2                    \
+        -F $UM_8C_100S_1866_2 1866_2                    \
+        -F $BL_1C_2400_2 2400_2                         \
+        -F $UM_1C_2400_2 2400_2                         \
+        -F $BL_4C_100S_2400_2 2400_2                    \
+        -F $UM_4C_100S_2400_2 2400_2                    \
+        -F $BL_8C_100S_2400_2 2400_2                    \
+        -F $UM_8C_100S_2400_2 2400_2                    \
+        -F $UM_4C_FAIRNESS fair                         \
+        -F $UM_8C_FAIRNESS fair                         \
+        --gen-wlist
+mv wlist "$RESULTS_DIR/wlist"
 
 WLIST="--use-wlist $RESULTS_DIR/wlist"
 
@@ -192,22 +192,24 @@ python $SCRIPT_DIR/collect_stats.py             \
 python $SCRIPT_DIR/process_stats.py $RESULTS_DIR/100S_2400_1.csv --out $RESULTS_DIR/100S_2400_1 \
         --dont-plot-no
 
-#python $SCRIPT_DIR/collect_stats.py         \
-#        -o $RESULTS_DIR/50S_2400_1.csv      \
-#        $BL_1C_2400_1 $UM_1C_2400_1         \
-#        $BL_4C_50S_2400_1 $UM_4C_50S_2400_1 \
-#        $BL_8C_50S_2400_1 $UM_8C_50S_2400_1
-#python $SCRIPT_DIR/process_stats.py $RESULTS_DIR/50S_2400_1.csv --out $RESULTS_DIR/50S_2400_1 \
-#        --dont-plot-no
-#
-#python $SCRIPT_DIR/collect_stats.py       \
-#        -o $RESULTS_DIR/0S_2400_1.csv     \
-#        --restrict-single-core $PROJ_DIR/unsensitive \
-#        $BL_1C_2400_1 $UM_1C_2400_1       \
-#        $BL_4C_0S_2400_1 $UM_4C_0S_2400_1 \
-#        $BL_8C_0S_2400_1 $UM_8C_0S_2400_1
-#python $SCRIPT_DIR/process_stats.py $RESULTS_DIR/0S_2400_1.csv --out $RESULTS_DIR/0S_2400_1 \
-#        --dont-plot-no
+python $SCRIPT_DIR/collect_stats.py         \
+        -o $RESULTS_DIR/50S_2400_1.csv      \
+	$WLIST                              \
+        $BL_1C_2400_1 $UM_1C_2400_1         \
+        $BL_4C_50S_2400_1 $UM_4C_50S_2400_1 \
+        $BL_8C_50S_2400_1 $UM_8C_50S_2400_1
+python $SCRIPT_DIR/process_stats.py $RESULTS_DIR/50S_2400_1.csv --out $RESULTS_DIR/50S_2400_1 \
+        --dont-plot-no
+
+python $SCRIPT_DIR/collect_stats.py       \
+        -o $RESULTS_DIR/0S_2400_1.csv     \
+	$WLIST                            \
+        --restrict-single-core $PROJ_DIR/unsensitive \
+        $BL_1C_2400_1 $UM_1C_2400_1       \
+        $BL_4C_0S_2400_1 $UM_4C_0S_2400_1 \
+        $BL_8C_0S_2400_1 $UM_8C_0S_2400_1
+python $SCRIPT_DIR/process_stats.py $RESULTS_DIR/0S_2400_1.csv --out $RESULTS_DIR/0S_2400_1 \
+        --dont-plot-no
 
 # Process the workloads at each of the other bandwidth settings, only for 100% sensitive mixes
 python $SCRIPT_DIR/collect_stats.py           \

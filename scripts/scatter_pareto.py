@@ -5,15 +5,15 @@ plt.rcParams["font.size"] = 28
 
 # (weighted speedup, unfairness)
 datapoints = {
-    "µmama-WS": [2.927265, 3.706861, "b", (0, 0)],
-    "µmama-HS": [2.795707, 2.589530, "b", (0, 0)],
-    "µmama-25": [2.896119, 3.216002, "b", (0, -.05)],
-    "µmama-50": [2.880977, 3.200716, "b", (-.055, 0)],
-    "µmama-75": [2.873000, 2.993598, "b", (0, 0)],
-    "µmama-GM": [2.889281, 3.185880, "b", (0, 0)],
-    "pythia":   [2.857016, 2.758723, "r", (0, 0)],
-    "bingo":    [2.769561, 3.680592, "g", (0, 0)],
-    "bandit":   [2.868076, 3.438425, "k", (0, 0)],
+    "µmama-WS": [2.913479, 3.823848, "b", (0, 0)],
+    "µmama-HS": [2.788052, 2.589697, "b", (0, 0)],
+    "µmama-25": [2.888561, 3.351193, "b", (0, -.05)],
+    "µmama-50": [2.868232, 3.353248, "b", (-.055, 0)],
+    "µmama-75": [2.856144, 3.081236, "b", (0, 0)],
+    "µmama-GM": [2.880289, 3.348553, "b", (0, 0.05)],
+    "pythia":   [2.837717, 2.878991, "r", (0, 0)],
+    "bingo":    [2.756200, 3.896647, "g", (0, 0)],
+    "bandit":   [2.860203, 3.583454, "k", (0, 0)],
 }
 
 # Convert the data points to fairness, rather than unfairness
@@ -42,8 +42,8 @@ for dp in datapoints:
         zorder=4,
     )
 
-ax.set_ylabel("1-Unfairness (Higher is better)")
-ax.set_xlabel("Weighted Speedup (Higher is better)")
+ax.set_ylabel("1-Unfairness (Higher is fairer)")
+ax.set_xlabel("Weighted Speedup (Higher is faster)")
 
 # Find the frontier
 sorted_points = reversed(sorted(datapoints, key=lambda k: datapoints[k][0]))
