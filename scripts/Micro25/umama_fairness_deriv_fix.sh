@@ -27,7 +27,6 @@ SCRIPT_DIR=$( cd -- "$( dirname -- "${BASH_SOURCE[0]}" )" &> /dev/null && pwd )
 
 PARAM_SCAN=""
 PARAM_SCAN+=" -P def.hmean_deriv_fix=true"
-PARAM_SCAN+=" -P def.conditional_global_threshold=0.4,0.5,0.6,0.7,0.8,0.9,1"
 
 # This will be called later as a macro
 # Append additional argument to the call
@@ -62,9 +61,9 @@ INSTRS=250000000
 source $SCRIPT_DIR/ns_fairness_params.sh
 
 # The prefetchers that we want to evaluate
-#PREFETCHERS=$NS_PARAMS_8C
-#NAME=het.8.2400_1.100S
-#run_sim -t tlists/sensitivity_scans/hetmix_1S_8C.tlist $CONF_8CORE $MEM_CONFIG
+PREFETCHERS=$NS_PARAMS_8C
+NAME=het.8.2400_1.100S
+run_sim -t tlists/sensitivity_scans/hetmix_1S_8C.tlist $CONF_8CORE $MEM_CONFIG
 
 # The prefetchers that we want to evaluate
 #PREFETCHERS=$NS_PARAMS_4C

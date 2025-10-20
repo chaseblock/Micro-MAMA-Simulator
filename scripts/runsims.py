@@ -477,14 +477,6 @@ def create_condor_jobfile(
 
     initial_memory_mb = max(512 * num_sim_cpus, 1024)
     excluded_machines = [
-        "iacoma201.cs.illinois.edu",
-        "iacoma202.cs.illinois.edu",
-        "iacoma203.cs.illinois.edu",
-        "iacoma204.cs.illinois.edu",
-        "iacoma205.cs.illinois.edu",
-        "iacoma206.cs.illinois.edu",
-        "iacoma207.cs.illinois.edu",
-        "iacoma208.cs.illinois.edu",
     ]
     excluded_machines = " && ".join(
         ['(Machine != "' + machine + '")' for machine in excluded_machines]
@@ -778,15 +770,7 @@ if __name__ == "__main__":
             os.chdir(sim_root)
             if args.condor:
                 hostname = socket.gethostname()
-
-                if 'iacoma' in hostname:
-                    rc = subprocess.run(
-                        "condor_submit -name iacoma200-sched -pool iacoma200-sched jobfile.submit".split(
-                            " "
-                        )
-                    )
-                else:
-                    rc = subprocess.run("condor_submit jobfile.submit".split(" "))
+                rc = subprocess.run("condor_submit jobfile.submit".split(" "))
 
                 if rc.returncode != 0:
                     raise Exception("!ERROR! Could not submit condor jobs!")

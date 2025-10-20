@@ -26,13 +26,11 @@ BASE_CONFIG=champsim_config.json
 SCRIPT_DIR=$( cd -- "$( dirname -- "${BASH_SOURCE[0]}" )" &> /dev/null && pwd )
 
 # The prefetchers that we want to evaluate
-source $SCRIPT_DIR/ns_params_jav_scan.sh
-PREFETCHERS=$NS_PARAMS_4C
-echo $PREFETCHERS
+source $SCRIPT_DIR/ns_params.sh
 
 PARAM_SCAN=""
-PARAM_SCAN+=" -P def.ns_global_buf_size=32,48,64"
-#PARAM_SCAN+=" -P def.ns_global_buf_size=8"
+PARAM_SCAN+=" -P def.ns_global_buf_size=1,2,4,8,16,32,48,64"
+PARAM_SCAN+=" -P def.arbit_exploration_bonus=0.25,0.35"
 
 # This will be called later as a macro
 # Append additional argument to the call
@@ -55,11 +53,8 @@ LLC_CONFIG=" -P LLC.sets=8192 -P LLC.ways=10 -P LLC.max_tag_check=12 -P LLC.max_
 MEM_CONFIG=" -P physical_memory.data_rate=2400 -P physical_memory.channels=1 -P physical_memory.tRP=18 -P physical_memory.tRCD=18 -P physical_memory.tCAS=18 -P physical_memory.tRAS=38"
 
 CONF_1CORE=" $L1D_CONFIG $L2C_CONFIG $LLC_CONFIG $MEM_CONFIG -P num_cores=1"
-CONF_2CORE=" $L1D_CONFIG $L2C_CONFIG $LLC_CONFIG $MEM_CONFIG -P num_cores=2"
 CONF_4CORE=" $L1D_CONFIG $L2C_CONFIG $LLC_CONFIG $MEM_CONFIG -P num_cores=4"
 CONF_8CORE=" $L1D_CONFIG $L2C_CONFIG $LLC_CONFIG $MEM_CONFIG -P num_cores=8"
-CONF_16CORE="$L1D_CONFIG $L2C_CONFIG $LLC_CONFIG $MEM_CONFIG -P num_cores=16"
-CONF_32CORE="$L1D_CONFIG $L2C_CONFIG $LLC_CONFIG $MEM_CONFIG -P num_cores=32"
 
 #### Single core measurements ####
 WARMUP=1000000
@@ -68,6 +63,13 @@ INSTRS=250000000
 # All the traces that we have
 
 #### Run all of the heterogeneous workloads ####
+NAME=het.8
+PREFETCHERS=$NS_PARAMS_8C
+echo $PREFETCHERS
+run_sim -t tlists/sensitivity_scans/hetmix_1S_8C.tlist $CONF_8CORE
+
 NAME=het.4
-run_sim -t tlists/sensitivity_scans/hetmix_1S_4C.tlist  $CONF_4CORE
+PREFETCHERS=$NS_PARAMS_4C
+echo $PREFETCHERS
+run_sim -t tlists/sensitivity_scans/hetmix_1S_4C.tlist $CONF_4CORE
 

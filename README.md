@@ -1,85 +1,58 @@
-# ChampSim
+# Micro-MAMA
 
-![GitHub](https://img.shields.io/github/license/ChampSim/ChampSim)
-![GitHub Workflow Status](https://img.shields.io/github/actions/workflow/status/ChampSim/ChampSim/test.yml)
-![GitHub forks](https://img.shields.io/github/forks/ChampSim/ChampSim)
-[![Coverage Status](https://coveralls.io/repos/github/ChampSim/ChampSim/badge.svg?branch=develop)](https://coveralls.io/github/ChampSim/ChampSim?branch=develop)
+This repo contains the source code used in the paper *Micro-MAMA: Multi-Agent Reinforcement Learning for Multicore Prefetching* (Micro '25). The simulator is a fork of the [Champsim simulator](https://github.com/ChampSim/ChampSim). As part of this code, we also include the code for *Micro-Armed Bandit* (Micro '23), updated to a newer version of Champsim. Additionally, we port a few prefetchers from [Pythia's release](https://github.com/CMU-SAFARI/Pythia) to this newer version of Champsim as well.
 
-ChampSim is a trace-based simulator for a microarchitecture study. If you have questions about how to use ChampSim, we encourage you to search the threads in the Discussions tab or start your own thread. If you are aware of a bug or have a feature request, open a new Issue.
+## Using Micro-MAMA
 
-# Using ChampSim
+The code and the use of the code is not currently very well documented. This is a TO-DO for us, but in the meantime, the below should hopefully provide some direction. Please feel free to reach out with any questions.
 
-ChampSim is the result of academic research. To support its continued growth, please cite our work when you publish results that use ChampSim by clicking "Cite this Repository" in the sidebar.
+The Micro-MAMA prefetcher system is implemented in the `prefetcher/naive_sampling` folder (and the Micro-MAMA system is called both `umama` and `naive sampling` throughout this codebase).
+This follows the trend set by Pythia of naming the paper something different than what the prefetcher is called in the code :).
 
-# Download dependencies
+To provide some ease in launching simulations with different hyperparameters, you can use the `scripts/runsims.py` script. This allows for specifying non-default parameters to use, and also allows for launching several simulations with different parameters. During the course of this work, we primarily ran simulations on clusters using the [HTCondor](https://htcondor.org/) system, so this mode is what has been tested the most. Other modes of operation (local multiprocessing, slurm, or direct ssh) are not as well tested.
 
-ChampSim uses [vcpkg](https://vcpkg.io) to manage its dependencies. In this repository, vcpkg is included as a submodule. You can download the dependencies with
+To see examples of how these scripts can be used, please see the `scripts/Micro25` folder, which contains many batch scripts used for launching the experiments referenced in our Micro 2025 paper.
+
+Most of the rest of the scripts in the `scripts` directory are intended for analyzing the performance characteristics of Micro-MAMA or Bandit. 
+
+## Citing this work
+
+If you are only interested in using the [Champsim simulator](https://github.com/ChampSim/ChampSim), please use their most recent version and cite them appropriately.
+
+If you use the Micro-MAMA or Micro-Armed Bandit in your work, please consider using one or both of the following citations, as appropriate. If you use our ports of Pythia or Bingo to this updated version of Champsim, please make sure to cite [Pythia](https://github.com/CMU-SAFARI/Pythia), from which we adapted the bulk of this code (and of course, please cite Bingo too). 
+
 ```
-git submodule update --init
-vcpkg/bootstrap-vcpkg.sh
-vcpkg/vcpkg install
-```
+@inproceedings{10.1145/3725843.3756096,
+    author = {Block, Charles and Gerogiannis, Gerasimos and Torrellas, Josep},
+    title = {Micro-MAMA: Multi-Agent Reinforcement Learning for Multicore Prefetching},
+    year = {2025},
+    isbn = {9798400715730},
+    publisher = {Association for Computing Machinery},
+    address = {New York, NY, USA},
+    url = {https://doi.org/10.1145/3725843.3756096},
+    doi = {10.1145/3725843.3756096},
+    booktitle = {Proceedings of the 58th IEEE/ACM International Symposium on Microarchitecture®},
+    pages = {884–898},
+    numpages = {15},
+    keywords = {Multi-Agent Reinforcement Learning, Microarchitecture, Machine Learning for Architecture, Prefetching},
+    location = {Seoul, South Korea},
+    series = {MICRO '25}
+}
 
-# Compile
-
-ChampSim takes a JSON configuration script. Examine `champsim_config.json` for a fully-specified example. All options described in this file are optional and will be replaced with defaults if not specified. The configuration scrip can also be run without input, in which case an empty file is assumed.
-```
-$ ./config.sh <configuration file>
-$ make
-```
-
-# Download DPC-3 trace
-
-Traces used for the 3rd Data Prefetching Championship (DPC-3) can be found here. (https://dpc3.compas.cs.stonybrook.edu/champsim-traces/speccpu/) A set of traces used for the 2nd Cache Replacement Championship (CRC-2) can be found from this link. (http://bit.ly/2t2nkUj)
-
-Storage for these traces is kindly provided by Daniel Jimenez (Texas A&M University) and Mike Ferdman (Stony Brook University). If you find yourself frequently using ChampSim, it is highly encouraged that you maintain your own repository of traces, in case the links ever break.
-
-# Run simulation
-
-Execute the binary directly.
-```
-$ bin/champsim --warmup_instructions 200000000 --simulation_instructions 500000000 ~/path/to/traces/600.perlbench_s-210B.champsimtrace.xz
-```
-
-The number of warmup and simulation instructions given will be the number of instructions retired. Note that the statistics printed at the end of the simulation include only the simulation phase.
-
-# Add your own branch predictor, data prefetchers, and replacement policy
-**Copy an empty template**
-```
-$ mkdir prefetcher/mypref
-$ cp prefetcher/no_l2c/no.cc prefetcher/mypref/mypref.cc
-```
-
-**Work on your algorithms with your favorite text editor**
-```
-$ vim prefetcher/mypref/mypref.cc
-```
-
-**Compile and test**
-Add your prefetcher to the configuration file.
-```
-{
-    "L2C": {
-        "prefetcher": "mypref"
-    }
+@inproceedings{10.1145/3613424.3623780,
+    author = {Gerogiannis, Gerasimos and Torrellas, Josep},
+    title = {Micro-Armed Bandit: Lightweight \& Reusable Reinforcement Learning for Microarchitecture Decision-Making},
+    year = {2023},
+    isbn = {9798400703294},
+    publisher = {Association for Computing Machinery},
+    address = {New York, NY, USA},
+    url = {https://doi.org/10.1145/3613424.3623780},
+    doi = {10.1145/3613424.3623780},
+    booktitle = {Proceedings of the 56th Annual IEEE/ACM International Symposium on Microarchitecture},
+    pages = {698–713},
+    numpages = {16},
+    keywords = {Machine Learning for Architecture, Microarchitecture, Multi-Armed Bandits, Prefetching, Reinforcement Learning, Simultaneous Multithreading},
+    location = {Toronto, ON, Canada},
+    series = {MICRO '23}
 }
 ```
-Note that the example prefetcher is an L2 prefetcher. You might design a prefetcher for a different level.
-
-```
-$ ./config.sh <configuration file>
-$ make
-$ bin/champsim --warmup_instructions 200000000 --simulation_instructions 500000000 600.perlbench_s-210B.champsimtrace.xz
-```
-
-# How to create traces
-
-Program traces are available in a variety of locations, however, many ChampSim users wish to trace their own programs for research purposes.
-Example tracing utilities are provided in the `tracer/` directory.
-
-# Evaluate Simulation
-
-ChampSim measures the IPC (Instruction Per Cycle) value as a performance metric. <br>
-There are some other useful metrics printed out at the end of simulation. <br>
-
-Good luck and be a champion! <br>

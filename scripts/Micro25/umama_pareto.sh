@@ -63,6 +63,7 @@ source $SCRIPT_DIR/ns_params_pareto.sh
 PREFETCHERS=$NS_PARAMS_4C
 NAME=het.4.2400_1.100S.mixed
 PARAM_SCAN=" -P def.ns_mix_amean_hmean=true"
+PARAM_SCAN=" -P def.hmean_deriv_fix=true"
 PARAM_SCAN+=" -P def.ns_mix_ratio=0.25,0.5,0.75"
 PARAM_SCAN+=" -P def.conditional_global_reward=true"
 run_sim -t tlists/sensitivity_scans/hetmix_1S_4C.tlist $CONF_4CORE $MEM_CONFIG
